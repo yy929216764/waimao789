@@ -13,10 +13,12 @@ import org.springframework.util.StreamUtils;
 import javax.sql.DataSource;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -113,6 +115,49 @@ class PortalDemoAdminServiceImplTest {
             assertFalse(deleteTableMap().containsKey(table),
                 field + " 既被声明为库态回显，就不该同时出现在删除清单里");
         });
+    }
+
+    /**
+     * DEF-RST-02 守卫：账本表（AUTO_INCREMENT 实体 IdType.AUTO）的删除谓词必须逐 id 等于
+     * 种子脚本显式写入集合，禁止任何 id 区间——段宽 > 种子行数时自增计数器落进同一段，
+     * 运行期真实用户行必被宽区间吞掉（现网实测 portal_free_quota 47/47 重叠）。
+     */
+    @Test
+    void ledgerDeletesUseExactSeedIdSetsNotRanges() throws Exception {
+        ClassPathResource resource = new ClassPathResource("sql/portal/V1.0.5__portal_seed_demo.sql");
+        assertTrue(resource.exists(), "V1.0.5 未随 ruoyi-portal 打包，无从对账删除谓词");
+        String script;
+        try (InputStream in = resource.getInputStream()) {
+            script = StreamUtils.copyToString(in, StandardCharsets.UTF_8);
+        }
+        assertSeedIdSetPredicate("portal_free_quota", seedIds(script, "portal_free_quota"));
+        assertSeedIdSetPredicate("portal_credit_record", seedIds(script, "portal_credit_record"));
+    }
+
+    private List<String> seedIds(String script, String table) {
+        List<String> ids = new ArrayList<>();
+        java.util.regex.Matcher matcher = java.util.regex.Pattern
+            .compile("INSERT INTO " + table + " [^;]*?VALUES \\((\\d+)").matcher(script);
+        while (matcher.find()) {
+            ids.add(matcher.group(1));
+        }
+        assertFalse(ids.isEmpty(), table + " 在种子脚本中无显式主键行，删除谓词无从对账");
+        return ids;
+    }
+
+    private void assertSeedIdSetPredicate(String table, List<String> ids) {
+        String delete = deleteTableMap().get(table);
+        assertNotNull(delete, "缺少 " + table + " 删除谓词");
+        String where = delete.substring(delete.indexOf(" where ") + 7);
+        assertFalse(where.contains("between"),
+            table + " 不得使用 id 区间：AUTO 计数器接在种子显式主键之后，运行期行必与宽段重叠（DEF-RST-02）");
+        Set<String> predicateIds = new java.util.HashSet<>();
+        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("\\d+").matcher(where);
+        while (matcher.find()) {
+            predicateIds.add(matcher.group());
+        }
+        assertEquals(new java.util.HashSet<>(ids), predicateIds,
+            table + " 删除谓词与 V1.0.5 显式 id 集合不逐 id 同源（双向：既不能漏种子 id，也不能多列脚本之外的 id）");
     }
 
     @Test

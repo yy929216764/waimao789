@@ -55,11 +55,19 @@ public class PortalDemoAdminServiceImpl implements IPortalDemoAdminService {
     /**
      * 演示种子主键段。删除清单与计数谓词共用同一组常量，杜绝「删的是一套范围、数的是另一套」
      * （DEF-RST-01 根因①）。段值逐字对齐 V1.0.2–V1.0.5 的显式主键。
+     *
+     * <p>DEF-RST-02（数据丢失，非测试噪声）：账本表 {@code portal_free_quota} /
+     * {@code portal_credit_record} 的主键是 {@code AUTO_INCREMENT}（实体 {@code IdType.AUTO}），
+     * 种子显式写段首 id 后，自增计数器即落进同一段——运行期新行的 id 与宽区间谓词 100% 重叠
+     * （现网读数：portal_free_quota 47 行全表、区间命中 47/47，min …50001 / max …50144）。
+     * 因此这两张表的谓词一律收窄为「种子脚本显式写入的 id 集合」，运行期行永不删除。
+     * 集合与脚本的同源性由 {@code PortalDemoAdminServiceImplTest} 逐 id 对账强制。</p>
      */
     private static final String ACCOUNT_USER = "user_id between 2300000000000010000 and 2300000000000019999";
-    private static final String SEED_CREDIT_RECORD = "id between 2300000000000040000 and 2300000000000049999";
+    private static final String SEED_CREDIT_RECORD = "id in (2300000000000040001, 2300000000000040002,"
+        + " 2300000000000040003, 2300000000000040004, 2300000000000040005, 2300000000000040006)";
     private static final String SEED_INVOCATION = "id between 1001 and 1004";
-    private static final String SEED_FREE_QUOTA = "id between 2300000000000050000 and 2300000000000059999";
+    private static final String SEED_FREE_QUOTA = "id in (2300000000000050001)";
     private static final String SEED_LOGIN_INFO = "info_id between 2300000000000020000 and 2300000000000029999";
     private static final String SEED_OPER_LOG = "oper_id between 2300000000000060000 and 2300000000000069999";
     private static final String SEED_CONFIG = "config_id between 2200000000000003000 and 2200000000000003999";
@@ -76,7 +84,8 @@ public class PortalDemoAdminServiceImpl implements IPortalDemoAdminService {
     /**
      * 删除口径：
      * 1) 门户内容域 9 张表整体清空（表内只有演示内容，重建后与种子行数一致）；
-     * 2) 其余基线/账本表只删 V1.0.x 显式主键段，不触碰 QA 运行期新造数据；
+     * 2) 其余基线/账本表只删 V1.0.x 显式主键段，不触碰 QA 运行期新造数据；账本表（free_quota /
+     *    credit_record，主键 AUTO_INCREMENT）按种子显式 id 集合删，不按段——见 DEF-RST-02；
      * 3) portal_* 字典与参数删种子段后由脚本重放还原，管理员新增项保留。
      *
      * <p>DEF-RST-01 根因②：智能体不再按 {@code id between 20001 and 20026} 删，改为按
