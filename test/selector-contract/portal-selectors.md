@@ -16,7 +16,8 @@
 | `skeleton` | `.skeleton` | `LegalModal.vue`、`placeholder/PagePlaceholder.vue`、`pages/ItemDetailView.vue`、`pages/ResultView.vue` | `docs/ui/02` L-骨架 | 已对齐（覆盖页面为已实现集，占位页见 conflicts 1） |
 | `genSkeleton` | `.gen-skeleton` | `pages/ResultView.vue`（生成中 5 行骨架） | `docs/ui/02` §结果页 | 已对齐 |
 | `emptyState` | `.empty-state` | **无实码**（Home/Navs/Contents/Courses 等仍为占位页） | `docs/ui/02` E-列表空态（client.css:413） | 待落地 |
-| `searchEmpty` | `.search-empty` | **无实码**（`pages/SearchView.vue` 占位，7 行） | `docs/ui/02` §搜索 | 待落地 |
+| `searchEmpty` | `.search-empty` | `pages/SearchView.vue`（已落地：空结果文案 + 资源导航/AI 工具/资讯/公开课程四快捷入口） | `docs/ui/02` §搜索 | 已落地（v1.1.1） |
+| （组内失败） | `.group-failed` | `pages/SearchView.vue`（单组 `failed=true` 仅该组提示，其他组不受影响） | `contracts/02` §3.15 失败隔离 | 新登记，建议 fixture 键 `groupFailed` |
 | `failState` | `.fail-state` | `ItemDetailView.vue`、`ResultView.vue`、`ToolDetailView.vue` | `docs/ui/02` X-失败态 | 已对齐 |
 | `refundNote` | `.refund-note` | `ResultView.vue`（绿色胶囊「本次消耗积分已退回」） | `docs/ui/02` X-调用失败 | 已对齐 |
 | `sandboxLoading` | `.sandbox-loading` | `components/tool/SandboxFrame.vue` | `docs/ui/02` §结果页 | 已对齐 |
@@ -51,5 +52,5 @@
 
 ## 4. 已实现 / 占位页面快照（校准范围声明）
 
-- 已实现（本表锚点有效）：`ToolDetailView` / `ItemDetailView` / `ResultView` + AuthModal/AppModal/AppToast/SandboxFrame/LegalModal。
-- 占位（契约文本先行，QA 断言**暂缓**）：`HomeView` / `NavsView` / `ContentsView` / `CoursesView` / `SearchView` / `MeView` 系列 / `LoginView` / `RegisterView`（登录以 AuthModal 为准）。
+- 已实现（本表锚点有效）：`ToolDetailView` / `ItemDetailView` / `ResultView` / `SearchView`（v1.1.1 起） + AuthModal/AppModal/AppToast/SandboxFrame/LegalModal。
+- 占位（契约文本先行，QA 断言**暂缓**）：`HomeView` / `NavsView` / `ContentsView` / `CoursesView` / `MeView` 系列 / `LoginView` / `RegisterView`（登录以 AuthModal 为准）。

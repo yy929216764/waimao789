@@ -47,3 +47,4 @@ code/qa/e2e/fixtures/selectors.ts（QA 唯一消费入口：SEL / STORAGE / TXT�
 - 新增/变更选择器：先改本契约（追加轮次 + 日期 + 原因），同 PR 同步 `selectors.ts`，PM 复核后生效；QA 用例改动只允许跟随 fixture。
 - 本 v1.0 的校准快照时间：2027-01-02（Asia/Shanghai），基线为 develop=`4ae06ee` 之后的第一位 FE-1 提交。
 - **v1.1 变更**（2027-01-02，PM 裁定）：`TXT.btnUse` 在契约层拆分为 `btnUseGuest`（登录后使用）/ `btnUseAuthed`（开始使用）/ `btnGenerating`（生成中…），并登记工具详情页 CTA「去使用」（`btnGoUse`）；fixtures 同步走陈圆圆 QA PR（conflicts 第 2 条）。其余键不变。
+- **v1.1.1 增补**（2027-01-02，SearchView 落地笔）：`searchEmpty` 由「待落地」转「已落地」（`pages/SearchView.vue` `.search-empty` 空态 + 四快捷入口）；新登记组内失败锚点 `.group-failed`（单组失败不阻塞口径，`contracts/02` §3.15 失败隔离），建议 QA fixture 增键 `groupFailed`。`.empty-state`（列表空态）仍待其余占位视图落地。

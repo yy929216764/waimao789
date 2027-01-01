@@ -2,12 +2,12 @@
 
 每条含：现象 → 证据 → 处置裁定 → 归属。解除一条更新一条，不删历史行。
 
-## 1. 死选择器：`.empty-state` / `.search-empty` 无实码
+## 1. 死选择器：`.empty-state` / `.search-empty` 无实码 —— **部分收口（v1.1.1）**
 
-- 现象：`fixtures/selectors.ts` 已定义，`code/portal-web/src` 全量 grep 零命中。
-- 证据：占位页清单——`SearchView.vue` 仅 7 行；`HomeView` / `NavsView` / `ContentsView` / `CoursesView` / `MeView*` 均无业务 class。
-- 裁定：**待落地**，非缺陷。类名以 `docs/ui/02`（E-列表空态 / §搜索）为最终口径；页面实现（WP-08 步骤 5–7）落地当轮，叶问按实码复核并升契约小版，QA-2 之前不得启用这两条断言、也不得删（保留为验收位）。
-- 归属：叶问（复核）/ 陈圆圆（暂缓断言）。
+- 现象：`fixtures/selectors.ts` 已定义，当时 `code/portal-web/src` 全量 grep 零命中。
+- 进展（v1.1.1）：`SearchView` 已落地，`.search-empty` 四快捷入口 + 单组失败 `.group-failed` 锚点已入仓，**该断言可启用**；`.empty-state`（列表空态）仍待 Home/Navs/Contents/Courses 视图落地。
+- 原裁定其余部分继续有效：类名以 `docs/ui/02` 为最终口径；后续页面落地当轮叶问复核升版；QA-2 对未落地页面不得删断言（保留验收位）。
+- 归属：叶问（滚动复核）/ 陈圆圆（分页面启停断言）。
 
 ## 2. `TXT.btnUse` 与实码 CTA 文案不符 —— **已收口（v1.1）**
 
