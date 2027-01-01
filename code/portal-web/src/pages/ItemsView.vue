@@ -4,7 +4,11 @@
  * - 双 Tab：AI 智能体（?tab=agents，默认）/ 工具箱（?tab=toolbox），Tab 与筛选全部写进 URL，可分享可回退。
  * - 智能体：分类 / 费用 / 排序 / 关键词筛选，pageSize 12「加载更多」。
  * - 工具箱：筛选面来自 facets（含计数），环节 / 形态 / 优先级 + 关键词；一期仅目录展示，不发起调用，P0 标「后续接入」。
- * - 三态齐备：骨架 / 失败 .fail-state+重试 / 无结果 .empty-state+清空筛选；单 Tab 失败不影响另一 Tab。
+ * - 三态齐备：骨架 / 失败 .fail-state+重试 / 无结果 .empty-state+清除全部筛选；单 Tab 失败不影响另一 Tab。
+ * - 类名与列数按 docs/ui/04 §7.4 裁定对齐冻结原型：`.ai-tool-tabs`+`.ai-tool-tab`、智能体 `.tool-grid`/`.tool-card`
+ *   （3→≤980 2→≤768 1）、工具箱 `.toolbox-grid`/`.toolbox-card`（3→≤980 2→≤640 1）；首页 `.ai-grid`/`.ai-card` 不在此页。
+ * - Tab 的 `id`（`items-tab-agents`/`items-tab-toolbox`）不随类名改：它们是 `code/qa/e2e/tests/items/items-view.spec.ts`
+ *   已在用的锚点，且 §7.4 裁定只覆盖类名；改 id 属无收益的跨所有者破坏。
  * - 游客可浏览列表与详情，登录引导只发生在调用入口（详情页），此页不做登录拦截。
  */
 import { computed, onMounted, ref, watch } from 'vue'
@@ -74,6 +78,10 @@ async function loadAgents(reset: boolean): Promise<void> {
     if (seq !== agentsSeq) return
     agents.value = reset ? data.rows : [...agents.value, ...data.rows]
     agentTotal.value = data.total
+    // 无条件查询时的 total 就是「在线数」，直接喂给 Tab 徽标，省一次探测
+    if (!activeCategory.value && !activeCost.value && !agentKeyword.value.trim()) {
+      agentsOnline.value = data.total
+    }
   } catch (error) {
     if (seq !== agentsSeq) return
     agentsFailed.value = error instanceof ApiError ? error.message : '加载失败，请稍后再试'
@@ -152,6 +160,24 @@ async function loadFacets(): Promise<void> {
     facets.value = { total: 0, stages: [], forms: [], priorities: [] }
   }
 }
+
+/* ---------------- Tab 计数徽标 ---------------- */
+/* docs/ui/03 §38 两项徽标口径不同源：智能体＝在线数（不随筛选变化），工具箱＝facets.total。
+   在线数需要一次无条件计数，用 pageSize=1 取 total，失败退回当前筛选数——徽标不阻断列表。 */
+const agentsOnline = ref(0)
+
+async function loadAgentsOnline(): Promise<void> {
+  if (agentsOnline.value) return
+  try {
+    const data = await fetchAgents({ pageNum: 1, pageSize: 1 })
+    agentsOnline.value = data.total
+  } catch {
+    /* 徽标是辅助信息，取不到就退回筛选总数 */
+  }
+}
+
+const agentsTabCount = computed(() => agentsOnline.value || agentTotal.value)
+const toolboxTabCount = computed(() => facets.value?.total || toolTotal.value)
 
 /* ---------------- Tab 与筛选导航 ---------------- */
 function buildQuery(tab: TabKey, overrides: Partial<Record<string, string>> = {}): Record<string, string> {
@@ -233,6 +259,8 @@ function toolDesc(t: ToolboxCard): string {
 /* ---------------- 生命周期 ---------------- */
 onMounted(() => {
   void loadCategories()
+  // 带筛选进页时列表 total ≠ 在线数，需补一次无条件计数喂徽标
+  if (activeCategory.value || activeCost.value || agentKeyword.value.trim()) void loadAgentsOnline()
 })
 
 watch(
@@ -283,30 +311,30 @@ function submitActive(): void {
     <header class="items-head">
       <h1>AI 工具</h1>
       <p class="items-sub">跨境电商 AI 智能体与工具目录，免登录即可浏览；发起调用时才需要登录。</p>
-      <nav class="items-tabs" role="tablist" aria-label="AI 工具分区">
+      <nav class="ai-tool-tabs" role="tablist" aria-label="AI 工具视图">
         <button
           type="button"
           role="tab"
           id="items-tab-agents"
-          class="items-tab"
+          class="ai-tool-tab"
           :class="{ active: activeTab === 'agents' }"
           :aria-selected="activeTab === 'agents'"
           aria-controls="items-panel"
           @click="switchTab('agents')"
         >
-          <BaseIcon name="sparkles" :size="15" /> AI 智能体
+          <BaseIcon name="sparkles" :size="15" /> AI 智能体<span>{{ agentsTabCount }}</span>
         </button>
         <button
           type="button"
           role="tab"
           id="items-tab-toolbox"
-          class="items-tab"
+          class="ai-tool-tab"
           :class="{ active: activeTab === 'toolbox' }"
           :aria-selected="activeTab === 'toolbox'"
           aria-controls="items-panel"
           @click="switchTab('toolbox')"
         >
-          <BaseIcon name="box" :size="15" /> 工具箱
+          <BaseIcon name="box" :size="15" /> 工具箱<span>{{ toolboxTabCount }}</span>
         </button>
       </nav>
     </header>
@@ -354,8 +382,8 @@ function submitActive(): void {
           </div>
         </div>
 
-        <div v-if="agentsLoading" class="card-grid" aria-label="加载中">
-          <div v-for="n in 8" :key="n" class="skeleton agent-skeleton" />
+        <div v-if="agentsLoading" class="tool-grid" aria-label="加载中">
+          <div v-for="n in 8" :key="n" class="skeleton tool-skeleton" />
         </div>
 
         <section v-else-if="agentsFailed && !agents.length" class="fail-state">
@@ -370,26 +398,36 @@ function submitActive(): void {
 
         <section v-else-if="!agents.length" class="empty-state">
           <span class="state-icon" aria-hidden="true"><BaseIcon name="sparkles" :size="24" /></span>
-          <h2>没有符合条件的 AI 工具</h2>
+          <h2>没有找到匹配的 AI 工具</h2>
           <p>{{ anyAgentFilter ? '换个分类、费用或关键词试试。' : '暂未上线可展示的智能体。' }}</p>
-          <button v-if="anyAgentFilter" type="button" class="btn btn-primary" @click="clearFilters">清空筛选</button>
+          <button v-if="anyAgentFilter" type="button" class="btn btn-primary" @click="clearFilters">清除全部筛选</button>
         </section>
 
         <template v-else>
-          <ul class="card-grid">
+          <ul class="tool-grid">
             <li v-for="a in agents" :key="a.id">
-              <RouterLink :to="agentTo(a)" class="agent-card" :class="categoryColorClass(a.categoryCode)">
-                <span class="agent-icon" aria-hidden="true"><BaseIcon name="sparkles" :size="18" /></span>
-                <span class="agent-main">
-                  <span class="agent-name">{{ a.agentName }}</span>
-                  <span class="agent-sub">{{ a.subtitle || a.summary }}</span>
-                  <span class="agent-meta">
-                    <span class="agent-cat">{{ a.categoryName }}</span>
-                    <span v-if="a.rating > 0" class="agent-rate"><BaseIcon name="award" :size="12" /> {{ a.rating.toFixed(1) }}</span>
-                    <span v-for="t in a.tags.slice(0, 2)" :key="t" class="agent-tag">{{ t }}</span>
+              <RouterLink :to="agentTo(a)" class="tool-card" :class="categoryColorClass(a.categoryCode)">
+                <span class="tool-card-top">
+                  <span class="tool-icon" aria-hidden="true"><BaseIcon :name="a.icon || 'sparkles'" :size="24" /></span>
+                  <span v-if="a.rating > 0" class="tool-badge" :class="{ new: a.homeFlag }">{{ a.rating.toFixed(1) }} 分</span>
+                </span>
+                <h3>{{ a.agentName }}</h3>
+                <p class="tool-sub">{{ a.subtitle || a.summary }}</p>
+                <span class="tool-card-meta">
+                  <span class="mini-tag">{{ a.categoryName }}</span>
+                  <span v-for="t in a.tags.slice(0, 2)" :key="t" class="mini-tag">{{ t }}</span>
+                  <span class="mini-tag format">
+                    <BaseIcon :name="a.outputFormat === '1' ? 'grid' : 'doc'" :size="12" />
+                    {{ a.outputFormat === '1' ? 'HTML 看板' : 'Markdown' }}
                   </span>
                 </span>
-                <span class="agent-cost" :class="{ free: a.isFree }">{{ agentCostText(a) }}</span>
+                <span class="tool-card-foot">
+                  <span class="tool-price">
+                    <span class="p-main" :class="{ free: a.isFree }">{{ agentCostText(a) }}</span>
+                    <span class="p-sub">热度 {{ a.heatScore }}</span>
+                  </span>
+                  <span class="tool-arrow" aria-hidden="true"><BaseIcon name="arrow-up-right" :size="16" /></span>
+                </span>
               </RouterLink>
             </li>
           </ul>
@@ -445,8 +483,8 @@ function submitActive(): void {
           </div>
         </div>
 
-        <div v-if="toolsLoading" class="card-grid" aria-label="加载中">
-          <div v-for="n in 8" :key="n" class="skeleton tool-skeleton" />
+        <div v-if="toolsLoading" class="toolbox-grid" aria-label="加载中">
+          <div v-for="n in 8" :key="n" class="skeleton toolbox-skeleton" />
         </div>
 
         <section v-else-if="toolsFailed && !tools.length" class="fail-state">
@@ -461,28 +499,28 @@ function submitActive(): void {
 
         <section v-else-if="!tools.length" class="empty-state">
           <span class="state-icon" aria-hidden="true"><BaseIcon name="box" :size="24" /></span>
-          <h2>没有符合条件的工具</h2>
+          <h2>没有找到匹配的工具</h2>
           <p>{{ anyToolFilter ? '换个环节、形态、优先级或关键词试试。' : '工具箱暂未收录。' }}</p>
-          <button v-if="anyToolFilter" type="button" class="btn btn-primary" @click="clearFilters">清空筛选</button>
+          <button v-if="anyToolFilter" type="button" class="btn btn-primary" @click="clearFilters">清除全部筛选</button>
         </section>
 
         <template v-else>
-          <ul class="card-grid">
+          <ul class="toolbox-grid">
             <li v-for="t in tools" :key="t.id">
-              <RouterLink :to="toolTo(t)" class="tool-card">
-                <span class="tool-icon" aria-hidden="true" :style="{ color: formColorVar(t.formCode) }">
+              <RouterLink :to="toolTo(t)" class="toolbox-card">
+                <span class="toolbox-icon" aria-hidden="true" :style="{ color: formColorVar(t.formCode) }">
                   <BaseIcon :name="formIcon(t.formCode)" :size="18" />
                 </span>
-                <span class="tool-main">
-                  <span class="tool-name">{{ t.itemName }}</span>
-                  <span class="tool-sub">{{ toolDesc(t) }}</span>
-                  <span class="tool-meta">
+                <span class="toolbox-main">
+                  <span class="toolbox-name">{{ t.itemName }}</span>
+                  <span class="toolbox-sub">{{ toolDesc(t) }}</span>
+                  <span class="toolbox-meta">
                     <span class="pill pill-neutral">{{ t.stageName }}</span>
                     <span class="pill pill-success">{{ t.formName }}</span>
                     <span v-if="t.isP0" class="pill pill-violet">P0 · 后续接入</span>
                   </span>
                 </span>
-                <span class="tool-hint" aria-hidden="true"><BaseIcon name="chevron-right" :size="14" /></span>
+                <span class="toolbox-arrow" aria-hidden="true"><BaseIcon name="chevron-right" :size="14" /></span>
               </RouterLink>
             </li>
           </ul>
@@ -512,37 +550,58 @@ function submitActive(): void {
   margin: 0 0 6px;
 }
 .items-sub {
-  color: var(--muted, #6b7480);
+  color: var(--muted);
   font-size: 13.5px;
   margin: 0 0 16px;
 }
-.items-tabs {
+/* 分区切换：容器用原型名 .ai-tool-tabs（client.css:929-934），子项类名 .ai-tool-tab 为工程显式类
+   （原型以 .ai-tool-tabs a 结构选择器命中，见 seq=208/218 与叶问登记口径） */
+.ai-tool-tabs {
   display: inline-flex;
+  align-items: center;
   gap: 4px;
-  background: #eef1f6;
-  border-radius: 12px;
+  margin-top: 12px;
   padding: 4px;
+  border-radius: 14px;
+  background: var(--nav-track-bg);
+  flex-wrap: wrap;
 }
-.items-tab {
+.ai-tool-tab {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  padding: 7px 12px;
   border: none;
+  border-radius: 10px;
   background: transparent;
-  color: var(--muted, #6b7480);
-  font-size: 14px;
+  color: var(--muted);
+  font-size: 13px;
   font-weight: 600;
-  padding: 7px 18px;
-  border-radius: 9px;
+  white-space: nowrap;
   cursor: pointer;
+  transition: color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
 }
-.items-tab:hover {
-  color: var(--brand, #1450f2);
+.ai-tool-tab:hover {
+  color: var(--ink);
 }
-.items-tab.active {
-  background: #fff;
-  color: var(--brand, #1450f2);
-  box-shadow: 0 1px 4px rgb(15 23 42 / 10%);
+.ai-tool-tab.active {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 680;
+  box-shadow: var(--shadow-xs);
+}
+.ai-tool-tab span {
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--muted-2);
+  background: rgb(10 16 32 / 6%);
+  border-radius: 999px;
+  padding: 1px 6px;
+  line-height: 1.5;
+}
+.ai-tool-tab.active span {
+  background: var(--brand-soft);
+  color: var(--brand);
 }
 .filters {
   margin-top: 18px;
@@ -565,7 +624,7 @@ function submitActive(): void {
   align-items: center;
 }
 .chip {
-  border: 1px solid var(--line, #e5e9f0);
+  border: 1px solid var(--line);
   background: #fff;
   color: #47506b;
   font-size: 13px;
@@ -577,16 +636,16 @@ function submitActive(): void {
 .chip em {
   font-style: normal;
   margin-left: 4px;
-  color: var(--muted, #98a1b0);
+  color: var(--muted-2);
   font-size: 11.5px;
 }
 .chip:hover {
-  color: var(--brand, #1450f2);
+  color: var(--brand);
   border-color: rgb(20 80 242 / 40%);
 }
 .chip.on {
-  background: var(--brand, #1450f2);
-  border-color: var(--brand, #1450f2);
+  background: var(--brand);
+  border-color: var(--brand);
   color: #fff;
   font-weight: 620;
 }
@@ -594,19 +653,19 @@ function submitActive(): void {
   color: rgb(255 255 255 / 78%);
 }
 .chip-quiet.on {
-  background: var(--cat-soft, #eaf1ff);
+  background: var(--cat-soft);
   border-color: rgb(20 80 242 / 35%);
-  color: var(--brand, #1450f2);
+  color: var(--brand);
 }
 .search-box {
   display: flex;
   align-items: center;
   gap: 8px;
   background: #fff;
-  border: 1px solid var(--line, #e5e9f0);
+  border: 1px solid var(--line);
   border-radius: 12px;
   padding: 4px 12px;
-  color: var(--muted, #6b7480);
+  color: var(--muted);
   margin-left: auto;
   min-width: 210px;
 }
@@ -616,26 +675,177 @@ function submitActive(): void {
   flex: 1;
   padding: 5px 2px;
 }
-.card-grid {
+.tool-grid,
+.toolbox-grid {
   list-style: none;
   margin: 16px 0 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* docs/ui/04 §7.4 裁定：两个 Tab 桌面均 3 列，4→2→1 只属于首页 .ai-grid */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.tool-grid {
+  gap: 16px;
+}
+.toolbox-grid {
   gap: 14px;
 }
-.agent-skeleton,
 .tool-skeleton {
+  height: 218px;
+  border-radius: 19px;
+}
+.toolbox-skeleton {
   height: 152px;
   border-radius: 18px;
 }
-.agent-card,
+/* 智能体卡：逐值对齐原型 app.js:431 toolCard + client.css:393-409 */
 .tool-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 19px;
+  min-height: 218px;
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+.tool-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--line-strong);
+}
+.tool-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.tool-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--cat-grad);
+  color: var(--cat);
+  display: grid;
+  place-items: center;
+  flex: none;
+  border: 1px solid rgb(255 255 255 / 70%);
+  box-shadow: inset 0 0 0 1px rgb(10 16 32 / 3%);
+  transition: transform 0.22s ease;
+}
+.tool-card:hover .tool-icon {
+  transform: scale(1.06) rotate(-3deg);
+}
+.tool-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: #f4f6fa;
+  color: #536072;
+  white-space: nowrap;
+}
+.tool-badge.new {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+.tool-card h3 {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+  margin: 0 0 7px;
+}
+.tool-sub {
+  font-size: 13px;
+  line-height: 1.68;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 0 0 14px;
+}
+.tool-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.mini-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 550;
+  color: #5b6678;
+  background: #f5f7fa;
+  border-radius: 7px;
+  padding: 3px 7px;
+  white-space: nowrap;
+}
+.mini-tag.format {
+  margin-left: auto;
+  background: transparent;
+  padding-right: 0;
+  color: var(--muted-2);
+}
+.tool-card-foot {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid rgb(10 16 32 / 6%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.tool-price .p-main {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 680;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.tool-price .p-main.free {
+  color: var(--success);
+}
+.tool-price .p-sub {
+  display: block;
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.tool-arrow {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  flex: none;
+  transition: all 0.22s ease;
+}
+.tool-card:hover .tool-arrow {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface);
+}
+.toolbox-card {
   display: flex;
   gap: 12px;
   align-items: flex-start;
-  background: #fff;
-  border: 1px solid var(--line, #e5e9f0);
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 18px;
   padding: 16px;
   height: 100%;
@@ -643,36 +853,28 @@ function submitActive(): void {
   color: inherit;
   transition: box-shadow 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
 }
-.agent-card:hover,
-.tool-card:hover {
+.toolbox-card:hover {
   box-shadow: 0 12px 28px rgb(15 23 42 / 9%);
   transform: translateY(-2px);
   border-color: rgb(20 80 242 / 28%);
 }
-.agent-icon,
-.tool-icon {
+.toolbox-icon {
   flex-shrink: 0;
   width: 40px;
   height: 40px;
   border-radius: 13px;
   display: grid;
   place-items: center;
-  background: var(--cat-grad, linear-gradient(135deg, #eef4ff 0%, #dbe8ff 100%));
-  color: var(--cat, #045cf2);
+  background: var(--skeleton-from);
 }
-.tool-icon {
-  background: #f3f5f9;
-}
-.agent-main,
-.tool-main {
+.toolbox-main {
   display: grid;
   gap: 4px;
   align-content: start;
   min-width: 0;
   flex: 1;
 }
-.agent-name,
-.tool-name {
+.toolbox-name {
   font-size: 14.5px;
   font-weight: 680;
   line-height: 1.4;
@@ -681,9 +883,8 @@ function submitActive(): void {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.agent-sub,
-.tool-sub {
-  color: var(--muted, #6b7480);
+.toolbox-sub {
+  color: var(--muted);
   font-size: 12.5px;
   line-height: 1.5;
   display: -webkit-box;
@@ -691,54 +892,16 @@ function submitActive(): void {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.agent-meta,
-.tool-meta {
+.toolbox-meta {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   align-items: center;
   margin-top: 2px;
 }
-.agent-cat {
-  font-size: 11.5px;
-  color: var(--cat, #045cf2);
-  background: var(--cat-soft, #eaf1ff);
-  border-radius: 6px;
-  padding: 1px 8px;
-  font-weight: 620;
-}
-.agent-rate {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 11.5px;
-  color: #b45309;
-}
-.agent-tag {
-  font-size: 11.5px;
-  color: var(--muted, #6b7480);
-  background: #f3f5f9;
-  border-radius: 6px;
-  padding: 1px 8px;
-}
-.agent-cost {
-  flex-shrink: 0;
+.toolbox-arrow {
   align-self: center;
-  font-size: 12.3px;
-  font-weight: 650;
-  color: #b45309;
-  background: #fff7ed;
-  border-radius: 8px;
-  padding: 4px 9px;
-  white-space: nowrap;
-}
-.agent-cost.free {
-  color: #047857;
-  background: #ecfdf5;
-}
-.tool-hint {
-  align-self: center;
-  color: var(--muted, #b3bac6);
+  color: var(--muted-2);
   flex-shrink: 0;
 }
 .list-foot {
@@ -749,12 +912,12 @@ function submitActive(): void {
   padding: 20px 0 4px;
 }
 .foot-count {
-  color: var(--muted, #6b7480);
+  color: var(--muted);
   font-size: 12.5px;
   margin: 0;
 }
 .browse-note {
-  color: var(--muted, #98a1b0);
+  color: var(--muted-2);
   font-size: 12px;
   text-align: center;
   margin: 10px 0 0;
@@ -768,7 +931,7 @@ function submitActive(): void {
   padding: 56px 20px 52px;
 }
 .fail-state {
-  background: #fff;
+  background: var(--surface);
   border-radius: 22px;
   margin-top: 16px;
   padding: 48px 28px;
@@ -779,8 +942,8 @@ function submitActive(): void {
   border-radius: 18px;
   display: grid;
   place-items: center;
-  background: #f1f4f9;
-  color: var(--muted, #6b7480);
+  background: var(--skeleton-from);
+  color: var(--muted);
   margin-bottom: 14px;
 }
 .empty-state h2 {
@@ -795,7 +958,7 @@ function submitActive(): void {
 }
 .empty-state p,
 .fail-state p {
-  color: var(--muted, #6b7480);
+  color: var(--muted);
   font-size: 13.5px;
   margin: 0 0 18px;
 }
@@ -803,14 +966,24 @@ function submitActive(): void {
   display: flex;
   gap: 10px;
 }
-@media (max-width: 1080px) {
-  .card-grid {
+@media (max-width: 980px) {
+  .tool-grid,
+  .toolbox-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (max-width: 640px) {
-  .card-grid {
+@media (max-width: 768px) {
+  /* 智能体侧收口断点是 768（client.css:818/838），比工具箱早一档 */
+  .tool-grid {
     grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+@media (max-width: 640px) {
+  /* 工具箱侧收口断点是 640（client.css:1068/1072） */
+  .toolbox-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
   }
   .search-box {
     margin-left: 0;
@@ -819,23 +992,32 @@ function submitActive(): void {
   .filter-row-sub {
     gap: 10px;
   }
-  .items-tabs {
+  .ai-tool-tabs {
     display: flex;
+    flex-wrap: nowrap;
     width: 100%;
+    overflow-x: auto;
+    padding: 4px;
+    scrollbar-width: none;
   }
-  .items-tab {
-    flex: 1;
-    justify-content: center;
+  .ai-tool-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .ai-tool-tab {
+    flex: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .agent-card,
   .tool-card,
+  .toolbox-card,
   .chip {
     transition: none;
   }
-  .agent-card:hover,
-  .tool-card:hover {
+  .tool-card:hover,
+  .toolbox-card:hover {
+    transform: none;
+  }
+  .tool-card:hover .tool-icon {
     transform: none;
   }
 }
