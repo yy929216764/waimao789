@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 门户后台 · 演示数据重置实现（03-api-admin §9）
@@ -52,12 +53,40 @@ public class PortalDemoAdminServiceImpl implements IPortalDemoAdminService {
         "sql/portal/V1.0.5__portal_seed_demo.sql"};
 
     /**
+     * 演示种子主键段。删除清单与计数谓词共用同一组常量，杜绝「删的是一套范围、数的是另一套」
+     * （DEF-RST-01 根因①）。段值逐字对齐 V1.0.2–V1.0.5 的显式主键。
+     */
+    private static final String ACCOUNT_USER = "user_id between 2300000000000010000 and 2300000000000019999";
+    private static final String SEED_CREDIT_RECORD = "id between 2300000000000040000 and 2300000000000049999";
+    private static final String SEED_INVOCATION = "id between 1001 and 1004";
+    private static final String SEED_FREE_QUOTA = "id between 2300000000000050000 and 2300000000000059999";
+    private static final String SEED_LOGIN_INFO = "info_id between 2300000000000020000 and 2300000000000029999";
+    private static final String SEED_OPER_LOG = "oper_id between 2300000000000060000 and 2300000000000069999";
+    private static final String SEED_CONFIG = "config_id between 2200000000000003000 and 2200000000000003999";
+    private static final String SEED_DICT_DATA = "dict_code between 2200000000000002000 and 2200000000000002999";
+    private static final String SEED_DICT_TYPE = "dict_id between 2200000000000001000 and 2200000000000001999";
+    private static final String SEED_MENU = "menu_id between 2300000000000000000 and 2300000000000002999";
+    private static final String SEED_ROLE = "role_id between 2300000000000001000 and 2300000000000001999";
+    /** 多段并集必须自带括号：与 {@code del_flag} 用 and 连接时，or 的优先级会改变谓词语义 */
+    private static final String SEED_PROVIDER = "(id between 2070700000000000000 and 2070700000000000999"
+        + " or id between 2100000000000000000 and 2100000000000000999)";
+    private static final String SEED_MODEL = "id between 2100000000000000100 and 2100000000000000999";
+    private static final String SEED_MCP_TOOL = "id between 2100000000000001100 and 2100000000000001999";
+
+    /**
      * 删除口径：
      * 1) 门户内容域 9 张表整体清空（表内只有演示内容，重建后与种子行数一致）；
      * 2) 其余基线/账本表只删 V1.0.x 显式主键段，不触碰 QA 运行期新造数据；
      * 3) portal_* 字典与参数删种子段后由脚本重放还原，管理员新增项保留。
+     *
+     * <p>DEF-RST-01 根因②：智能体不再按 {@code id between 20001 and 20026} 删，改为按
+     * {@code portal_agent_ext} 归属清——写侧用例新建的智能体主键是种子段之后连续自增的，
+     * id 区间谓词会让这些行永久失去回收路径（每轮 QA 累积一次孤儿泄漏）。该删除必须排在
+     * {@code portal_agent_ext} 截断之前，否则连接目标先没了，残留行再也定位不到。</p>
      */
-    private static final String[] DELETES = {
+    /** 包内可见：{@code PortalDemoAdminServiceImplTest} 断言「删除清单与计数谓词同源」这条不变式 */
+    static final String[] DELETES = {
+        "delete a from agent_info a join portal_agent_ext e on e.agent_id = a.id",
         "delete from portal_agent_field",
         "delete from portal_agent_ext",
         "delete from portal_toolbox_item",
@@ -67,21 +96,20 @@ public class PortalDemoAdminServiceImpl implements IPortalDemoAdminService {
         "delete from portal_news_channel",
         "delete from portal_nav_site",
         "delete from portal_nav_category",
-        "delete from agent_info where id between 20001 and 20026",
-        "delete from portal_credit_record where id between 2300000000000040000 and 2300000000000049999",
-        "delete from portal_invocation where id between 1001 and 1004",
-        "delete from portal_free_quota where id between 2300000000000050000 and 2300000000000059999",
-        "delete from portal_credit_account where user_id between 2300000000000010000 and 2300000000000019999",
-        "delete from sys_user_role where user_id between 2300000000000010000 and 2300000000000019999",
-        "delete from sys_user_post where user_id between 2300000000000010000 and 2300000000000019999",
-        "delete from sys_user where user_id between 2300000000000010000 and 2300000000000019999",
-        "delete from sys_logininfor where info_id between 2300000000000020000 and 2300000000000029999",
-        "delete from sys_oper_log where oper_id between 2300000000000060000 and 2300000000000069999",
-        "delete from sys_config where config_id between 2200000000000003000 and 2200000000000003999",
-        "delete from sys_dict_data where dict_code between 2200000000000002000 and 2200000000000002999",
-        "delete from sys_dict_type where dict_id between 2200000000000001000 and 2200000000000001999"};
+        "delete from portal_credit_record where " + SEED_CREDIT_RECORD,
+        "delete from portal_invocation where " + SEED_INVOCATION,
+        "delete from portal_free_quota where " + SEED_FREE_QUOTA,
+        "delete from portal_credit_account where " + ACCOUNT_USER,
+        "delete from sys_user_role where " + ACCOUNT_USER,
+        "delete from sys_user_post where " + ACCOUNT_USER,
+        "delete from sys_user where " + ACCOUNT_USER,
+        "delete from sys_logininfor where " + SEED_LOGIN_INFO,
+        "delete from sys_oper_log where " + SEED_OPER_LOG,
+        "delete from sys_config where " + SEED_CONFIG,
+        "delete from sys_dict_data where " + SEED_DICT_DATA,
+        "delete from sys_dict_type where " + SEED_DICT_TYPE};
 
-    private static final Map<String, String> COUNT_SQL = countSql();
+    static final Map<String, String> COUNT_SQL = countSql();
 
     private final DataSource dataSource;
     private final Environment environment;
@@ -163,6 +191,16 @@ public class PortalDemoAdminServiceImpl implements IPortalDemoAdminService {
         log.info("门户演示数据已重置，参数与字典缓存、portal:* 缓存已重建");
     }
 
+    /**
+     * 计数口径与重置管辖范围同源（DEF-RST-01 根因①）。
+     *
+     * <p>原实现里 {@code select count(1) from sys_menu} 这类整表计数会把基线行一并算进来，
+     * 于是 {@code docs/03} §9 承诺的「演示种子子集」值（menus 81 / models 8 / providers 3 …）
+     * 在现网结构上永远取不到——不是库态漂移，是谓词与删除清单不同源。此处每个字段都限定到
+     * {@link #DELETES} 或 SCRIPTS 显式写入的主键段；确实没有种子段的三项（depts / tenants /
+     * packages）保留整表计数并在 {@link #STATE_ONLY_FIELDS} 里显式声明为「库态回显」，
+     * 不得被当成重置是否生效的判据。</p>
+     */
     private static Map<String, String> countSql() {
         Map<String, String> sql = new LinkedHashMap<>();
         sql.put("categories", "select count(1) from portal_nav_category where del_flag = '0'");
@@ -171,20 +209,28 @@ public class PortalDemoAdminServiceImpl implements IPortalDemoAdminService {
         sql.put("articles", "select count(1) from portal_news_article where del_flag = '0'");
         sql.put("courses", "select count(1) from portal_course where del_flag = '0'");
         sql.put("toolbox", "select count(1) from portal_toolbox_item where del_flag = '0'");
-        sql.put("accounts", "select count(1) from sys_user where del_flag = '0' and user_id between 2300000000000010000 and 2300000000000019999");
+        sql.put("accounts", count("sys_user", ACCOUNT_USER, "del_flag = '0'"));
         sql.put("depts", "select count(1) from sys_dept where del_flag = '0'");
-        sql.put("roles", "select count(1) from sys_role where del_flag = '0'");
-        sql.put("menus", "select count(1) from sys_menu");
+        sql.put("roles", count("sys_role", SEED_ROLE, "del_flag = '0'"));
+        sql.put("menus", count("sys_menu", SEED_MENU, null));
         sql.put("tenants", "select count(1) from sys_tenant where del_flag = '0'");
         sql.put("packages", "select count(1) from sys_tenant_package where del_flag = '0'");
-        sql.put("providers", "select count(1) from chat_provider where del_flag = '0'");
-        sql.put("models", "select count(1) from chat_model");
-        sql.put("mcpTools", "select count(1) from mcp_tool_info where del_flag = '0'");
-        sql.put("dictTypes", "select count(1) from sys_dict_type");
-        sql.put("configs", "select count(1) from sys_config");
-        sql.put("invocations", "select count(1) from portal_invocation where del_flag = '0'");
-        sql.put("loginLogs", "select count(1) from sys_logininfor");
-        sql.put("operLogs", "select count(1) from sys_oper_log");
+        sql.put("providers", count("chat_provider", SEED_PROVIDER, "del_flag = '0'"));
+        sql.put("models", count("chat_model", SEED_MODEL, "del_flag = '0'"));
+        sql.put("mcpTools", count("mcp_tool_info", SEED_MCP_TOOL, "del_flag = '0'"));
+        sql.put("dictTypes", count("sys_dict_type", SEED_DICT_TYPE, null));
+        sql.put("configs", count("sys_config", SEED_CONFIG, null));
+        sql.put("invocations", count("portal_invocation", SEED_INVOCATION, "del_flag = '0'"));
+        sql.put("loginLogs", count("sys_logininfor", SEED_LOGIN_INFO, null));
+        sql.put("operLogs", count("sys_oper_log", SEED_OPER_LOG, null));
         return sql;
     }
+
+    private static String count(String table, String segment, String extra) {
+        String where = extra == null ? segment : extra + " and " + segment;
+        return "select count(1) from " + table + " where " + where;
+    }
+
+    /** 无演示种子段、只回显当前库态的字段（详见 docs/03 §9 与 V3.51 根因①） */
+    static final Set<String> STATE_ONLY_FIELDS = Set.of("depts", "tenants", "packages");
 }

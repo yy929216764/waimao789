@@ -296,6 +296,11 @@ onMounted(load)
 .hero-layout.no-news {
   grid-template-columns: 1fr;
 }
+/* UI-R1.2-01（貂蝉 R1.2 单变量二分 D 组归零）：≤980 轨道为 1fr(=minmax(auto,1fr))，
+   nowrap 长公告会把轨道撑到 421.4px → 390 页面级溢出 47px。对齐原型 client.css:134。*/
+.hero-copy {
+  min-width: 0;
+}
 .hero-notice {
   display: inline-flex;
   align-items: center;
@@ -325,10 +330,6 @@ onMounted(load)
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-/* 原型 client.css:134——1fr 轨道下 min-width:auto 会被 nowrap 公告撑破，390 页面级溢出 47px（UI-R1.2-01） */
-.hero-copy {
-  min-width: 0;
 }
 .hero-copy h1 {
   font-size: clamp(34px, 3.5vw, 54px);

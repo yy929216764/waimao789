@@ -1,8 +1,8 @@
-# 选择器契约（selector-contract）v1.1.9
+# 选择器契约（selector-contract）v1.1.11
 
 | 项 | 值 |
 |---|---|
-| 版本 | **v1.1.9**（v1.0=3f6cedc；v1.1=91d057b；v1.1.1=c62fdd5；v1.1.2=6d130bf；v1.1.3=a35ab22；v1.1.4=8f24c41；v1.1.5=1c58aa1 R1 收口；v1.1.6=详情两页 + Me 三页落地（PENDING_PAGES 门户域全部解除暂缓，仅剩 ItemsView 归 FE-2）；v1.1.7=`#/items` 锚点登记（黄飞鸿 `e9a4c13` 实测行号，父基线 7cb365e）——ItemsView 自本笔起不再是 FE-2 例外；v1.1.8=类名双轨收口：`.content-card`/`.channel-tabs`/`.channel-tab`/`.article-shell` 与改名同笔登记（`docs/ui/04` §7.1 规则 3），§7.3 并集过渡锚点作废，QA 收敛删旧名；v1.1.9=首页锚点按实码真名登记（`portal-selectors.md` §2.8，UI-R1.2-02）+ 登录弹窗随路由清理的 QA 口径（UI-R1.1-03 升 P1）） |
+| 版本 | **v1.1.11**（v1.0=3f6cedc；v1.1=91d057b；v1.1.1=c62fdd5；v1.1.2=6d130bf；v1.1.3=a35ab22；v1.1.4=8f24c41；v1.1.5=1c58aa1 R1 收口；v1.1.6=详情两页 + Me 三页落地；v1.1.7=`#/items` 锚点登记（`e9a4c13` 实测行号）；v1.1.8=类名双轨收口（`.content-card`/`.channel-tabs`/`.channel-tab`/`.article-shell` 与改名同笔，§7.3 并集作废）；v1.1.9=`#/` HomeView 锚点补登记（UI-R1.2-02，seq=100 误报名以本表为准）+ UI-R1.2-01 修复同笔（`.hero-copy{min-width:0}`，390 溢出归零）——先入库者保号（`ed8955b`）；**v1.1.10 预留**给 `docs/ui/04` §7.4 裁定的 `#/items` 重钉（`.tool-grid`/`.tool-card`/`.toolbox-grid`/`.ai-tool-tabs` + 两 Tab 桌面 3 列 + 徽标 + ≤640 横滚），待黄飞鸿改名笔落地后同笔登记；v1.1.11=PR #40（FE-1）：UI-R1.1-03 升 P1 落地（路由变更清理登录弹窗 + `meta.portalAuthGate`）、`portal-selectors.md` §2.9 校正（`heroNoticeText` 去 `52ch`、`heroSearch` 680/≥1600 升 760）、§7.4 裁定 2 措辞更正（`.ai-card`/`.tool-card` 均为原型名，撤回 v1.1.6 的倒推表述）） |
 | 基线 | GitHub `develop`（本提交父 SHA 见 `git log -1 --format=%P HEAD`，真仓库 40 位 SHA 以推送后 REST 读数为准） |
 | 起草 | 叶问（FE-1），锚点全部取自 develop 实码与已冻结文档，非推测 |
 | 消费 | 赵飞燕（QA-1，API 断言文案）、陈圆圆（QA-2，Playwright E2E） |
