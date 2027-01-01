@@ -31,6 +31,14 @@
 - 每页路由 `meta.pageKey` 可作 QA 断言的稳定标识（`router/index.ts:80,87,119`）。
 - 后台联调数据路径依赖乔峰 `sys_user` 令牌（`portal:credit:*` / `portal:invocation:*`，183 沙箱库），属 QA-1 API 侧；本页套件用后台自身账号体系。
 
-## 4. 冲突与开放项
+## 4. v1.1.3 新增登记：模型密钥指示 pill（QA-2 `pillKey*` 键族）
+
+| fixture 键 | 选择器/文案 | 实码位置 | 断言口径（契约 03 v1.1 裁定 A） |
+|---|---|---|---|
+| `pillKeyConfigured` | `.pill.pill-success` 文案「已配置」 | `src/views/ModelsView.vue:325` | 仅当 `row.apiKeyConfigured === true`；响应体不得含 `apiKey`/掩码 |
+| `pillKeyPending` | `.pill.pill-warning` 文案「待配置」 | `ModelsView.vue:326` | 字段缺失或 false 一律「待配置」（漏字段可见，不静默伪装）；后端 `apiKeyConfigured` 上线前该态为预期 |
+| （详情三态） | 文本「已配置（不回显）/ 待配置 / —」 | `ModelsView.vue:444–446`（`keyStatus` unknown→「—」） | 详情弹窗不误判 |
+
+## 5. 冲突与开放项
 
 见 `conflicts.md`（跨端会话隔离、D-2 文案区分、admin E2E 套件缺口三条与后台相关）。

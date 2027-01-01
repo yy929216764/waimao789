@@ -23,7 +23,25 @@
 | `sandboxLoading` | `.sandbox-loading` | `components/tool/SandboxFrame.vue` | `docs/ui/02` §结果页 | 已对齐 |
 | `resultFrame` | `iframe[sandbox]` | `SandboxFrame.vue:127–128`（`sandbox="allow-scripts"` 不含 `allow-same-origin`；`referrerpolicy="no-referrer"`） | `05` §6 沙箱四条 | 已对齐 |
 
-## 2. STORAGE / 请求头 —— 门户会话
+## 2.5 v1.1.3 QA-2 新增登记键（陈圆圆 M4 开工包 → FE-1 落册，锚点=本仓实码）
+
+| fixture 键 | 选择器 | 实码位置 | 备注 |
+|---|---|---|---|
+| `navsSearch` | `.navs-search` | `pages/NavsView.vue`（含 `role="search"` 表单） | 导航站内搜索框 |
+| `catBar` | `.cat-bar` | `pages/NavsView.vue`（`aria-label="场景分类"`） | 分类筛选条 |
+| `searchIdle` | `.search-idle` | `pages/SearchView.vue` | 无关键词初始态（不发请求） |
+| `emptyLinks` | `.search-empty .empty-links` | `pages/SearchView.vue` | 空态四快捷入口容器 |
+| `resultGroup` | `.result-group` | `pages/SearchView.vue` | 分组区块（每组一个） |
+| `resultCount` | `.result-count` | `pages/SearchView.vue`（`aria-live="polite"`） | 顶层命中总数行 |
+| `resultList` | `.result-list` | `pages/SearchView.vue` | 组内结果列表 |
+| `groupFailed` | `.group-failed` | `pages/SearchView.vue`（`role="status"`） | v1.1.1 已登记类名，本笔转正式 fixture 键 |
+| `msgNavEmptyTitle` | `.empty-state h2` 文案「没有符合条件的站点」 | `pages/NavsView.vue` | 文案锚点，逐字断言 |
+| `btnRetry` | `.fail-state .btn-primary` 文案「重试」 | `pages/ContentsView.vue` / `pages/CoursesView.vue` | 加载失败重试（docs/ui/02【已采纳】） |
+
+- `CoursesView`（本笔落地）复用既有键：`.empty-state`（无结果 + 清空筛选）、`.fail-state`+`btnRetry`、`.skeleton`；新增结构类 `.lv-tabs` / `.lv-search` 未列 fixture 键，QA 如需再登记。
+- `pillKey*`（后台模型密钥指示）登记于 `admin-selectors.md`。
+
+## 3. STORAGE / 请求头 —— 门户会话
 
 | 键 | 值 | 实码位置 | 备注 |
 |---|---|---|---|
@@ -33,7 +51,7 @@
 | 请求头 | `Authorization: Bearer <token>` + `clientid` | `src/api/http.ts`（store 注入） | **token 绝不入 URL**（安全红线） |
 | 401 行为 | `onUnauthorized` → 当前页弹 AuthModal + 记录 `redirect` 回跳，**不整页跳转** | `api/http.ts` + `docs/ui/02` §2 | 契约文案「登录状态已过期，请重新登录」 |
 
-## 3. TXT — 文案锚点（与契约逐字一致）
+## 4. TXT — 文案锚点（与契约逐字一致）
 
 | TXT 键 | 文案 | 契约出处（`docs/contracts/02-api-portal.md`） |
 |---|---|---|
@@ -50,7 +68,7 @@
 | `btnStartNow` | 立即开始使用 | `AuthModal.vue:143` |
 | `btnUse`（**v1.1 已拆分**） | `btnUseGuest`=登录后使用 · `btnUseAuthed`=开始使用 · `btnGenerating`=生成中… | `ItemDetailView.vue:249` 实码三态；工具详情页 CTA 另有「去使用」（`ToolDetailView.vue:121`，登记为 `btnGoUse`）。fixtures 替换键名走 QA PR |
 
-## 4. 已实现 / 占位页面快照（校准范围声明）
+## 5. 已实现 / 占位页面快照（校准范围声明）
 
-- 已实现（本表锚点有效）：`ToolDetailView` / `ItemDetailView` / `ResultView` / `SearchView`（v1.1.1 起）/ `NavsView` / `ContentsView`（v1.1.2 起，列表空态复用 `.empty-state`，加载失败为 `.fail-state`+重试） + AuthModal/AppModal/AppToast/SandboxFrame/LegalModal。
-- 占位（契约文本先行，QA 断言**暂缓**）：`HomeView` / `CoursesView` / `MeView` 系列 / `LoginView` / `RegisterView`（登录以 AuthModal 为准）。
+- 已实现（本表锚点有效）：`ToolDetailView` / `ItemDetailView` / `ResultView` / `SearchView`（v1.1.1 起）/ `NavsView` / `ContentsView` / `CoursesView`（v1.1.3 起） + AuthModal/AppModal/AppToast/SandboxFrame/LegalModal。
+- 占位（契约文本先行，QA 断言**暂缓**）：`HomeView` / `MeView` 系列 / `LoginView` / `RegisterView`（登录以 AuthModal 为准）；详情类 `ContentDetailView` / `CourseDetailView` 随下笔。
