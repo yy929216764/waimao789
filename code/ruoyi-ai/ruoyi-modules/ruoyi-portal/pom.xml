@@ -88,4 +88,24 @@
         </dependency>
     </dependencies>
 
+    <build>
+        <!-- 演示数据重置（03 §9）直接重放 WP-01 种子脚本，保持 SQL 单一来源，避免 Java 侧二次维护 -->
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <!-- SQL 单一来源：code/ruoyi-ai/docs/script/sql/portal（WP-01 交付物），打包进 classpath:sql/portal -->
+            <resource>
+                <directory>../../docs/script/sql/portal</directory>
+                <targetPath>sql/portal</targetPath>
+                <includes>
+                    <include>V1.0.2__portal_dict_config.sql</include>
+                    <include>V1.0.3__portal_seed_content.sql</include>
+                    <include>V1.0.4__portal_menu_perm.sql</include>
+                    <include>V1.0.5__portal_seed_demo.sql</include>
+                </includes>
+            </resource>
+        </resources>
+    </build>
+
 </project>

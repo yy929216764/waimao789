@@ -3,6 +3,8 @@ package org.ruoyi.common.chat.domain.vo.chat;
 
 import cn.idev.excel.annotation.ExcelIgnoreUnannotated;
 import cn.idev.excel.annotation.ExcelProperty;
+import org.ruoyi.common.excel.annotation.ExcelDictFormat;
+import org.ruoyi.common.excel.convert.ExcelDictConvert;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
@@ -66,6 +68,24 @@ public class ChatModelVo implements Serializable {
      */
     @ExcelProperty(value = "是否显示")
     private String modelShow;
+
+    /**
+     * 状态：0 正常 1 停用（03-api-admin §5 模型管理单状态开关列）
+     */
+    @ExcelProperty(value = "状态", converter = ExcelDictConvert.class)
+    @ExcelDictFormat(readConverterExp = "0=正常,1=停用")
+    private String status;
+
+    /**
+     * 单次输出上限（token，可空）
+     */
+    @ExcelProperty(value = "输出上限")
+    private Integer maxOutput;
+
+    /**
+     * 绑定该模型的门户智能体数（实时 count，不落库；含草稿与下架）
+     */
+    private Integer agentCount;
 
     /** 是否支持图片理解。 */
     private Boolean supportsVision;

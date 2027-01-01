@@ -73,6 +73,7 @@ public class SysUserServiceImpl implements ISysUserService, UserService {
         Map<String, Object> params = user.getParams();
         QueryWrapper<SysUser> wrapper = Wrappers.query();
         wrapper.eq("u.del_flag", SystemConstants.NORMAL)
+            .eq(StringUtils.isNotBlank(user.getUserType()), "u.user_type", user.getUserType())
             .like(StringUtils.isNotBlank(user.getUserName()), "u.user_name", user.getUserName())
             .like(StringUtils.isNotBlank(user.getNickName()), "u.nick_name", user.getNickName())
             .eq(StringUtils.isNotBlank(user.getStatus()), "u.status", user.getStatus())
@@ -92,6 +93,7 @@ public class SysUserServiceImpl implements ISysUserService, UserService {
         wrapper.eq(SysUser::getDelFlag, SystemConstants.NORMAL)
             .eq(ObjectUtil.isNotNull(user.getUserId()), SysUser::getUserId, user.getUserId())
             .in(StringUtils.isNotBlank(user.getUserIds()), SysUser::getUserId, StringUtils.splitTo(user.getUserIds(), Convert::toLong))
+            .eq(StringUtils.isNotBlank(user.getUserType()), SysUser::getUserType, user.getUserType())
             .like(StringUtils.isNotBlank(user.getUserName()), SysUser::getUserName, user.getUserName())
             .like(StringUtils.isNotBlank(user.getNickName()), SysUser::getNickName, user.getNickName())
             .eq(StringUtils.isNotBlank(user.getStatus()), SysUser::getStatus, user.getStatus())
@@ -555,6 +557,7 @@ public class SysUserServiceImpl implements ISysUserService, UserService {
             checkUserAllowed(userId);
             checkUserDataScope(userId);
         }
+        checkPortalUserDeletion(userIds);
         List<Long> ids = List.of(userIds);
         // 删除用户与角色关联
         userRoleMapper.delete(new LambdaQueryWrapper<SysUserRole>().in(SysUserRole::getUserId, ids));
@@ -566,6 +569,22 @@ public class SysUserServiceImpl implements ISysUserService, UserService {
             throw new ServiceException("删除用户失败!");
         }
         return flag;
+    }
+
+    /**
+     * 门户用户（user_type='app_user'）不允许从后台删除：
+     * 其积分账户 portal_credit_account 与调用记录 portal_invocation 以 user_id 为锚，
+     * 物理/逻辑删除都会造成账本孤儿数据。启停一律走 03-api-admin §6.1 门户用户接口。
+     *
+     * @param userIds 待删除用户ID
+     */
+    private void checkPortalUserDeletion(Long[] userIds) {
+        List<SysUser> users = baseMapper.selectByIds(List.of(userIds));
+        for (SysUser user : users) {
+            if (StringUtils.equals("app_user", user.getUserType())) {
+                throw new ServiceException("门户用户不支持删除，请在用户管理中停用");
+            }
+        }
     }
 
     /**

@@ -11,7 +11,10 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.ruoyi.chat.service.chat.IChatProviderService;
+import org.ruoyi.chat.domain.dto.PortalRefCounter;
+import org.ruoyi.chat.mapper.PortalRefMapper;
 import org.springframework.stereotype.Service;
 import org.ruoyi.chat.domain.bo.chat.ChatProviderBo;
 import org.ruoyi.chat.domain.vo.chat.ChatProviderVo;
@@ -20,6 +23,7 @@ import org.ruoyi.chat.mapper.ChatProviderMapper;
 
 import java.util.List;
 import java.util.Map;
+import java.util.HashMap;
 import java.util.Collection;
 
 /**
@@ -35,6 +39,10 @@ public class ChatProviderServiceImpl implements IChatProviderService {
 
     private final ChatProviderMapper baseMapper;
 
+    /** 门户引用计数（字段注入，保持构造器签名不变） */
+    @Autowired(required = false)
+    private PortalRefMapper portalRefMapper;
+
     /**
      * 查询厂商管理
      *
@@ -43,7 +51,11 @@ public class ChatProviderServiceImpl implements IChatProviderService {
      */
     @Override
     public ChatProviderVo queryById(Long id){
-        return baseMapper.selectVoById(id);
+        ChatProviderVo provider = baseMapper.selectVoById(id);
+        if (provider != null) {
+            fillReferenceCounts(List.of(provider));
+        }
+        return provider;
     }
 
     /**
@@ -57,6 +69,7 @@ public class ChatProviderServiceImpl implements IChatProviderService {
     public TableDataInfo<ChatProviderVo> queryPageList(ChatProviderBo bo, PageQuery pageQuery) {
         LambdaQueryWrapper<ChatProvider> lqw = buildQueryWrapper(bo);
         Page<ChatProviderVo> result = baseMapper.selectVoPage(pageQuery.build(), lqw);
+        fillReferenceCounts(result.getRecords());
         return TableDataInfo.build(result);
     }
 
@@ -159,8 +172,45 @@ public class ChatProviderServiceImpl implements IChatProviderService {
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
         if(isValid){
-            //TODO 做一些业务上的校验,判断是否需要校验
+            // 03-api-admin §7：基线此处为 TODO，门面层补引用校验（含模型数 {n} 与智能体数 {m}）
+            requireUnboundByPortalAssets(ids);
         }
         return baseMapper.deleteByIds(ids) > 0;
+    }
+
+    private void requireUnboundByPortalAssets(Collection<Long> ids) {
+        if (portalRefMapper == null || ids == null || ids.isEmpty()) {
+            return;
+        }
+        for (Long id : ids) {
+            ChatProvider provider = baseMapper.selectById(id);
+            if (provider == null) {
+                continue;
+            }
+            int models = portalRefMapper.countModelsByProviderCode(provider.getProviderCode());
+            int agents = portalRefMapper.countAgentsByProviderCode(provider.getProviderCode());
+            if (models > 0 || agents > 0) {
+                throw new ServiceException("该供应商下存在 " + models + " 个模型、" + agents + " 个智能体，不可删除");
+            }
+        }
+    }
+
+    /** 供应商列表/详情的模型数与智能体数（两条分组查询，避免逐行 count） */
+    private void fillReferenceCounts(List<ChatProviderVo> providers) {
+        if (portalRefMapper == null || providers == null || providers.isEmpty()) {
+            return;
+        }
+        Map<String, Integer> modelCounts = new HashMap<>();
+        for (PortalRefCounter counter : portalRefMapper.countModelsByProvider()) {
+            modelCounts.put(counter.getCode(), counter.getTotal() == null ? 0 : counter.getTotal());
+        }
+        Map<String, Integer> agentCounts = new HashMap<>();
+        for (PortalRefCounter counter : portalRefMapper.countAgentsByProvider()) {
+            agentCounts.put(counter.getCode(), counter.getTotal() == null ? 0 : counter.getTotal());
+        }
+        for (ChatProviderVo provider : providers) {
+            provider.setModelCount(modelCounts.getOrDefault(provider.getProviderCode(), 0));
+            provider.setAgentCount(agentCounts.getOrDefault(provider.getProviderCode(), 0));
+        }
     }
 }

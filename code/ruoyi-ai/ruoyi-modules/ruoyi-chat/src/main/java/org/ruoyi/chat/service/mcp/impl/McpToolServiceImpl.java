@@ -38,6 +38,10 @@ public class McpToolServiceImpl implements IMcpToolService {
 
     private final McpToolMapper baseMapper;
     private final LangChain4jMcpToolProviderService langChain4jMcpToolProviderService;
+
+    /** 门户引用计数（字段注入，保持既有构造器签名不变） */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.ruoyi.chat.mapper.PortalRefMapper portalRefMapper;
     private final BuiltinToolRegistry builtinToolRegistry;
 
     @Override
@@ -161,9 +165,24 @@ public class McpToolServiceImpl implements IMcpToolService {
             throw new ServiceException("所选工具均为内置工具，不允许删除");
         }
 
+        // 03-api-admin §7：基线仅过滤内置工具，此处补门户智能体引用校验（字段注入保持构造器签名）
+        requireUnreferencedByAgents(deletableIds);
+
         // 刷新连接（LangChain4j会自动处理）
         deletableIds.forEach(id -> langChain4jMcpToolProviderService.refreshClient(id));
         baseMapper.deleteBatchIds(deletableIds);
+    }
+
+    private void requireUnreferencedByAgents(List<Long> ids) {
+        if (portalRefMapper == null || ids == null || ids.isEmpty()) {
+            return;
+        }
+        for (Long id : ids) {
+            int referenced = portalRefMapper.countAgentsByToolId(id);
+            if (referenced > 0) {
+                throw new ServiceException("该 MCP 工具已被 " + referenced + " 个智能体引用，不可删除");
+            }
+        }
     }
 
     @Override
