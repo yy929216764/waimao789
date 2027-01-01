@@ -10,16 +10,9 @@ const PUBLIC_ROUTES = ['/', '/navs', '/items', '/items?tab=toolbox', '/tool/A01'
    PR #37 已由 675e3c2 合入 develop（Home/Items/Contents/Courses/Me 系全部落地），
    「骨架消失=数据到达」对全部公开路由恢复硬断言，不再用豁免表吸收「页面未实现」。 */
 
-/**
- * 两个「本应进 `fixtures/selectors.ts`」的键暂置本地（2027-01-02 QA-2 避让决定，报 PM）：
- * develop `b77ee12`（06:40:52 并行 v4 包）已把 selectors.ts 重写 +62/−14，我那两处 hunk 必冲突，
- * 故本轮不改共享文件，改为 spec 内常量；**待并入 selectors.ts 的两行我已单列在回报里**，
- * 由 PM 指定唯一口径/时机后我做一次集中收口（届时删掉这两个常量即可，用例不重写）。
- */
-/** 智能体动态字段：同容器还有 `select.input`，宽口径 `[id^="field-"]` 会命中它 → `fill()` 报「not an input」（TC-A02 实测） */
-const FIELD_INPUT = 'input[id^="field-"], textarea[id^="field-"]';
-/** 个人中心未登录引导态（FE-1 seq=91 / portal-selectors v1.1.4；PM V3.46 ⑤.2：判它 + 弹窗，禁判 `.fail-state`） */
-const AUTH_GUIDE = '.auth-guide';
+/* D-QA2-04 已偿（PM V3.65 ⑤）：第五轮为避让 `b77ee12` 的 selectors 重写，曾在本 spec 内放过两个局部选择器常量；
+   现 develop 权威版（自 `d4bcf7f` 起）已含 `SEL.fieldInput`（input/textarea 收窄）与 `SEL.authGuide`，
+   故收回共享口径——选择器只在 `fixtures/selectors.ts` 一处定义，本文件不再自带字面量。 */
 
 /**
  * 注册失败取证（V3.27 ①）：切「注册」Tab → 填表 → 协议勾选（存在则勾）→ 提交，尽力捕获 /auth/portal/register 响应。
@@ -93,14 +86,14 @@ test('TC-A02 游客点「开始使用」当前页弹登录+redirect 保留输入
   const slug = home?.data?.agents?.[0]?.slug ?? home?.data?.[0]?.slug; // 真库取数，不用假 slug（旧缺陷 D-QA2-02 已修）
   expect(slug, `/portal/public/home 未返回可用智能体 slug（code=${home?.code}）`).toBeTruthy();
   await page.goto(`/#/item/${slug}`);
-  await page.locator(FIELD_INPUT).first().fill('39.9'); // 动态字段 id="field-<code>"，label 含单位与 *
+  await page.locator(SEL.fieldInput).first().fill('39.9'); // 动态字段 id="field-<code>"，label 含单位与 *
   await page.getByRole('button', { name: TXT.btnUseGuest }).click(); // 游客态 CTA＝「登录后使用」(contract v1.1 已拆三态)
   const modal = page.locator(SEL.authModal);
   await expect(modal).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/item/${slug}`)); // 未整页跳转
   await page.keyboard.press('Escape');
   await expect(modal).toBeHidden();
-  await expect(page.locator(FIELD_INPUT).first()).toHaveValue('39.9'); // 草稿保留
+  await expect(page.locator(SEL.fieldInput).first()).toHaveValue('39.9'); // 草稿保留
 });
 
 test('TC-A03 邮箱注册成功：自动登录+昵称生成+赠送积分流水 @P0 @smoke', async ({ page }) => {
@@ -226,16 +219,10 @@ test('TC-A06G 个人中心未登录＝当前页弹窗 + `.auth-guide`，不整�
     await expect(page.locator(SEL.authModal), `${r} 未登录应弹 AuthModal`).toBeVisible({ timeout: 15_000 });
     await expect(page, `${r} 不应整页跳转到独立登录页`).toHaveURL(new RegExp(`#/${r.replace('/', '')}`));
     await page.keyboard.press('Escape');
-    await expect(page.locator(AUTH_GUIDE), `${r} 应展示 .auth-guide 引导态`).toHaveCount(1);
+    await expect(page.locator(SEL.authGuide), `${r} 应展示 .auth-guide 引导态`).toHaveCount(1);
     await expect(page.locator(SEL.failState), `${r} 未登录不得渲染 .fail-state`).toHaveCount(0);
-    // 叶问 seq=185 二：`#/me/records` 的 `meta.portalAuthGate` 在 `0a5c5a0` 上**漏标**（router 只命中 2 处），
-    // 该路由退化成「watch 先 closeAuth、页面 onMounted 再 ensure」的时序赌注 → 本条对 records 的读数**条件成立**，
-    // 待 PR #42（`d4d0412`，`router/index.ts:101` 补一行）合入后才算稳定销项。/me 与 /me/points 不受影响。
-    if (r === '/me/records') {
-      test.info().annotations.push({
-        type: 'conditional',
-        description: '#/me/records 缺 meta.portalAuthGate（PR #42 未合入前该路由的弹窗重弹依赖 Vue flush 次序）→ 本条读数只在「已合入 #42」的运行时上作销项依据',
-      });
-    }
   }
+  // 记录一条已消解的历史条件（PM V3.65 ⑥）：`#/me/records` 的 `meta.portalAuthGate` 曾在 `0a5c5a0` 漏标
+  // （叶问 seq=185 二 自查认领，我 06:53 实测 5175 router 命中数 = 2 / 5176 = 3 佐证），
+  // 当时该页读数依赖 Vue flush 次序、只算条件成立；PR #42（`d4d0412`）已合入 develop → **三页同口径硬断言，不再挂 conditional 注记**。
 });
