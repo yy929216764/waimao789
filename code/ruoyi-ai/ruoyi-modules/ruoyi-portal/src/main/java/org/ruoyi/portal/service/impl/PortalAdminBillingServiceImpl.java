@@ -307,17 +307,17 @@ public class PortalAdminBillingServiceImpl implements IPortalAdminBillingService
         if (configValue == null) {
             return;
         }
-        SysConfigBo bo = new SysConfigBo();
-        bo.setConfigKey(configKey);
-        bo.setConfigValue(configValue);
+        // sys_config.config_key 无唯一索引、selectConfigByKey 用 selectOne：参数行只能由 V1.0.2 种子单一来源建行，
+        // 这里只按 config_key 更新，缺行直接报未初始化，不做兜底 insert（乔峰 seq=331 第 3 条）
         PortalConfigRow existing = configMapper.selectByKey(configKey);
         if (existing == null) {
-            bo.setConfigName(configName);
-            bo.setConfigType("Y");
-            configService.insertConfig(bo);
-            return;
+            log.warn("门户参数缺行 configKey={} expectedName={}", configKey, configName);
+            throw PortalApiException.fail(PortalConstants.MSG_CONFIG_NOT_SEEDED + '：' + configKey);
         }
+        SysConfigBo bo = new SysConfigBo();
         bo.setConfigId(existing.getConfigId());
+        bo.setConfigKey(configKey);
+        bo.setConfigValue(configValue);
         bo.setConfigName(StringUtils.defaultIfBlank(existing.getConfigName(), configName));
         configService.updateConfig(bo);
     }

@@ -107,7 +107,7 @@ class PortalAdminBillingContractTest {
     }
 
     @Test
-    @DisplayName("规则保存：积分越界与公告超长固定文案；缺行新建、已有行更新")
+    @DisplayName("规则保存：积分越界与公告超长固定文案；缺行只报未初始化、不兜底建行")
     void ruleUpdateValidatesAndUpserts() {
         PortalAdminRuleBody bad = new PortalAdminRuleBody();
         bad.setRegisterGiftPoints(200000);
@@ -117,26 +117,26 @@ class PortalAdminBillingContractTest {
         longText.setAnnouncementText("经".repeat(121));
         assertEquals(PortalConstants.MSG_RULE_ANNOUNCEMENT_RULE, error(() -> service.ruleUpdate(longText)).getMessage());
 
+        // sys_config.config_key 无唯一索引：缺行不得 insert（乔峰 seq=331 第 3 条）
         when(configMapper.selectByKey(PortalConstants.CFG_REGISTER_GIFT_POINTS)).thenReturn(null);
+        PortalAdminRuleBody missing = new PortalAdminRuleBody();
+        missing.setRegisterGiftPoints(120);
+        assertEquals(PortalConstants.MSG_CONFIG_NOT_SEEDED + "：" + PortalConstants.CFG_REGISTER_GIFT_POINTS,
+            error(() -> service.ruleUpdate(missing)).getMessage());
+        verify(configService, never()).insertConfig(any());
+
         when(configMapper.selectByKey(PortalConstants.CFG_ANNOUNCEMENT_ENABLED))
             .thenReturn(config(PortalConstants.CFG_ANNOUNCEMENT_ENABLED, "false", "admin", days(2)));
-
         PortalAdminRuleBody body = new PortalAdminRuleBody();
-        body.setRegisterGiftPoints(120);
         body.setAnnouncementEnabled(true);
         service.ruleUpdate(body);
-
-        ArgumentCaptor<org.ruoyi.system.domain.bo.SysConfigBo> inserted =
-            ArgumentCaptor.forClass(org.ruoyi.system.domain.bo.SysConfigBo.class);
-        verify(configService).insertConfig(inserted.capture());
-        assertEquals(PortalConstants.CFG_REGISTER_GIFT_POINTS, inserted.getValue().getConfigKey());
-        assertEquals("120", inserted.getValue().getConfigValue());
 
         ArgumentCaptor<org.ruoyi.system.domain.bo.SysConfigBo> updated =
             ArgumentCaptor.forClass(org.ruoyi.system.domain.bo.SysConfigBo.class);
         verify(configService).updateConfig(updated.capture());
         assertEquals("true", updated.getValue().getConfigValue());
         assertEquals(5L, updated.getValue().getConfigId());
+        verify(configService, never()).insertConfig(any());
     }
 
     // ---------------- §6.3 调账 ----------------
