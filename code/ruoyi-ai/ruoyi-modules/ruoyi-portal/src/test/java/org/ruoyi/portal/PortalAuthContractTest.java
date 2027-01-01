@@ -140,6 +140,20 @@ class PortalAuthContractTest {
         verify(userService, never()).registerUser(any(), anyString());
     }
 
+    @Test
+    @DisplayName("注册：缺 email / 空 email / 纯空白 / 空请求体 → 500「email不能为空」（D-2，02 §1.3 参数缺失）")
+    void registerEmailRequiredTexts() {
+        assertEquals(PortalConstants.MSG_EMAIL_REQUIRED,
+            error(() -> accountService.register(body(null, "Abcd1234", "Abcd1234"))).getMessage());
+        assertEquals(PortalConstants.MSG_EMAIL_REQUIRED,
+            error(() -> accountService.register(body("", "Abcd1234", "Abcd1234"))).getMessage());
+        assertEquals(PortalConstants.MSG_EMAIL_REQUIRED,
+            error(() -> accountService.register(body("   ", "Abcd1234", "Abcd1234"))).getMessage());
+        assertEquals(PortalConstants.MSG_EMAIL_REQUIRED,
+            error(() -> accountService.register(null)).getMessage());
+        verify(userService, never()).registerUser(any(), anyString());
+    }
+
     // ---------------- A14 双入口 + 单一份失败计数（PM seq=276 追加派单） ----------------
 
     @Test

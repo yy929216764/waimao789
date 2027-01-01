@@ -17,6 +17,8 @@ public final class PortalConstants {
     public static final String MSG_ACCOUNT_DISABLED = "账号已被禁用，请联系管理员";
     public static final String MSG_PASSWORD_RULE = "密码长度需 8-32 位，且同时包含字母和数字";
     public static final String MSG_EMAIL_RULE = "请输入正确的邮箱地址";
+    /** 02 §1.3「输入参数缺失」行（{字段名}不能为空）：register 的 email 必填（D-2），与「格式不符」文案区分 */
+    public static final String MSG_EMAIL_REQUIRED = "email不能为空";
     public static final String MSG_RATE_LIMITED = "操作过于频繁，请稍后再试";
     public static final String MSG_LOGIN_LOCKED = "登录失败次数过多，请 %d 分钟后重试";
     public static final String MSG_INSUFFICIENT_POINTS = "积分不足，还差 %d 积分";

@@ -335,8 +335,11 @@ public class PortalAccountServiceImpl implements IPortalAccountService {
     }
 
     private void validateEmail(String email) {
-        if (StringUtils.isBlank(email) || email.length() > PortalConstants.EMAIL_MAX_LENGTH
-            || !EMAIL.matcher(email).matches()) {
+        // D-2（02 §4.1 必填 + §1.3）：缺失/空白按「参数缺失」口径回 email不能为空，与「格式不符」文案区分
+        if (StringUtils.isBlank(email)) {
+            throw PortalApiException.fail(PortalConstants.MSG_EMAIL_REQUIRED);
+        }
+        if (email.length() > PortalConstants.EMAIL_MAX_LENGTH || !EMAIL.matcher(email).matches()) {
             throw PortalApiException.fail(PortalConstants.MSG_EMAIL_RULE);
         }
     }
