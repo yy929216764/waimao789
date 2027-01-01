@@ -1,8 +1,8 @@
-# 选择器契约（selector-contract）v1.1
+# 选择器契约（selector-contract）v1.1.2
 
 | 项 | 值 |
 |---|---|
-| 版本 | **v1.1**（v1.0=3f6cedc 首入库；v1.1 按 PM 2027-01-02 裁定收口 conflicts 第 2 条：`TXT.btnUse` 拆分登记） |
+| 版本 | **v1.1.2**（v1.0=3f6cedc 首入库；v1.1=91d057b btnUse 拆分；v1.1.1=c62fdd5 SearchView 落地；v1.1.2=NavsView 落地 + 门户无 HTTP 400 断言红线） |
 | 基线 | GitHub `develop`（本提交父 SHA 见 `git log -1 --format=%P HEAD`，真仓库 40 位 SHA 以推送后 REST 读数为准） |
 | 起草 | 叶问（FE-1），锚点全部取自 develop 实码与已冻结文档，非推测 |
 | 消费 | 赵飞燕（QA-1，API 断言文案）、陈圆圆（QA-2，Playwright E2E） |
@@ -30,6 +30,7 @@ code/qa/e2e/fixtures/selectors.ts（QA 唯一消费入口：SEL / STORAGE / TXT�
 4. **禁用**布局/位置类名（如 `.card`、`.grid-3`）作为断言锚点——重构即碎。
 5. 一期**不引入** `data-testid` / `data-qaid`（`07` V3.22 裁定：迁移属二期独立工作包，本轮不改生产代码）。
 6. 会话隔离红线：门户与后台的存储键、请求头互不通用，QA 两套登录态严禁串用（见 `conflicts.md` 第 5 条）。
+7. **API 断言口径（v1.1.2，PM 冲突 A 裁定入册）**：门户接口无「HTTP 400」口径——统一 `R<T>` 信封（契约 §1.1），业务错误恒 HTTP 200 + `R.code` + 固定文案；选择文案/状态锚点时**禁止**以 HTTP 状态码断言门户业务错误，一律断 `code` + `msg` 逐字。
 
 ## 3. 文件索引与状态定义
 
@@ -48,3 +49,4 @@ code/qa/e2e/fixtures/selectors.ts（QA 唯一消费入口：SEL / STORAGE / TXT�
 - 本 v1.0 的校准快照时间：2027-01-02（Asia/Shanghai），基线为 develop=`4ae06ee` 之后的第一位 FE-1 提交。
 - **v1.1 变更**（2027-01-02，PM 裁定）：`TXT.btnUse` 在契约层拆分为 `btnUseGuest`（登录后使用）/ `btnUseAuthed`（开始使用）/ `btnGenerating`（生成中…），并登记工具详情页 CTA「去使用」（`btnGoUse`）；fixtures 同步走陈圆圆 QA PR（conflicts 第 2 条）。其余键不变。
 - **v1.1.1 增补**（2027-01-02，SearchView 落地笔）：`searchEmpty` 由「待落地」转「已落地」（`pages/SearchView.vue` `.search-empty` 空态 + 四快捷入口）；新登记组内失败锚点 `.group-failed`（单组失败不阻塞口径，`contracts/02` §3.15 失败隔离），建议 QA fixture 增键 `groupFailed`。`.empty-state`（列表空态）仍待其余占位视图落地。
+- **v1.1.2 增补**（2027-01-02，NavsView 落地笔 + PM 冲突裁定）：`.empty-state` 于 `pages/NavsView.vue` 落地（清空筛选入口），状态转「已落地（首个页面：#/navs 筛选空态）」；导航分类停用/不存在 fail-state 文案锚「该场景分类暂未开放」（`contracts/02` §3.3 601）登记入 TXT 口径；§2 新增第 7 条「门户无 HTTP 400 口径」断言红线。

@@ -2,10 +2,10 @@
 
 每条含：现象 → 证据 → 处置裁定 → 归属。解除一条更新一条，不删历史行。
 
-## 1. 死选择器：`.empty-state` / `.search-empty` 无实码 —— **部分收口（v1.1.1）**
+## 1. 死选择器：`.empty-state` / `.search-empty` 无实码 —— **两条键均已落地（v1.1.2）**
 
 - 现象：`fixtures/selectors.ts` 已定义，当时 `code/portal-web/src` 全量 grep 零命中。
-- 进展（v1.1.1）：`SearchView` 已落地，`.search-empty` 四快捷入口 + 单组失败 `.group-failed` 锚点已入仓，**该断言可启用**；`.empty-state`（列表空态）仍待 Home/Navs/Contents/Courses 视图落地。
+- 进展（v1.1.2）：`SearchView` 已落地（`.search-empty` 四快捷入口 + 单组失败 `.group-failed`）；`NavsView` 已落地（`.empty-state` 筛选空态 + 清空筛选，601 时 `.fail-state` 文案「该场景分类暂未开放」）。**两条 fixture 键均已可启用断言**（基线 ≥ 本笔）。其余列表页（Contents/Courses/Home）滚动落地当叶问逐页复核。
 - 原裁定其余部分继续有效：类名以 `docs/ui/02` 为最终口径；后续页面落地当轮叶问复核升版；QA-2 对未落地页面不得删断言（保留验收位）。
 - 归属：叶问（滚动复核）/ 陈圆圆（分页面启停断言）。
 
