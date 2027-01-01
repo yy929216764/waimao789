@@ -34,14 +34,21 @@ function providerName(code?: string): string {
 }
 
 /**
- * 密钥「已配置」判定：后端 apiKey 为 WRITE_ONLY 时不回显原值，仅凭 `apiKey` 是否为空会误判。
- * 优先用显式标志 `apiKeyConfigured`（待后端补，见回报「需 PM 裁定」），
- * 回落兼容基线仍返回非空 apiKey（明文或掩码串）的情况。
+ * 密钥「已配置」判定：契约 03 v1.1（PM 2027-01-02 裁定取 A，见 docs/07 V3.26）。
+ * `apiKey` 出参一律不回显（WRITE_ONLY，掩码也不返回），是否已配置只读显式布尔位
+ * `apiKeyConfigured`（后端判据 `api_key IS NOT NULL AND api_key <> ''`）。
+ * 已删除 v1.0 的「apiKey 非空即已配置」回落分支——新契约下该值恒空，会把后端漏字段
+ * 掩盖成「已配置」；字段缺失时列表按「待配置」保守展示，作为可见的漏字段信号。
  */
 function modelKeyConfigured(row: ModelRow | Record<string, unknown>): boolean {
-  const r = row as ModelRow
-  if (typeof r.apiKeyConfigured === 'boolean') return r.apiKeyConfigured
-  return Boolean(r.apiKey && String(r.apiKey).trim())
+  return (row as ModelRow).apiKeyConfigured === true
+}
+
+/** 详情弹窗三态：已配置 / 待配置 / 后端未返回该位（unknown，显示「—」不误判） */
+function modelKeyStatus(row: ModelRow | Record<string, unknown>): 'unknown' | 'configured' | 'empty' {
+  const flag = (row as ModelRow).apiKeyConfigured
+  if (typeof flag === 'boolean') return flag ? 'configured' : 'empty'
+  return 'unknown'
 }
 
 const dialogVisible = ref(false)
@@ -135,8 +142,8 @@ async function openEdit(row: any): Promise<void> {
       status: detail.status ?? '0',
       maxOutput: detail.maxOutput ?? null,
     })
-    // 记录当前是否已配置密钥（WRITE_ONLY 出参不回显，优先显式标志，回落 apiKey 非空）
-    keyStatus.value = modelKeyConfigured(detail) ? 'configured' : 'empty'
+    // 记录当前密钥状态（契约 03 v1.1：只读 apiKeyConfigured 布尔位，不再用 apiKey 空值推断）
+    keyStatus.value = modelKeyStatus(detail)
     formRef.value?.clearValidate()
   } catch {
     dialogVisible.value = false
@@ -194,7 +201,7 @@ async function onToggleStatus(row: any, enabled: boolean): Promise<void> {
 async function onToggleShow(row: any, visible: boolean): Promise<void> {
   try {
     const detail = await getModel(row.id)
-    const { id: _id, agentCount: _ac, apiKey: _key, createTime: _ct, ...bo } = detail
+    const { id: _id, agentCount: _ac, apiKeyConfigured: _ack, createTime: _ct, ...bo } = detail
     await updateModel({ ...bo, id: row.id, modelShow: visible ? 'Y' : 'N' })
     showToast(visible ? '已设为可见' : '已设为隐藏', 'success')
     await load()

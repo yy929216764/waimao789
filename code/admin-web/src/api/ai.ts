@@ -19,10 +19,10 @@ export const getModelList = (query: Query) => getTable<ModelRow>('system/model/l
 export const getModel = (id: number) => getData<ModelRow>(`system/model/${id}`)
 export const createModel = (body: ModelForm) => postData('system/model', body)
 export const updateModel = (body: ModelForm) => putData('system/model', body)
-/** 模型状态开关：基线无独立 changeStatus 接口，取详情后 PUT 完整 Bo（不回传 apiKey，避免覆盖已配置密钥） */
+/** 模型状态开关：基线无独立 changeStatus 接口，取详情后 PUT 完整 Bo（契约 03 v1.1：apiKey 不回显，剔除只读位避免误覆盖密钥） */
 export async function changeModelStatus(id: number, status: string): Promise<void> {
   const detail = await getModel(id)
-  const { id: _id, agentCount: _ac, apiKey: _key, createTime: _ct, ...bo } = detail
+  const { id: _id, agentCount: _ac, apiKeyConfigured: _ack, createTime: _ct, ...bo } = detail
   await updateModel({ ...bo, id, status })
 }
 export const deleteModel = (ids: Array<number | string>) => delData(`system/model/${ids.join(',')}`)

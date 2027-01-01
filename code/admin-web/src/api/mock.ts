@@ -85,9 +85,9 @@ const providers = [
   { id: 2, providerName: 'DeepSeek', providerCode: 'deepseek', providerIcon: '◆', providerDesc: 'DeepSeek 系列对话模型', apiHost: 'https://api.deepseek.com', status: '0', sortOrder: 2, remark: '', modelCount: 2, agentCount: 2 },
 ]
 const models = [
-  { id: 1, modelName: 'qwen-plus', modelDescribe: '通义千问 Plus', providerCode: 'bailian', category: 'chat', modelShow: 'Y', supportsVision: 'Y', modelDimension: null as number | null, apiHost: '', apiKey: '******', remark: '', sortOrder: 1, status: '0', maxOutput: 8192, agentCount: 2, createTime: now() },
-  { id: 2, modelName: 'text-embedding-v3', modelDescribe: '文本向量', providerCode: 'bailian', category: 'embedding', modelShow: 'Y', supportsVision: 'N', modelDimension: 1024, apiHost: '', apiKey: '', remark: '', sortOrder: 2, status: '0', maxOutput: 0, agentCount: 0, createTime: now() },
-  { id: 3, modelName: 'deepseek-chat', modelDescribe: 'DeepSeek V3', providerCode: 'deepseek', category: 'chat', modelShow: 'Y', supportsVision: 'N', modelDimension: null as number | null, apiHost: '', apiKey: '******', remark: '', sortOrder: 3, status: '0', maxOutput: 8192, agentCount: 2, createTime: now() },
+  { id: 1, modelName: 'qwen-plus', modelDescribe: '通义千问 Plus', providerCode: 'bailian', category: 'chat', modelShow: 'Y', supportsVision: 'Y', modelDimension: null as number | null, apiHost: '', apiKeyConfigured: true, remark: '', sortOrder: 1, status: '0', maxOutput: 8192, agentCount: 2, createTime: now() },
+  { id: 2, modelName: 'text-embedding-v3', modelDescribe: '文本向量', providerCode: 'bailian', category: 'embedding', modelShow: 'Y', supportsVision: 'N', modelDimension: 1024, apiHost: '', apiKeyConfigured: false, remark: '', sortOrder: 2, status: '0', maxOutput: 0, agentCount: 0, createTime: now() },
+  { id: 3, modelName: 'deepseek-chat', modelDescribe: 'DeepSeek V3', providerCode: 'deepseek', category: 'chat', modelShow: 'Y', supportsVision: 'N', modelDimension: null as number | null, apiHost: '', apiKeyConfigured: true, remark: '', sortOrder: 3, status: '0', maxOutput: 8192, agentCount: 2, createTime: now() },
 ]
 const mcpTools = [
   { id: 1, name: '汇率查询', description: '实时汇率与换算', type: 'REMOTE', status: 'ENABLED', configJson: '{"baseUrl":"https://mcp.example.com/fx","bearerKey":""}', createTime: now(), updateTime: now() },
@@ -502,14 +502,20 @@ export async function mockRequest<T>(path: string, options: RequestOptions = {})
   }
   if (p === 'system/model' && m === 'POST') {
     const b = bodyOf<Record<string, unknown>>(options)
-    const row = { ...(b as (typeof models)[number]), id: nid(), apiKey: b.apiKey ? '******' : '', agentCount: 0, createTime: now() }
+    // 契约 03 v1.1：apiKey 只进不出，出参以 apiKeyConfigured 表达是否已配置
+    const { apiKey: _mk, ...rest } = b as Record<string, unknown>
+    const row = { ...(rest as (typeof models)[number]), id: nid(), apiKeyConfigured: Boolean(_mk), agentCount: 0, createTime: now() }
     models.push(row)
     return ok(row)
   }
   if (p === 'system/model' && m === 'PUT') {
     const b = bodyOf<Record<string, unknown>>(options)
     const t = models.find((x) => x.id === Number(b.id))
-    if (t) { const key = b.apiKey; Object.assign(t, b); if (key) t.apiKey = '******' }
+    if (t) {
+      const { apiKey: _mk, ...rest } = b
+      Object.assign(t, rest)
+      if (_mk) t.apiKeyConfigured = true
+    }
     return ok(t)
   }
   if (p === 'system/model/batchKeyByProvider') return ok(null)
@@ -518,11 +524,20 @@ export async function mockRequest<T>(path: string, options: RequestOptions = {})
     const t = models.find((x) => x.id === id)
     if (m === 'GET') {
       if (!t) return ok(null)
-      const copy = { ...t }
-      copy.apiKey = ''
+      // WRITE_ONLY：详情出参不含 apiKey，也不含掩码
+      const copy: Record<string, unknown> = { ...t }
+      delete copy.apiKey
       return ok(copy)
     }
-    if (m === 'PUT') { const b = bodyOf<Record<string, unknown>>(options); if (t) { const key = b.apiKey; Object.assign(t, b); if (!key) t.apiKey = t.apiKey; else t.apiKey = '******' }; return ok(t) }
+    if (m === 'PUT') {
+      const b = bodyOf<Record<string, unknown>>(options)
+      if (t) {
+        const { apiKey: _mk, ...rest } = b
+        Object.assign(t, rest)
+        if (_mk) t.apiKeyConfigured = true
+      }
+      return ok(t)
+    }
     if (m === 'DELETE') {
       for (const sid of idsOf(p)) {
         const t2 = models.find((x) => x.id === Number(sid))

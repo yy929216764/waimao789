@@ -400,8 +400,8 @@ export interface ModelRow {
   supportsVision?: string
   modelDimension?: number
   apiHost?: string
-  apiKey?: string
-  /** 后端 apiKey 为 WRITE_ONLY 时不回显原值；若提供显式已配置标志，前端优先据此显示「已配置/待配置」 */
+  /** 契约 03 v1.1：`apiKey` 为 WRITE_ONLY，出参一律不回显（含掩码）；本类型不再声明 apiKey 读取字段 */
+  /** 「是否已配置密钥」唯一判据（后端 `api_key IS NOT NULL AND api_key <> ''`，列表与详情同源） */
   apiKeyConfigured?: boolean
   remark?: string
   sortOrder?: number
