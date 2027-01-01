@@ -57,23 +57,58 @@ class ModelApiKeyValidationTest {
         var view = new ChatModelVo();
         view.setApiKey(model.getApiKey());
         assertFalse(mapper.writeValueAsString(model).contains("test-secret"));
-        assertFalse(mapper.writeValueAsString(view).contains("apiKey"));
+        // v1.1 起出参会带只读位 apiKeyConfigured，故这里精确断言「密钥字段本身」不出现在出参中
+        assertFalse(mapper.writeValueAsString(view).contains("\"apiKey\":\""));
         assertFalse(model.toString().contains("test-secret"));
         assertFalse(view.toString().contains("test-secret"));
     }
 
+    /**
+     * contracts/03 §4.2 v1.1（PM 2027-01-02 裁定，`07` V3.26）改了本用例的期望：
+     * v1.0 允许管理员详情回显原值，v1.1 起「apiKey 出参一律不回显（含掩码）」，
+     * 「是否已配置」只由 {@code apiKeyConfigured} 只读位表达。原断言
+     * {@code adminDetailReturnsExactKey...} 编码的是已被裁定废止的旧口径。
+     */
     @Test
-    void adminDetailReturnsExactKeyWithoutChangingListOrLogSerialization() throws Exception {
+    void bothListAndDetailHideKeyAndExposeConfiguredFlag() throws Exception {
         var mapper = new ObjectMapper();
         var model = new ChatModelVo();
         model.setId(12L);
         model.setApiKey(" 任意/key: value ");
         var detail = ChatModelDetailVo.from(model);
-        assertEquals(model.getApiKey(), mapper.readTree(mapper.writeValueAsString(detail)).get("apiKey").asText());
+
+        String detailJson = mapper.writeValueAsString(detail);
+        assertFalse(detailJson.contains("apiKey\":\""), "详情不得再序列化 apiKey");
+        assertFalse(detailJson.contains("任意/key: value"), "详情泄露密钥原文");
+
+        assertTrue(mapper.readTree(mapper.writeValueAsString(model)).get("apiKeyConfigured").asBoolean(),
+            "列表 VO 应报已配置");
+        assertTrue(mapper.readTree(detailJson).get("apiKeyConfigured").asBoolean(),
+            "详情 VO 应与列表同源报已配置");
+
+        // 判据逐字对齐 SQL：api_key IS NOT NULL AND api_key <> ''
+        var unset = new ChatModelVo();
+        assertFalse(mapper.readTree(mapper.writeValueAsString(unset)).get("apiKeyConfigured").asBoolean(),
+            "NULL 密钥应报未配置");
+        unset.setApiKey("");
+        assertFalse(mapper.readTree(mapper.writeValueAsString(unset)).get("apiKeyConfigured").asBoolean(),
+            "空串密钥应报未配置");
+
+        assertFalse(mapper.writeValueAsString(model).contains("\"apiKey\":\""), "列表仍不得回显密钥");
         assertEquals(model.getId(), detail.getId());
-        assertFalse(mapper.writeValueAsString(model).contains("apiKey"));
         assertFalse(detail.toString().contains(model.getApiKey()));
         assertNull(ChatModelDetailVo.from(null));
+    }
+
+    @Test
+    void configuredFlagIsDerivedFromCopiedKeySoNoSecondSourceOfTruth() {
+        var model = new ChatModelVo();
+        model.setApiKey("sk-real-value");
+        var detail = ChatModelDetailVo.from(model);
+        assertTrue(detail.isApiKeyConfigured());
+        // 编辑表单留空 → 布尔位转 false，但入参仍可写入（WRITE_ONLY 未变）
+        detail.setApiKey("");
+        assertFalse(detail.isApiKeyConfigured());
     }
 
     @Test

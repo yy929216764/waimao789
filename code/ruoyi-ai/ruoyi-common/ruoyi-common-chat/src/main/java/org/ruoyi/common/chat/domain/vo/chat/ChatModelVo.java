@@ -103,7 +103,8 @@ public class ChatModelVo implements Serializable {
     private String apiHost;
 
     /**
-     * 列表、日志及导出不包含密钥；管理员编辑详情由 ChatModelDetailVo 回显原值。
+     * 密钥入参可写、出参一律不回显（列表、详情、日志与导出均不含，掩码串也不返回）。
+     * 「是否已配置」由只读派生位 {@link #isApiKeyConfigured()} 表达（contracts/03 §4.2 v1.1）。
      */
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @ToString.Exclude
@@ -115,6 +116,15 @@ public class ChatModelVo implements Serializable {
      */
     @ExcelProperty(value = "备注")
     private String remark;
+
+    /**
+     * 是否已配置密钥：判据固定为 {@code chat_model.api_key IS NOT NULL AND api_key <> ''}，
+     * 列表与详情同源（详情 VO 继承本类）。前端「待配置」只读本位，不得由 apiKey 空值推断。
+     */
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public boolean isApiKeyConfigured() {
+        return apiKey != null && !apiKey.isEmpty();
+    }
 
 }
 
