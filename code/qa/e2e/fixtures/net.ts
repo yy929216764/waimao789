@@ -1,5 +1,29 @@
 import type { Page, Request, Response, BrowserContext } from '@playwright/test';
 
+/**
+ * 出参形态口径（QA-1 赵飞燕 记，依据 docs/contracts/02 §1.1 与 PM docs/07 V3.34 ⑤、V3.46 ⑤）：
+ * 1) `TableDataInfo`（列表类接口）的 **`rows` / `total` 在响应体顶层**，不在 `data` 下——
+ *    写成 `body.data.rows` 恒得 undefined，会误判成「后端返回空列表」。QA-2 首轮那笔
+ *    `/portal/public/agents?pageNum=1&pageSize=50` 「rows=0」即此读数路径问题，实测两包均 `total=24` 且 rows 非空，
+ *    已结案为读数口径而非产品缺陷（V3.46 ⑤.1）。请用下方 `tableOf()` 取数。
+ * 2) 单对象类接口才走 `R<T>` 的 `data`。
+ * 3) `null` 字段被 NON_NULL 序列化省略 → 一律「存在即等值、缺省按 null」，禁止断言键必须存在。
+ */
+export interface TableInfo<T = Record<string, unknown>> {
+  total: number;
+  rows: T[];
+  code?: number;
+  msg?: string;
+}
+
+/** 按顶层口径安全读取 TableDataInfo（同时容忍极少数把 rows 放 data 下的基线接口） */
+export function tableOf<T = Record<string, unknown>>(body: unknown): TableInfo<T> {
+  const b = (body ?? {}) as Record<string, any>;
+  const src = Array.isArray(b.rows) ? b : (b.data ?? {});
+  const rows = Array.isArray(src.rows) ? (src.rows as T[]) : [];
+  return { total: Number(src.total ?? rows.length) || 0, rows, code: b.code, msg: b.msg };
+}
+
 export interface SseFrame {
   event: string;
   data: unknown;

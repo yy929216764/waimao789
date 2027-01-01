@@ -3,6 +3,7 @@
 const http = require('../lib/http');
 const d = require('../lib/domain');
 const { test, assert, skip, blocked } = require('../lib/testkit');
+const budget = require('../lib/budget');
 const { cfg } = require('../lib/config');
 
 async function token(ctx) {
@@ -24,14 +25,19 @@ async function token(ctx) {
   return ctx.tokens.portal;
 }
 
-test('QUO-01', 'quote·有可用免费额度 → costPreview=free、canInvoke=true、freeQuota.remaining>0', 'contracts/02 §5.1 · docs/03 §5.4(额度优先)', async (ctx) => {
+test('QUO-01', 'quote·有可用免费额度 → costPreview=free、canInvoke=true、freeQuota.remaining>0（quota_type=2 不限时为合法哨兵 -1）', 'contracts/02 §5.1（含第 292 行 quota_type=2 → remaining:-1） · docs/03 §5.4(额度优先)', async (ctx) => {
   const t = await token(ctx);
   const pick = await d.pickAgent(t, 'free');
   if (pick && pick.probe) { if (http.endpointMissing(pick.probe)) blocked('quote 未实现（等 WP-04/05）'); blocked(`探测接口异常：${pick.probe.redacted}`); }
   if (!pick || !pick.agent) blocked('无 costPreview=free 的智能体（检查额度种子/已耗尽，需造数）');
   assert(pick.quote.freeQuota && pick.quote.canInvoke === true, `free 口径：${JSON.stringify(pick.quote)}`);
+  // 增量②（PM V3.46②.2）：期望值按 contracts/02 §5.1:292 对齐——这不是放宽断言，而是原断言漏写了「不限」哨兵形态。
+  const rem = Number(pick.quote.freeQuota.remaining);
+  const unlimited = String(pick.quote.quotaType ?? pick.agent.quotaType ?? '') === '2';
+  assert(rem > 0 || (unlimited && rem === -1),
+    `remaining 形态不符：rem=${rem} quotaType=${pick.quote.quotaType}${unlimited ? '（不限，-1 合法）' : ''}｜${JSON.stringify(pick.quote.freeQuota)}`);
   ctx.cache.freeAgent = pick.agent;
-  return `agent=${pick.agent.slug} remaining=${pick.quote.freeQuota.remaining}`;
+  return `agent=${pick.agent.slug} remaining=${rem}${unlimited ? '(quota_type=2 不限)' : ''}`;
 });
 
 test('QUO-02', 'quote·无额度需积分且余额充足 → costPreview=points', 'contracts/02 §5.1/§2.3', async (ctx) => {
@@ -82,16 +88,25 @@ test('INV-01', 'invoke 成功：SSE 序列 meta→content→done、终态字段�
   const built = await d.buildInputs(agent.slug);
   if (!built) blocked('agent 详情接口不可用');
   const requestNo = d.uuid();
+  // 增量③：真调计费点（PM V3.46②.3 要求补挂）。仅在通道为 real 时计费，stub 记 0；
+  // 超限/≥90 停线由 lib/budget.js 抛 BLOCKED，绝不越界发起调用。
+  budget.reserve(1, 'INV-01 真调端到端取证');
   const s = await http.sse('/portal/tool/invoke', { agentId: agent.id, requestNo, inputs: built.inputs }, { token: t });
   if (s.kind === 'json') blocked(`前置校验未通过：${JSON.stringify(s.r)}`);
   assert(s.kind === 'sse', `非 SSE：${JSON.stringify(s).slice(0, 200)}`);
   const names = s.events.map((e) => e.event);
   assert(names[0] === 'meta', '首事件应为 meta');
-  assert(names[names.length - 1] === 'done' || names[names.length - 1] === 'error', '应以 done/error 终态');
+  const lastEvt = names[names.length - 1];
+  const lastData = s.events[s.events.length - 1].data;
+  // 增量①：M2 闭环判据是 done。终态 error 属「链路可达但模型未成功」，必须判 FAIL 并**原样带出 error.data**，
+  // 不再当作合法终态记 PASS（首轮取证即因放行 error 而拿不到定因证据）。
+  assert(lastEvt === 'done',
+    `真调未成功（终态=${lastEvt}）｜error 载荷=${JSON.stringify(lastData).slice(0, 400)}` +
+    `｜keepalive=${s.keepalives}｜事件序列=${names.join(',')}｜requestNo=${requestNo}`);
   const meta = s.events[0].data;
   assert(meta.invocationId && meta.status === '0', `meta 字段：${JSON.stringify(meta)}`);
-  const done = s.events[s.events.length - 1].data;
-  if (names[names.length - 1] === 'done') {
+  const done = lastData;
+  {
     assert(done.status === '1', `done.status 应为 1：${JSON.stringify(done)}`);
     assert(typeof done.costPoints === 'number' && typeof done.costQuota === 'number');
     ctx.cache.invocationId = done.invocationId;
