@@ -154,7 +154,7 @@ watch(() => [route.query.cat, route.query.q], () => {
             </button>
           </div>
         </div>
-      </aside>
+      </nav>
 
       <div class="catalog-main">
         <div class="catalog-bar">
