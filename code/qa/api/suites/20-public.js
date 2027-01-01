@@ -210,3 +210,39 @@ test('PUB-16', '后台写操作 → 前台缓存失效同步（下架即隐藏�
   if (!ctx.tokens.admin) skip('依赖后台登录（ADM-01，等 WP-02）与内容写接口（WP-02）');
   blocked('待 WP-02 内容 CRUD 合入后启用：delist 站点/文章/课程/分类停用 → 对应 public 列表与 home 计数变化');
 });
+
+// PUB-17（2027-01-02 07:16 新增，起因：QA-2 seq=226 报「首屏 12 卡 vs 全部 12 / 加载更多抖动」）
+// 根因不在前端也不在「数据变更」：`PortalPublicServiceImpl.java:175` 的缓存键
+//   `portal:news:list:<channelKey>:<pageNum>` **含 pageNum 但不含 pageSize**（TTL 300s），
+// 于是同一键在 5 分钟窗口内的行数由**第一个到达的请求**决定，后续不同 pageSize 全部读到别人的切片。
+// 我的一手双向实验（23:16:28Z，同实例、间隔 14ms、纯只读 GET）：
+//   键 A(news)：先 pageSize=3 → 3 行；再 pageSize=100 → **仍 3 行**（应 4）
+//   键 B(policy)：先 pageSize=100 → 4 行；再 pageSize=3 → **仍 4 行**（应 3）
+// 相反顺序给出相反结果 ⇒ 与实例重启/数据变更无关，是键缺维度导致的请求顺序依赖。
+// 这条也一次性解释了 QA-2 的 10→12→3 三个读数：不是「3 分钟里发生了什么」，是「谁先打到这个键」。
+test('PUB-17', '分页语义：news/articles 首屏 rows 必须 = min(pageSize,total)，且按 pageNum 翻页可覆盖 total', 'contracts/02 §1.4 分页口径 · §3.6 · QA-1 根因复现（缓存键缺 pageSize 维度）', async () => {
+  // 对照链路先行：agents 的 limit 实测生效（pageSize=5 → 5 行），用来把本用例的 FAIL 精确归到
+  // news/articles 这一条链路，而不是笼统判「分页组件坏了」。courses/toolbox 同验（3/5 行均生效）。
+  const ctl = await http.get('/portal/public/agents?pageNum=1&pageSize=5');
+  assert(ctl.r && (ctl.r.rows || []).length === 5, `对照失效：agents?pageSize=5 实回 ${(ctl.r && ctl.r.rows || []).length} 行——若对照也坏，本用例的归因要升级为组件级缺陷`);
+  const base = await http.get('/portal/public/news/articles?pageNum=1&pageSize=100');
+  const total = Number(base.r && base.r.total);
+  assert(total > 3, `样本不足（total=${total}）无法判分页语义：需要 >3 条已发布资讯`);
+  // 1/3/10 三种 pageSize 同键连发：只要键不含 pageSize，单一带宽不可能同时满足三者，
+  // 因此该组断言**与历史预热状态无关**——缺陷存在必 FAIL，修复后三次全等必 PASS（可复跑、不靠运气）。
+  for (const ps of [1, 3, 10]) {
+    const r = await http.get(`/portal/public/news/articles?pageNum=1&pageSize=${ps}`);
+    const want = Math.min(ps, total);
+    const got = ((r.r && r.r.rows) || []).length;
+    assert(got === want, `pageSize=${ps} 期望 ${want} 行，实际 ${got} 行 → 首屏行数由「该键 300s 窗口内第一个请求」决定（键 portal:news:list:<ck>:<pageNum> 缺 pageSize 维度）`);
+  }
+  // 客户端语义可达性：按 pageNum=1..ceil(total/pageSize) 翻页必须能取完 total 条。
+  const seen = new Set();
+  const pages = Math.ceil(total / 10);
+  for (let p = 1; p <= pages; p += 1) {
+    const r = await http.get(`/portal/public/news/articles?pageNum=${p}&pageSize=10`);
+    for (const x of ((r.r && r.r.rows) || [])) seen.add(String(x.id));
+  }
+  assert(seen.size === total, `按 pageSize=10 翻 ${pages} 页只取到 ${seen.size}/${total} 条 → 有 ${total - seen.size} 条经分页不可达（limit 取缓存里的旧带宽、offset 取本次 pageSize，两者不自洽）`);
+  return `total=${total}｜对照 agents=5 生效｜news 三档 pageSize 行数一致`;
+});

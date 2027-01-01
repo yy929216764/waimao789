@@ -72,11 +72,15 @@ export const SEL = {
   /** 源码容器实为 `<pre class="source-view">`（SandboxFrame.vue:116）；「查看源码」按钮无专用类名，走 role+文案 */
   sandboxSourceView: '.source-view',
   sandboxFallbackActions: '.fallback-actions',
-  /** ItemsView（契约 v1.1.7 §2.6 登记，基线 ≥`e9a4c13`；`docs/ui/04` §7.2 轨道偏差按现名断言不判缺陷） */
-  itemsTabs: '.items-tabs[role="tablist"]',
-  itemsTabActive: '.items-tab.active',
+  /** ItemsView（契约 v1.1.7 §2.6 登记，基线 ≥`e9a4c13`；`docs/ui/04` §7.2 轨道偏差按现名断言不判缺陷）。
+   *  QA-2 r8 退役三键 `itemsTabs` / `itemsTabActive` / `agentCard`（PM V3.73 ③ 授权的「核完消费方再删」下一笔）：
+   *  一手 DOM 实测（测量时刻 2027-01-01T23:09:13Z，靶 5175 现头）四路由命中全 0——`#/items` 的 Tab 实渲只有
+   *  `[role="tablist"]`=1（用例走 `getByRole('tab')` 与 `#items-tab-agents|toolbox`，develop `tests/items/items-view.spec.ts` 即此口径），
+   *  `.items-tabs`/`.items-tab` 与 `.agent-card` 均无在码名（后者由叶问 §7.4 判「新造名、不作 canonical」）。
+   *  消费方清点（基线 blob `471fadc6e419c9439a753f95277d398f3e899cb0`，develop `fa7b01eb`）：`fixtures/` 5 + `helpers/` 1
+   *  + `tests/` 12 份逐字覆盖，含我本地缺的 `e-states/e20-home-states.spec.ts`（`9787cfd8`）与 `c-sandbox/` 两份
+   *  （`c4152c2e` 用 sandbox 五键、`9e5b9867` 用 `.md-body` 字面量）——三键零引用，故删键不削任何断言能力。 */
   itemsPanel: '[role="tabpanel"]',
-  agentCard: '.agent-card',
   agentCostFree: '.agent-cost.free',
   toolCard: '.tool-card',
   toolPillP0: '.tool-meta .pill-violet',
