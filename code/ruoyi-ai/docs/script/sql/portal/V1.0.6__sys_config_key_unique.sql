@@ -29,14 +29,14 @@ JOIN sys_config d
   ON d.config_key = s.config_key AND d.tenant_id = s.tenant_id AND d.config_id < s.config_id
 LEFT JOIN sys_config_dupbak_v106 b ON b.config_id = s.config_id
 WHERE b.config_id IS NULL
-  AND s.config_key IS NOT NULL AND s.config_key <> \'\';
+  AND s.config_key IS NOT NULL AND s.config_key <> '';
 
 -- ----- 2. 去重：同 (config_key, tenant_id) 只保留 config_id 最小的一行 -----
 -- 口径：portal.* 种子主键为 2200000000000003001–3011，小于任何后续新增行，因此保留的必然是种子行。
 DELETE s FROM sys_config s
 JOIN sys_config d
   ON d.config_key = s.config_key AND d.tenant_id = s.tenant_id AND d.config_id < s.config_id
-WHERE s.config_key IS NOT NULL AND s.config_key <> \'\';
+WHERE s.config_key IS NOT NULL AND s.config_key <> '';
 
 -- ----- 3. 残余重复（预期为 0 行；若非 0，必为空键行，需人工裁决）-----
 SELECT 'V1.0.6 残余重复（非 0 即索引不创建）' AS step, tenant_id, config_key, COUNT(*) AS rows_cnt
@@ -47,20 +47,20 @@ HAVING rows_cnt > 1;
 -- ----- 4. 幂等加唯一索引（仅在该索引不存在且无残余重复时执行）-----
 SET @dup := (SELECT COUNT(*) FROM (SELECT 1 AS k FROM sys_config GROUP BY tenant_id, config_key HAVING COUNT(*) > 1) t);
 SET @has_idx := (SELECT COUNT(*) FROM information_schema.STATISTICS
-                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = \'sys_config\' AND INDEX_NAME = \'uk_config_key_tenant\');
+                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_config' AND INDEX_NAME = 'uk_config_key_tenant');
 SET @ddl := IF(@has_idx > 0,
-               \'SELECT 1\',
+               'SELECT 1',
                IF(@dup > 0,
-                  \'SELECT 1 AS msg\',
-                  \'ALTER TABLE sys_config ADD UNIQUE KEY uk_config_key_tenant (config_key, tenant_id)\'));
+                  'SELECT 1 AS msg',
+                  'ALTER TABLE sys_config ADD UNIQUE KEY uk_config_key_tenant (config_key, tenant_id)'));
 PREPARE stmt FROM @ddl;
 EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
 
 -- 若因残余重复而未建索引，此处显式打印告警（不中断脚本，供执行者登记）
-SELECT IF(@has_idx > 0, \'uk_config_key_tenant 已存在，本次跳过\',
-          IF(@dup > 0, \'WARN: 仍存在同租户同键重复行（空 config_key），索引未创建，请人工裁决后重跑本脚本\',
-             \'uk_config_key_tenant 已创建\')) AS v106_result;
+SELECT IF(@has_idx > 0, 'uk_config_key_tenant 已存在，本次跳过',
+          IF(@dup > 0, 'WARN: 仍存在同租户同键重复行（空 config_key），索引未创建，请人工裁决后重跑本脚本',
+             'uk_config_key_tenant 已创建')) AS v106_result;
 
 -- ----- 5. 执行后校验（两条输出都必须贴进回报）-----
 SELECT COUNT(*) AS residual_dup_groups
@@ -68,5 +68,5 @@ FROM (SELECT 1 AS k FROM sys_config GROUP BY tenant_id, config_key HAVING COUNT(
 
 SELECT INDEX_NAME, SEQ_IN_INDEX, COLUMN_NAME, NON_UNIQUE
 FROM information_schema.STATISTICS
-WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = \'sys_config\' AND INDEX_NAME = \'uk_config_key_tenant\'
+WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_config' AND INDEX_NAME = 'uk_config_key_tenant'
 ORDER BY SEQ_IN_INDEX;

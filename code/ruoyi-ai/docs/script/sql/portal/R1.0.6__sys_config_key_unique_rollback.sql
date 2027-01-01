@@ -7,20 +7,20 @@
 
 -- ----- 1. 删唯一索引（存在才删）-----
 SET @has_idx := (SELECT COUNT(*) FROM information_schema.STATISTICS
-                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = \'sys_config\' AND INDEX_NAME = \'uk_config_key_tenant\');
+                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_config' AND INDEX_NAME = 'uk_config_key_tenant');
 SET @ddl := IF(@has_idx > 0,
-               \'ALTER TABLE sys_config DROP INDEX uk_config_key_tenant\',
-               \'SELECT 1\');
+               'ALTER TABLE sys_config DROP INDEX uk_config_key_tenant',
+               'SELECT 1');
 PREPARE stmt FROM @ddl;
 EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
 
 -- ----- 2. 恢复被去重删除的行（仅当备份表存在）-----
 SET @has_bak := (SELECT COUNT(*) FROM information_schema.TABLES
-                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = \'sys_config_dupbak_v106\');
+                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_config_dupbak_v106');
 SET @dml := IF(@has_bak > 0,
-               \'INSERT IGNORE INTO sys_config SELECT * FROM sys_config_dupbak_v106\',
-               \'SELECT 1\');
+               'INSERT IGNORE INTO sys_config SELECT * FROM sys_config_dupbak_v106',
+               'SELECT 1');
 PREPARE stmt FROM @dml;
 EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
@@ -29,6 +29,6 @@ DEALLOCATE PREPARE stmt;
 DROP TABLE IF EXISTS sys_config_dupbak_v106;
 
 -- ----- 4. 回滚校验 -----
-SELECT IF(@has_idx > 0, \'uk_config_key_tenant 已删除\', \'uk_config_key_tenant 原本不存在，无需删除\') AS r106_result;
+SELECT IF(@has_idx > 0, 'uk_config_key_tenant 已删除', 'uk_config_key_tenant 原本不存在，无需删除') AS r106_result;
 
 SELECT COUNT(*) AS sys_config_rows FROM sys_config;
