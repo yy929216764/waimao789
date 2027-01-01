@@ -22,10 +22,10 @@ async function ensurePortal(ctx) {
     ctx.users.portal = { email: cfg.portal.email };
     return ctx.tokens.portal;
   }
-  // 无预置账号：现场注册 qa1_ 邮箱账号（接口注册本身是被测项 AUTH-01，这里作为依赖兑底）
+  // 无预置账号：现场注册 qa1_ 邮箱账号（接口注册本身是被测项 AUTH-01，这里作为依赖后备）
   const reg = await d.registerUser(d.uniqueEmail('main'), d.strongPassword());
   if (http.endpointMissing(reg)) blocked('POST /auth/portal/register 未实现（等 WP-04）');
-  if (!reg.r || reg.r.code !== 200) blocked(`注册兑底失败：${reg.redacted}`);
+  if (!reg.r || reg.r.code !== 200) blocked(`注册后备失败：${reg.redacted}`);
   ctx.tokens.portal = reg.r.data.access_token;
   ctx.users.portal = { email: reg.r.data.email };
   return ctx.tokens.portal;
