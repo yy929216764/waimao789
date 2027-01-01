@@ -1,0 +1,114 @@
+package org.ruoyi.portal.constant;
+
+import java.util.Map;
+
+/**
+ * 门户常量：固定文案、配置键、Redis 键、字典标签。
+ * 文案与 {@code docs/contracts/02-api-portal.md} §1.3/§2 逐字一致，不得随意改写。
+ */
+public final class PortalConstants {
+
+    // ---------------- 固定错误文案（02 §1.3） ----------------
+
+    public static final String MSG_UNAUTHORIZED = "登录状态已过期，请重新登录";
+    public static final String MSG_FORBIDDEN = "无权查看该结果";
+    public static final String MSG_EMAIL_REGISTERED = "该邮箱已注册，请直接登录";
+    public static final String MSG_LOGIN_FAILED = "邮箱或密码错误";
+    public static final String MSG_ACCOUNT_DISABLED = "账号已被禁用，请联系管理员";
+    public static final String MSG_PASSWORD_RULE = "密码长度需 8-32 位，且同时包含字母和数字";
+    public static final String MSG_EMAIL_RULE = "请输入正确的邮箱地址";
+    public static final String MSG_RATE_LIMITED = "操作过于频繁，请稍后再试";
+    public static final String MSG_LOGIN_LOCKED = "登录失败次数过多，请 %d 分钟后重试";
+    public static final String MSG_INSUFFICIENT_POINTS = "积分不足，还差 %d 积分";
+    public static final String MSG_REQUEST_PROCESSING = "该请求正在处理中，请稍候";
+    public static final String MSG_REQUEST_NO_USED = "请求号已被使用";
+    /** 契约 §1.3 未定义两次密码不一致的固定文案，此处按注册场景补充（已在 WP-04 回报中登记为契约缺口） */
+    public static final String MSG_PASSWORD_MISMATCH = "两次输入的密码不一致";
+    /** 昵称规则（02 §4.5：1–20 字符，非空白） */
+    public static final String MSG_NICKNAME_RULE = "昵称长度需 1-20 个字符";
+    /** 契约缺口：02 §3.16 只规定协议/帮助 type 非法返回 601，§1.3 未给固定文案，此处按「资源不存在或不可用」口径补充 */
+    public static final String MSG_LEGAL_NOT_FOUND = "该内容不存在或已下架";
+    /** 与基线 GlobalExceptionHandler 的兜底文案一致，用于服务端内部错误（不向前端泄漏细节） */
+    public static final String MSG_INTERNAL = "请求处理失败";
+
+    // ---------------- 字典标签（02 §2.1 / §2.2，01 §6） ----------------
+
+    public static final Map<String, String> CHANGE_TYPE_LABELS = Map.of(
+        "register_gift", "注册赠送",
+        "daily_gift", "每日登录赠送",
+        "invoke", "调用扣减",
+        "refund", "失败退回",
+        "admin_adjust", "后台调整",
+        "quota_reset", "额度重置"
+    );
+
+    public static final Map<String, String> INVOCATION_STATUS_LABELS = Map.of(
+        "0", "调用中",
+        "1", "成功",
+        "2", "失败",
+        "3", "超时已退"
+    );
+
+    // ---------------- 账号与客户端 ----------------
+
+    /** 门户账号类型，与基线 sys_user.user_type 取值一致（01 §5 E1） */
+    public static final String USER_TYPE_PORTAL = "app_user";
+
+    /** v1.0 单租户口径（PM seq=273）：注册/登录一律默认租户，不读取前端 tenantId */
+    public static final String DEFAULT_TENANT_ID = "000000";
+
+    /** 邮箱格式（02 §4.1：正则且 ≤100 字符，trim + 小写后存储/比对） */
+    public static final String EMAIL_PATTERN = "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$";
+    public static final int EMAIL_MAX_LENGTH = 100;
+    public static final int PASSWORD_MIN_LENGTH = 8;
+    public static final int PASSWORD_MAX_LENGTH = 32;
+    public static final int NICKNAME_MAX_LENGTH = 20;
+
+    /** 门户专用客户端 client_key（01 §5 E3），与后台 pc 令牌隔离 */
+    public static final String PORTAL_CLIENT_KEY = "portal";
+
+    /**
+     * 令牌 TTL 兜底值（秒）：正常取门户 sys_client 行的 active_timeout / timeout（与基线
+     * PasswordAuthStrategy 同口径），仅当行缺失或未填时兜底（PM seq=276 第 3 条）。
+     */
+    public static final long PORTAL_TOKEN_ACTIVE_TIMEOUT = 43200L;
+    public static final long PORTAL_TOKEN_TIMEOUT = 604800L;
+
+    /** 登录失败计数：5 次锁 10 分钟（02 §4.2） */
+    public static final int LOGIN_MAX_RETRY = 5;
+    public static final int LOGIN_LOCK_MINUTES = 10;
+
+    // ---------------- sys_config 键（01 §7） ----------------
+
+    public static final String CFG_REGISTER_GIFT_ENABLED = "portal.register.gift.enabled";
+    public static final String CFG_REGISTER_GIFT_POINTS = "portal.register.gift.points";
+    public static final String CFG_DAILY_GIFT_ENABLED = "portal.daily.gift.enabled";
+    public static final String CFG_DAILY_GIFT_POINTS = "portal.daily.gift.points";
+    public static final String CFG_INVOKE_TIMEOUT = "portal.invoke.timeout";
+    public static final String CFG_INVOKE_MAX_INPUT_LENGTH = "portal.invoke.maxInputLength";
+    public static final String CFG_INVOKE_MAX_RESULT_LENGTH = "portal.invoke.maxResultLength";
+    public static final String CFG_RATE_USER_PER_MINUTE = "portal.rate.user.perMinute";
+    public static final String CFG_RATE_GLOBAL_PER_MINUTE = "portal.rate.global.perMinute";
+
+    // ---------------- Redis 键（docs/06 §6 + 02 §4.2 自定键） ----------------
+
+    public static final String REDIS_LOGIN_FAIL = "portal:login:fail:";
+    public static final String REDIS_DAILY_GIFT_MARK = "portal:gift:daily:";
+    public static final String REDIS_IDEM_REQ = "portal:idem:req:";
+    public static final String REDIS_QUOTA = "portal:quota:user:";
+    public static final String REDIS_LOCK_CREDIT = "portal:lock:credit:";
+    /** 注册接口 IP 限流键前缀（02 §4.1：10 次/分钟） */
+    public static final String REDIS_RATE_REGISTER = "portal:rate:register:";
+    /** 登录失败计数的「账号未解析出来」兜底键前缀（同一账号只维护一份计数） */
+    public static final String REDIS_LOGIN_FAIL_UNKNOWN = "portal:login:fail:nid:";
+
+    /** 额度周期：总量型固定 ALL，每日型为 yyyyMMdd */
+    public static final String QUOTA_PERIOD_ALL = "ALL";
+    public static final String QUOTA_PERIOD_DATE_PATTERN = "yyyyMMdd";
+
+    /** quota_type=2（不限）时 remaining 返回 -1 */
+    public static final int QUOTA_REMAINING_UNLIMITED = -1;
+
+    private PortalConstants() {
+    }
+}
