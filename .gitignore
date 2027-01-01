@@ -52,3 +52,9 @@ Thumbs.db
 # 参考材料（不入库）
 易运盈*源码与部署包/
 老板ai对话记录.txt
+
+# 密钥导出目录与文件（安全红线：任何 Key / Token 严禁入库，见 docs/09 §2、docs/07 安全约定）
+aliyun-百炼密钥/
+*-apiKey-*.csv
+*apiKey*.csv
+*bailian*.csv
