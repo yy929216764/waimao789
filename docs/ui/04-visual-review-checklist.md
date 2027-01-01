@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 |---|---|
-| 版本 | **v1.3**（2027-01-02：R1.1 复走查收口——R1 四项 P1 全部复验通过；新落地 5 组视图出首轮判定；新增 §6.3 R1.1 缺陷 UI-R1.1-01～05 与 §7 类名裁定）｜v1.2（WP-10b R1 首轮：§1/§2 填结果、§5 记轮次、§6 缺陷清单）｜v1.1 增量骨架（2027-01-01：§4 前端 A/B 可落地确认） |
+| 版本 | **v1.4**（2027-01-02：R1.2 确认性复跑落 §6.3.1——被测 develop `32002d1`（含 `1c58aa1`）＋ mock ＋ 隔离 worktree 第二人独立取数；R1 四项 P1 独立复验 4/4 关闭并与 §6.3 数值互证；**更正 §6.3 的「`#/` 390 溢出＝测量假象」定性**，新开 `UI-R1.2-01` P1（公告文案触发的首页 390 横向溢出 47px，A/B/C/D 单变量二分证因）＋ `UI-R1.2-02` P2（首页锚点契约零登记）＋ `UI-R1.2-03` P2；补齐 `#/navs`/`#/contents`/`#/courses`/`#/` 四页三断点逐断点留证；定论 PM 点名的「390 vs ≤980」口径差＝980 系原型 `client.css:795` 自带阈值，非放宽）｜v1.3（R1.1 复走查：§6.3 填四项 P1 复验、新增 UI-R1.1-01～06 与 §7 类名双轨裁定）｜v1.2（WP-10b R1 首轮：§1/§2 填结果、§5 记轮次、§6 缺陷清单）｜v1.1 增量骨架（2027-01-01：§4 前端 A/B 可落地确认） |
 | 走查人 | 貂蝉（UI 设计）主责；陈圆圆（QA-2）协作复核（WP-12） |
 | 基准 | 冻结原型 `docs/高保真原型/`（`index.html` / `admin.html`）＋ `02` §4–§7 ＋ 本目录 `01-design-tokens.md` |
 | 断点 | 桌面 1440px、桌面 1920px、移动 390px（`03` §5.3）；辅助抽查 980 / 640 / 560 |
@@ -88,6 +88,7 @@
 | 轮次 | 日期 | 范围 | 问题数（P0 阻断 / P1 严重 / P2 一般） | 关闭情况 | 结论 |
 |---|---|---|---|---|---|
 | R1.1 | 2027-01-02 | ① R1 四项 P1 复验（`#/navs` 五档断点）② 随 PR 收的 P2 复验 ③ 新落地 5 组视图首轮（`#/`、`#/contents`、`#/content/:id`、`#/courses`、`#/course/:id`、`#/me`、`#/me/points`、`#/me/records`） | 复验关闭 **4 P1 + 4 P2**；新开 **0 P0 / 0 P1 / 6 P2** | R1 的 UI-R1-01～04（P1）与断点集、底部留白、NavsView 离 Token、图标配色（P2）已实测关闭；UI-R1-05 部分关闭（NavsView 归零，SearchView 23 处未动）；UI-R1-06/07/10/11 未在本 PR 范围 | **通过**：`#/navs` 与冻结原型 A/B 已一致，前台 12 路由中 11 条完成首轮判定（`#/items` 双视图仍待落地）；R1.1 新开 6 项均为 P2，可随 M4 一并收，不阻塞合入 |
+| R1.2（确认性复跑） | 2027-01-02 | develop `32002d1`（含 `1c58aa1`）+ **mock 数据** + 隔离 worktree 自建 serve，第二人独立取数；范围＝R1 四项 P1 复验 ＋ `#/navs`、`#/contents`、`#/courses`、`#/` 四页三断点逐断点留证 ＋ PM 点名的「390 vs ≤980」口径差定点验证 | 复验关闭 **4 P1**（与 §6.3 数值互证）；新开 **0 P0 / 1 P1 / 2 P2**；**更正 1 条**（§6.3 的「`#/` 390 溢出＝测量假象」） | UI-R1-01～04 独立复验全关闭；口径差结论＝980 系原型 `client.css:795` 自带阈值、非放宽，390 实测横滚 424px 且页面溢出 0；`UI-R1.2-01` 以 A/B/C/D 单变量二分证成因 | **R1 四项 P1 确认关闭，D 域三断点留证自本笔覆盖四页**；但 `UI-R1.2-01`（首页 390 横向溢出 47px，公告文案触发）为 **main 前必修 P1**——一行 `.hero-copy{min-width:0}` 即可归零，已证；`UI-R1.2-02` 首页锚点零登记需先补契约，否则 QA 启用 `#/` 断言必假红 |
 | — | — | — | — | — | 待阶段 6/7 |
 
 ## 6. R1 缺陷清单（2027-01-02，走查人 貂蝉；均指派 FE-1 叶问）
@@ -143,6 +144,53 @@
 | UI-R1.1-06 | P2（观察项） | 首页公告胶囊实测未出现 | `02` §2 `#/` E 列「公告未配置则不显示胶囊」——未配置时不显示是**合规**的 | 实测时刻 `.hero-notice` 未渲染（`v-if="announcement"`），而后端 `/portal/public/home` 的 announcement 有值（虚竹 seq=89 实读） | `HomeView.vue:89` | 由 QA 用真接口确认胶囊常态出现；我据此再判，不凭单次读数定级 |
 
 **测量更正（诚实记录）**：R1.1 首测报出 `#/` 390 下 `overflowX = 47`，随后用 4 次全新浏览器上下文复测均为 **0**，判定为复用同一 page 造成的测量假象，**不判缺陷**。后续走查一律按「每个断点全新上下文」执行。
+> ⚠️ **该「测量假象」定性已被 §6.3.1 的因果实验推翻**：47px 是真的、可稳定复现的缺陷，读数为 0 的原因是**复测时公告胶囊 `.hero-notice` 未渲染**（真后端该时刻 announcement 无值，见 UI-R1.1-06），而非 page 复用。原判定请按「数据态相关的条件触发缺陷」重新理解；对应缺陷见 **UI-R1.2-01（P1）**。这条不是取数人的操作失误——两轮用的是不同数据态，单凭「同一断点复测 4 次」无法区分「内容相关」与「测量假象」，必须做元素级二分才能定因（见下）。
+
+### 6.3.1 R1.2 确认性复跑（2027-01-02，走查人 貂蝉；被测 develop `32002d1`，mock 数据）
+
+§6.4 曾预留「运行时切到 develop `32002d1` 后做一次确认性复跑，只补差异」，本节即该复跑，且按 PM V3.41/V3.42 点名的 **390 横滚口径差**做定点验证。
+
+**取证条件（与 §6.3 唯一差异＝基线与数据态）**
+
+| 项 | 取值 |
+|---|---|
+| 权威读数 | 只认 `api.github.com` 服务端；本机 `git ls-remote` 走 `ssh://git@ssh.github.com:443` 解析 20.205.243.160（真 GitHub，未劫持），`https://github.com` 在本网段仍回镜像值，一律作废 |
+| 被测基线 | develop `32002d1`（`git merge-base --is-ancestor 1c58aa1` ＝真，含 R1 四项 P1 收口）；文档与复跑期间远端已前推至 `6dc0aec` |
+| 运行形态 | **自建隔离 worktree**（不共用他人 serve 工作树）+ 私有端口 `127.0.0.1:5211` + **dev 态 mock**（`VITE_USE_MOCK` 未设 → `import.meta.env.DEV` 默认 `true`，与 R1 同法），**全程不触 183:6039、不占重建窗口、真调 0 次** |
+| 渲染内核 | Playwright `chromium.launch(executablePath=系统 Chrome)`；断点 1440 / 1920 / 390（`#/navs` 另加 980 / 640）；**每断点全新 context** |
+| 控制台 | 4 路由 × 3 断点共 12 组采样 **零 error / 零 pageerror** |
+
+**R1 四项 P1 独立复验：4/4 关闭（与 §6.3 数值互证）**
+
+| R1 编号 | 判据 | 本轮实测值（计算样式，非目测） | 结论 |
+|---|---|---|---|
+| UI-R1-01 | 站点网格 3 列 | 1440 `.nav-grid` ＝ `364px 364px 364px`、首行卡数 3；1920 ＝ `438.656px×3`；390 ＝ 单列 `358px`、44 张卡 44 个 `.nav-card`。与原型 `client.css:356`（1440 → `364px×3`）逐值吻合 | **关闭** |
+| UI-R1-02 | 左 232px 面板 + 分组头 + 面包屑 | `.catalog-layout` ＝ `232px 1116px`@1440 / `232px 1340px`@1920（原型 `:431` 同）；`.filter-panel` 实测宽 **232.0px**、内含 9 个 `.filter-opt`（8 分类 + 全部）；`.nav-group-head` **8** 个（含 `h2` 组名 + `.nav-group-more`「全部 N 个」）；`.crumbs` 在位＝`首页 › 资源导航`；`.catalog-count`＝`共 44 个站点 · 按热度排序` | **关闭** |
+| UI-R1-03 | 8 套分类色 + logo 底双色 | 8 组分别挂 `cat-blue/violet/rose/cyan/amber/emerald/indigo/teal`；`.nav-mono` `background-image` 为 **8 个互不相同** 的 `linear-gradient(135deg,…)`（如 blue `rgb(238,244,255)→rgb(219,232,255)`），`color` 为 8 个不同 `var(--cat)`（blue＝`rgb(4,92,242)`＝Token `--brand #045cf2`）；`#/navs` 运行时自创蓝 `rgba(20,80,242,*)` 命中 **0**；源码 `NavsView.vue` grep `#1450f2`／`rgb(20 80 242` 命中 **0** | **关闭**（R1 的「同元素双色」现象在 navs 域已消失） |
+| UI-R1-04 | 移动端分类条横滚（G8） | 390：`.filter-panel` `position: static`、`overflow-x: auto`、`flex-wrap: nowrap`、`scrollbar-width: none`，**`scrollWidth 780 vs clientWidth 356 → 可横滚 424px`**，且页面级 `overflowX = 0`；640：可横滚 174px、页面 0；980：`scrollWidth 914 = clientWidth 914`（内容恰可容，无需滚，属正常） | **关闭** |
+
+**PM 点名的「390 vs ≤980」口径差——定论**：R1 登记把「390 实测到的现象」写成了「390 判据」，而原型 `client.css:795` 原文即 `@media (max-width: 980px) { .filter-panel { position: static; display: flex; overflow-x: auto; scrollbar-width: none } }`。**980 是原型自带阈值，不是实现方放宽**；实现逐字对齐该条。实测 390 真横滚（424px）且不产生页面横向溢出 → 验收成立。判据文字建议在 §1 G8 统一改写为「**≤980 分类面板 `overflow-x:auto` 横滚；390 为必测点**」，避免下轮再被读成放宽。（即 PM V3.41 §五 提醒的「阈值放宽不等于验收通过」——本轮结论是：阈值未放宽，但**必须**在 390 实测，已实测通过。）
+
+**R1.2 新开缺陷（0 P0 / 1 P1 / 2 P2）**
+
+| 编号 | 级别 | 缺陷 | 依据 | 实测证据 | 落点 | 修复要求 |
+|---|---|---|---|---|---|---|
+| **UI-R1.2-01** | **P1**（条件触发） | `#/` 首页 390 断点**页面级横向溢出 47px**，违反 G1；触发条件＝公告胶囊 `.hero-notice` 渲染且文案较长（≥约 30 字）。公告由后台可配，属常态内容 | §1 G1「三断点下无横向滚动条」；原型 `client.css:134` 明确有 `.hero-copy { min-width: 0 }`，`client.css:289` 的 ≤980 段用 `grid-template-columns: 1fr` | ① **4 次全新上下文复现同值**：`overflowX=47 / innerWidth=390 / .hero-layout 容器宽 358px 但网格轨道 `421.406px` / `.hero-copy min-width: auto`**（4/4，非假象）**；② 元素级二分（同一 page 内单变量注入）：A 公告在位（41 字，`.hero-notice-text` `white-space: nowrap`）→ `47px / 轨道 421.406px`；B 移除 `.hero-notice` → **0 / 358px**；C 文案缩到 1 字 → **0 / 358px**；D 公告全在、仅注入 `.hero-copy{min-width:0}` → **0 / 358px**；③ 溢出者链＝`.hero-copy`/`.hero-notice`/`.hero-search`/`.hero-trending`/`.hero-news` 全部 `right=437.4 > 390` | `HomeView.vue:290-294`（`.hero-layout` ≤980 段 `grid-template-columns: 1fr`）＋ 缺 `.hero-copy{min-width:0}`；`HomeView.vue:89`/`.hero-notice-text` `nowrap` | 补 `.hero-copy { min-width: 0 }`（对齐原型 `:134`）——D 组已证明**这一条即足以归零**；另建议 `.hero-notice-text` 由 `nowrap` 改 `white-space: normal` 或加 `min-width:0`，使长公告可换行而不是撑破轨道 |
+| UI-R1.2-02 | P2 | 首页**结构键在契约里零登记**：`portal-selectors.md` 全文 grep `announce-pill`／`news-panel`／`panel-zero`／`hero-*` **命中 0**，而实码用的是 `.hero-notice` / `.hero-news` / `.hero-lead` | `test/selector-contract/portal-selectors.md` §5 把 `HomeView` 列为「已实现（本表锚点有效）」，但 §1 SEL / §2.5 / §4 TXT 无任何首页锚点行 | 实测 `#/`：`.news-panel`=0、`.hero-news` 存在；QA 若按申报的键名断言必然取空 | `test/selector-contract/portal-selectors.md` §1/§5 | 首页锚点必须**登记实码真名**（`.hero-layout`/`.hero-copy`/`.hero-notice`/`.hero-notice-text`/`.hero-search`/`.hero-trending`/`.hero-news`/`.hero-news-item`/`.hero-lead`），或在 §7 双轨裁定下先给并集；**登记前陈圆圆不要启用 `#/` 结构断言**（否则假红会误记到 FE） |
+| UI-R1.2-03 | P2 | 首页把 R1 已清的离 Token 死值成批带回；`#/courses`、`#/search` 自创品牌蓝仍实渲；`.nav-mono` 相对原型缺三行细节 | `tokens.css:4`「不得另起一套色值」；`--brand: #045cf2`；原型 `client.css:193` | 源码计数（develop `32002d1`）：`var(--x, 字面 fallback)` ＝ **HomeView 52 处**，`NavsView`/`SearchView`/`ContentsView`/`CoursesView` ＝ **各 0**；裸写自创蓝 `rgb(20 80 242 / 8%)`（＝`#1450f2`）＝ `CoursesView.vue:333`、`SearchView.vue:373/410`（另 `ItemsView.vue` 24 处死值＋同型自创蓝，**归 FE-2 黄飞鸿**，V3.34 ⑦）；运行时正则匹配 `rgba?(20,80,242,α)`：`#/navs` **0**、`#/contents` **0**、`#/` **0**、`#/courses` **6**（`.course-level` bg `rgba(20,80,242,.08)` 配 `color rgb(4,92,242)`，与 UI-R1-03 同型「双色」）、`#/search` **1**（`.item-badge`）；`.nav-mono`（`NavsView.vue:490-502`）少原型 `:193` 的 `border: 1px solid rgba(255,255,255,.8)`、`box-shadow: inset 0 0 0 1px rgba(10,16,32,.03)`、`line-height: 1` | `HomeView.vue` 样式段、`CoursesView.vue:333`、`SearchView.vue:373/410`、`NavsView.vue:490-502` | 自创蓝实渲值改 `var(--brand-soft)` 或 `rgb(4 92 242 / 8%)`；HomeView 52 处 fallback 随 M4 一并清（不单独阻塞）；`.nav-mono` 三行细节按原型补齐 |
+
+> **与 §6.3 的两处账面校正（基线不同所致，非读数冲突）**：① §6.3 记「`UI-R1-05` 仅部分关闭——`SearchView` 23 处未动」是在 PR #37 `e749948` 上读的；在 develop `32002d1` 上 `SearchView` 的 `var(--x, 字面)` 已归 **0**，故 `UI-R1-05` 在权威基线上除 `HomeView`（新带入 52 处）与 FE-2 的 `ItemsView` 外应记**已关闭**。② §6.3 的 `UI-R1.1-06`（公告胶囊未出现）当时记为观察项——它恰好**掩盖了 `UI-R1.2-01`**：胶囊缺席时 390 溢出为 0，出现即为 47px。两条应合并处理，不能各自判「无缺陷」。
+
+**其余三页本轮补齐的 D 域逐断点留证**（PM V3.41「`03` §5.3 三断点逐断点留证是 main 硬前置」）：
+
+| 路由 | 1440 | 1920 | 390 | 横向溢出 |
+|---|---|---|---|---|
+| `#/navs` | `.catalog-layout 232px+1116px`、`.nav-grid 364px×3`、卡 44、组 8、面包屑✓ | `232px+1340px`、`438.66px×3` | 单列 `358px`、面板可横滚 424px | 0 / 0 / **0** |
+| `#/contents` | `.article-list` 宽 1376px、资讯 20 条、频道 Tab 4 | 宽 1600px、20 条、4 | 宽 358px、20 条、4 | 0 / 0 / **0** |
+| `#/courses` | `.course-grid 449.33px×3`（首行 3）、课程 6 | `524px×3` | 单列 `358px`（首行 1） | 0 / 0 / **0** |
+| `#/`（首页） | `.hero-layout 818.375px+505.781px`、`.hero-search` 620px、公告胶囊✓ | `954.234px+589.766px`、620px | 轨道 `421.406px` > 容器 358px | 0 / 0 / **47 → UI-R1.2-01** |
+
+**复跑结论**：R1 四项 P1 在 develop `32002d1` 上**独立复验 4/4 关闭**，§6.3 的判定成立；但 §6.3 的「`#/` 390 溢出＝测量假象、不判缺陷」需按 UI-R1.2-01 更正为 **P1（条件触发，一行可修）**。R1 的 7 项 P2 中，断点集／底部留白／Navs 离 Token／空态配色已复验关闭，其余（含首页死值、`.nav-mono` 细节）随 M4 收，不单阻塞。**D 域三断点留证自本笔起对 `#/navs`、`#/contents`、`#/courses`、`#/` 四页成立**（其余路由沿用 §6.3）；建议 §1 G1 增补一条口径：「横向溢出判据须在**公告/文案类内容实际渲染**的数据态下测」，否则 mock↔真后端切换会让同一判据读出相反结论。
 
 ### 6.4 R2 / R3 前置条件（更新）
 
