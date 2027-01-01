@@ -19,6 +19,12 @@
 | 7 | 2027-01-02 06:0x | 虚竹(BE-2) | 超时定位·生产形态复刻（非流式、`max_tokens=8192`、真实关税 prompt、**不带** `enable_thinking`） | 同上 | **读超时 ≥135 s，未拿到响应** | 1 | 2 | **7 / 100** |
 | 8 | 2027-01-02 06:0x | 虚竹(BE-2) | 超时定位·同 prompt **加 `enable_thinking=false`**（唯一变量） | 同上 | HTTP 200，**33.89 s**，content 5 221 字，`completion_tokens=3016`，`reasoning_content` 长度 0 | 1 | 3 | **8 / 100** |
 | 9 | 2027-01-02 06:16 | 赵飞燕(QA-1) | INV-01 扣费流水侧取证（被测 183:6039，非 6041） | `POST /portal/tool/invoke`（SSE） | 超时终态 `error`，`invocationId=1017`，**error 载荷首次带全：`refunded=true`、`costPoints=0`、`costQuota=0`、msg 与 `contracts/02 §5.3` 逐字一致** → 超时→退款语义首个一手证据（n=1，可并入 INV-06 判定材料）；INV-02/INV-08 仍 SKIP，**扣费流水侧仍未取到** | 1 | 3 | **9 / 100** |
+| 10 | 2027-01-02 05:53:38 | 赵飞燕(QA-1)（归属已证） | `invocationId=1012`（对账追记，非新发起） | 门户 `POST /portal/tool/invoke` | `status=3` 超时 120,042 ms、带 `refund_flag=1`；DB 落库时刻与本人报告产物 `21-53-38Z` 分秒对上 → **按 V3.65 ① 口径计一次**；**本行为 PM 对账追记，不是一次新的消耗** | 1 | 4 | **10 / 100** |
+| 11 | 2027-01-02 06:05:46 | **归属待证** | `invocationId=1014` | 门户 `POST /portal/tool/invoke` | `status=3` 超时 120,0xx ms、`agent_id=20003`、带 `refund_flag=1` → **按口径计一次**；QA-1 自证该时刻无运行产物，形态指向未含增量⑥ 的同族 harness，**形态不定人** | 1 | — | **11 / 100** |
+| 12 | 2027-01-02 06:08:49 | **归属待证** | `invocationId=1015` | 门户 `POST /portal/tool/invoke` | 同上（`status=3` 超时、`agent_id=20003`） → **计一次** | 1 | — | **12 / 100** |
+| 13 | 2027-01-02 06:14:09 | **归属待证** | `invocationId=1016` | 门户 `POST /portal/tool/invoke` | **成功** 66,343 ms、`total_tokens=5681` → 真实生成，**计一次**；时刻落在 QA-1 一次 BLOCKED 结束与下一次启动之间 | 1 | — | **13 / 100** |
+| 14 | 2027-01-02 06:16:07 | **归属待证** | `invocationId=1018` | 门户 `POST /portal/tool/invoke` | `status=2` 取消 666 ms、`user_id` 与 1017 不同 → 按口径「已派发即计」**计一次**；QA-1 声明全程未发起取消 | 1 | — | **13 / 100** |
+| — | 对账 | PM 定版 | 上表逐笔自报口径与库侧实证的差额已由一手导出补齐 | `code/qa/evidence/portal-invocation-export-20270102.md`（18 行，sha256 `8fb5f361…093213`）+ `code/qa/realcall-reconciliation-20270102.md` | **全队累计定版 13 / 100（余 87）；受控窗口上限 15 → 余 2**；`1001–1004`（种子）、`1005–1010`（桩，三重举证）一律不计 | 0 | — | **13 / 100** |
 
 ## 受控真调窗口（PM 批准，`docs/07` V3.38 ⑧ + V3.39 ⑦）
 
