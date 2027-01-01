@@ -4,6 +4,7 @@ import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import org.ruoyi.portal.domain.PortalAgentContext;
 import org.ruoyi.portal.domain.PortalAgentFieldDef;
+import org.ruoyi.portal.domain.PortalModelRoute;
 
 import java.util.List;
 
@@ -34,4 +35,17 @@ public interface PortalAgentMapper {
         order by sort_order, id
         """)
     List<PortalAgentFieldDef> selectFieldDefs(@Param("agentId") Long agentId);
+
+    /**
+     * 真实调用路由（07 口径：agent_info.model_id → chat_model，custom_api 走 compatible-mode 网关）。
+     * api_key 只在服务层与请求头内使用，禁止进入日志与响应。
+     */
+    @Select("""
+        select m.api_host, m.api_key, m.model_name, m.max_output
+        from agent_info a
+        join chat_model m on m.id = a.model_id and m.status = '0'
+        where a.id = #{agentId}
+        limit 1
+        """)
+    PortalModelRoute selectModelRoute(@Param("agentId") Long agentId);
 }

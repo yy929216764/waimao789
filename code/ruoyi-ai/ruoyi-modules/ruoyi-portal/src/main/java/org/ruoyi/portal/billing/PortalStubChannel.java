@@ -30,6 +30,24 @@ public class PortalStubChannel implements IPortalInvokeChannel {
         return "stub";
     }
 
+    /**
+     * QA 桩是否应接管本次调用（仅 dev/test）：请求带 stubScenario，或环境配置了
+     * QA_STUB_SCENARIO / QA_STUB_DELAY_MS。真实通道激活后仍按此口径委托桩通道，保证 QA 桩断言（11b 等）语义不变。
+     */
+    public boolean qaEngaged(Request request) {
+        if (!switchEnabled()) {
+            return false;
+        }
+        if (request != null && request.getStubScenario() != null && !request.getStubScenario().isBlank()) {
+            return true;
+        }
+        String fromEnv = System.getenv("QA_STUB_SCENARIO");
+        if (fromEnv != null && !fromEnv.isBlank()) {
+            return true;
+        }
+        return resolveDelayMs() > 0;
+    }
+
     @Override
     public Outcome invoke(Request request) {
         long start = System.currentTimeMillis();
