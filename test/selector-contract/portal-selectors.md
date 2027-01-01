@@ -52,5 +52,5 @@
 
 ## 4. 已实现 / 占位页面快照（校准范围声明）
 
-- 已实现（本表锚点有效）：`ToolDetailView` / `ItemDetailView` / `ResultView` / `SearchView`（v1.1.1 起）/ `NavsView`（v1.1.2 起） + AuthModal/AppModal/AppToast/SandboxFrame/LegalModal。
-- 占位（契约文本先行，QA 断言**暂缓**）：`HomeView` / `ContentsView` / `CoursesView` / `MeView` 系列 / `LoginView` / `RegisterView`（登录以 AuthModal 为准）。
+- 已实现（本表锚点有效）：`ToolDetailView` / `ItemDetailView` / `ResultView` / `SearchView`（v1.1.1 起）/ `NavsView` / `ContentsView`（v1.1.2 起，列表空态复用 `.empty-state`，加载失败为 `.fail-state`+重试） + AuthModal/AppModal/AppToast/SandboxFrame/LegalModal。
+- 占位（契约文本先行，QA 断言**暂缓**）：`HomeView` / `CoursesView` / `MeView` 系列 / `LoginView` / `RegisterView`（登录以 AuthModal 为准）。
