@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 |---|---|
-| 版本 | **v1.6**（2027-01-02：§7.5 **自我补正**——我在 §7.4/§7.2 写的 `.ai-tool-tab` **不是原型类名**：`client.css:929-934` 只有容器＋后代选择器（`a` / `a.active` / `a span`），`app.js:797-804` 子项是裸 `<a class="active">`，词形正则 `ai-tool-tab[^s]` 在 `client.css`/`app.js`/`index.html` **命中 0**。改判「容器＝`.ai-tool-tabs` 原型自带 ／ `.ai-tool-tab`＝工程显式类，须分栏登记」，并钉死 QA 首选 `role=tablist` 语义锚点与 `.ai-tool-tabs a span` 徽标位、≤640 横滚逐值（`:1069-1071`）；同时确认黄飞鸿 `.agent-card→.tool-card` 与原 `.tool-card→.toolbox-card`（原型 `app.js:705`）**必须同笔**，免造新同名两义）｜v1.5（§6.3.2 R1.2 收口复测：被测 `ed8955b`，**UI-R1.2-01 关闭**（390 溢出 47px→0、`.hero-copy` `auto`→`0px`、轨道 421.4→358px，同数据态 4/4 复现）、**UI-R1.2-02 关闭**（§2.8 类名 15/15 存在／行号 15/19 逐字中／运行时 13/16，未命中三条属状态态）→ **D 域四页三断点签「无阻塞缺陷」**；§7.4 追加裁定两项：`#/items` 智能体列数 **3 列**（原型 `.tool-grid:391`，「3 vs 4 冲突」系误引首页 `.ai-grid`）＋ 卡片三套名不合并 ＋ §7.1 补**原则 4**）｜v1.4（R1.2 确认性复跑 `32002d1`：R1 四项 P1 独立复验 4/4 关闭并与 §6.3 互证；**更正 §6.3「`#/` 390 溢出＝测量假象」定性**，新开 UI-R1.2-01/02/03；定论「390 vs ≤980」＝980 系原型 `client.css:795` 自带阈值，非放宽）｜v1.3（R1.1 复走查）｜v1.2（R1 首轮）｜v1.1 增量骨架 |
+| 版本 | **v1.7**（2027-01-02：新增 **§7.6** 两处锚点定版（陈圆圆 seq=211 §六 报的「契约↔实码不符」两条，我按原型渲染点裁：**两条都是契约行错、实码逐字对**——`catBar` canonical ＝ `aside.filter-panel[aria-label="站点分类"]`（`app.js:1047`，原型另两处同名容器 aria 各不同：`:842` 筛选 / `:954` 工具箱筛选，**跨页不得复用同键**）；空态按钮**逐页分锚**，通用「清空筛选」在原型 grep **0 命中**）＋ 新开 **UI-R1.2-04**（P2：`ItemsView:375/466`、`ContentsView:155`、`CoursesView:148` 四处用原型查无此字的「清空筛选」；黄飞鸿 `57ae199` 已对齐 ItemsView 两处 → 剩 Contents/Courses 归 FE-1）＋ **§1 G8** 口径定版（阈值 ≤980＝`client.css:795`、390 为必测点；保留 R1「不通过」历史并追加 R1.2 关闭，不覆盖首轮记录）｜v1.6（2027-01-02：§7.5 **自我补正**——我在 §7.4/§7.2 写的 `.ai-tool-tab` **不是原型类名**：`client.css:929-934` 只有容器＋后代选择器（`a` / `a.active` / `a span`），`app.js:797-804` 子项是裸 `<a class="active">`，词形正则 `ai-tool-tab[^s]` 在 `client.css`/`app.js`/`index.html` **命中 0**。改判「容器＝`.ai-tool-tabs` 原型自带 ／ `.ai-tool-tab`＝工程显式类，须分栏登记」，并钉死 QA 首选 `role=tablist` 语义锚点与 `.ai-tool-tabs a span` 徽标位、≤640 横滚逐值（`:1069-1071`）；同时确认黄飞鸿 `.agent-card→.tool-card` 与原 `.tool-card→.toolbox-card`（原型 `app.js:705`）**必须同笔**，免造新同名两义）｜v1.5（§6.3.2 R1.2 收口复测：被测 `ed8955b`，**UI-R1.2-01 关闭**（390 溢出 47px→0、`.hero-copy` `auto`→`0px`、轨道 421.4→358px，同数据态 4/4 复现）、**UI-R1.2-02 关闭**（§2.8 类名 15/15 存在／行号 15/19 逐字中／运行时 13/16，未命中三条属状态态）→ **D 域四页三断点签「无阻塞缺陷」**；§7.4 追加裁定两项：`#/items` 智能体列数 **3 列**（原型 `.tool-grid:391`，「3 vs 4 冲突」系误引首页 `.ai-grid`）＋ 卡片三套名不合并 ＋ §7.1 补**原则 4**）｜v1.4（R1.2 确认性复跑 `32002d1`：R1 四项 P1 独立复验 4/4 关闭并与 §6.3 互证；**更正 §6.3「`#/` 390 溢出＝测量假象」定性**，新开 UI-R1.2-01/02/03；定论「390 vs ≤980」＝980 系原型 `client.css:795` 自带阈值，非放宽）｜v1.3（R1.1 复走查）｜v1.2（R1 首轮）｜v1.1 增量骨架 |
 | 走查人 | 貂蝉（UI 设计）主责；陈圆圆（QA-2）协作复核（WP-12） |
 | 基准 | 冻结原型 `docs/高保真原型/`（`index.html` / `admin.html`）＋ `02` §4–§7 ＋ 本目录 `01-design-tokens.md` |
 | 断点 | 桌面 1440px、桌面 1920px、移动 390px（`03` §5.3）；辅助抽查 980 / 640 / 560 |
@@ -22,7 +22,9 @@
 | G5 | 状态覆盖 | 加载 / 空态 / 异常失败 / 权限不足按 `02-page-states.md` 呈现 | **部分通过**：`.fail-state`（404/停用分类）✓、`.empty-state` ✓、`.search-empty` ✓、`.gen-skeleton`/`.sandbox-loading` ✓；空态与失败态视觉降级（UI-R1-07） |
 | G6 | 弹窗行为 | 关闭按钮 / 遮罩 / Esc 均可关；表单校验错误有明确提示且不丢已填内容 | **通过**：Esc 关闭实测生效；注册校验保留已填值（`bad-email` 仍在框内） |
 | G7 | 顶栏 | 72px、胶囊导航高亮正确；未滚动仅发丝线，滚动 >6px 出现轻投影；无通栏公告 | **通过**：实测高 72px、`position: sticky`、未滚动 `box-shadow: none` + 1px 发丝线，滚动后 `0 12px 26px -20px rgba(10,16,32,.3)` |
-| G8 | 筛选与滚动 | 筛选面板不吸顶；移动端频道切换与筛选可横向滚动 | **不通过**：不吸顶 ✓（`static`），但 390 下分类条 `flex-wrap: wrap`、`overflow-x: visible`，换行 5 行而非横滚（UI-R1-04） |
+| G8 | 筛选与滚动 | 筛选面板不吸顶；移动端频道切换与筛选可横向滚动。**v1.7 定版（口径补充，非放宽）**：横滚阈值按原型逐字为 **≤980**（`client.css:795`）——R1 登记措辞写成「390 断点应横滚」不精确，390 只是必测点；验收须同时满足「横滚生效」与「无页面级溢出」两条 | **R1 不通过**：不吸顶 ✓（`static`），但 390 下分类条 `flex-wrap: wrap`、`overflow-x: visible`，换行 5 行而非横滚（UI-R1-04）。**R1.2 收口 `ed8955b` 通过**：390 实测 `.filter-panel` `overflow-x: auto`＋`scrollbar-width: none`＋页面级 `overflowX = 0`，UI-R1-04 关闭（详见 §6.3.1/§6.3.2） |
+
+
 | G9 | 无障碍 | `:focus-visible` 可见；弹窗 `role="dialog" aria-modal="true"`；Esc 关闭；开关 `aria-pressed` | **通过**：skip-link 在首个 Tab 位、焦点 `outline: solid 2px`；弹窗 `role=dialog` + `aria-modal=true`；Esc 可关 |
 
 ## 2. 前台逐路由走查表（12 路由）
@@ -180,6 +182,8 @@
 | UI-R1.2-02 | P2 | 首页**结构键在契约里零登记**：`portal-selectors.md` 全文 grep `announce-pill`／`news-panel`／`panel-zero`／`hero-*` **命中 0**，而实码用的是 `.hero-notice` / `.hero-news` / `.hero-lead` | `test/selector-contract/portal-selectors.md` §5 把 `HomeView` 列为「已实现（本表锚点有效）」，但 §1 SEL / §2.5 / §4 TXT 无任何首页锚点行 | 实测 `#/`：`.news-panel`=0、`.hero-news` 存在；QA 若按申报的键名断言必然取空 | `test/selector-contract/portal-selectors.md` §1/§5 | 首页锚点必须**登记实码真名**（`.hero-layout`/`.hero-copy`/`.hero-notice`/`.hero-notice-text`/`.hero-search`/`.hero-trending`/`.hero-news`/`.hero-news-item`/`.hero-lead`），或在 §7 双轨裁定下先给并集；**登记前陈圆圆不要启用 `#/` 结构断言**（否则假红会误记到 FE） |
 | UI-R1.2-03 | P2 | 首页把 R1 已清的离 Token 死值成批带回；`#/courses`、`#/search` 自创品牌蓝仍实渲；`.nav-mono` 相对原型缺三行细节 | `tokens.css:4`「不得另起一套色值」；`--brand: #045cf2`；原型 `client.css:193` | 源码计数（develop `32002d1`）：`var(--x, 字面 fallback)` ＝ **HomeView 52 处**，`NavsView`/`SearchView`/`ContentsView`/`CoursesView` ＝ **各 0**；裸写自创蓝 `rgb(20 80 242 / 8%)`（＝`#1450f2`）＝ `CoursesView.vue:333`、`SearchView.vue:373/410`（另 `ItemsView.vue` 24 处死值＋同型自创蓝，**归 FE-2 黄飞鸿**，V3.34 ⑦）；运行时正则匹配 `rgba?(20,80,242,α)`：`#/navs` **0**、`#/contents` **0**、`#/` **0**、`#/courses` **6**（`.course-level` bg `rgba(20,80,242,.08)` 配 `color rgb(4,92,242)`，与 UI-R1-03 同型「双色」）、`#/search` **1**（`.item-badge`）；`.nav-mono`（`NavsView.vue:490-502`）少原型 `:193` 的 `border: 1px solid rgba(255,255,255,.8)`、`box-shadow: inset 0 0 0 1px rgba(10,16,32,.03)`、`line-height: 1` | `HomeView.vue` 样式段、`CoursesView.vue:333`、`SearchView.vue:373/410`、`NavsView.vue:490-502` | 自创蓝实渲值改 `var(--brand-soft)` 或 `rgb(4 92 242 / 8%)`；HomeView 52 处 fallback 随 M4 一并清（不单独阻塞）；`.nav-mono` 三行细节按原型补齐 |
 
+| UI-R1.2-04 | P2 | **列表族页面把原型里不存在的「清空筛选」当成空态按钮文案**：冻结原型 grep `清空筛选` = **0 命中**，原型逐页各用其字（`浏览全部站点` / `清除全部筛选` / `查看全部资讯` / `查看全部课程`） | 见 **§7.6 定版 B** 逐页对照表（`app.js:1061/887/973/1148/1236`） | 实码 `ItemsView.vue:375`、`:466`、`ContentsView.vue:155`、`CoursesView.vue:148` 四处均写「清空筛选」；`NavsView.vue:190` 写「浏览全部站点」——**与原型逐字相符，不是缺陷** | `ItemsView.vue:375,466`、`ContentsView.vue:155`、`CoursesView.vue:148` | 逐页改回原型逐字（items 两 Tab → **清除全部筛选**；contents → **查看全部资讯**；courses → **查看全部课程**），注意 `:1148`/`:1236` 原型是 `q ?` 三元分支（「筛选无结果」与「频道本身为空」两态文案不同，不得并为一态）。`ItemsView` 两处随黄飞鸿在途笔同改；`ContentsView`/`CoursesView` 两处归 FE-1 叶问随 v1.1.10 后一笔。**契约须分键登记，不得设通用「清空筛选」锚**（详见 §7.6）。 |
+
 > **与 §6.3 的两处账面校正（基线不同所致，非读数冲突）**：① §6.3 记「`UI-R1-05` 仅部分关闭——`SearchView` 23 处未动」是在 PR #37 `e749948` 上读的；在 develop `32002d1` 上 `SearchView` 的 `var(--x, 字面)` 已归 **0**，故 `UI-R1-05` 在权威基线上除 `HomeView`（新带入 52 处）与 FE-2 的 `ItemsView` 外应记**已关闭**。② §6.3 的 `UI-R1.1-06`（公告胶囊未出现）当时记为观察项——它恰好**掩盖了 `UI-R1.2-01`**：胶囊缺席时 390 溢出为 0，出现即为 47px。两条应合并处理，不能各自判「无缺陷」。
 
 **其余三页本轮补齐的 D 域逐断点留证**（PM V3.41「`03` §5.3 三断点逐断点留证是 main 硬前置」）：
@@ -325,6 +329,56 @@ R1 四项 P1 在新靶上**再次全关闭**（数值与 §6.3 / §6.3.1 三方�
 
 留档价值：§7.4 我纠的是别人的错位引用，§7.5 纠的是**我自己**，而且我是拿它给黄飞鸿派了活——若他没核原型就照推、叶问照登、陈圆圆照断，结果就是「为满足一个不存在的原型名而写代码」。三方对照这次是从实码侧把我拦下来的，方向与我给 v1.3 的那条更正相反，价值相同。
 
+### 7.6 v1.7 增：§2.5 `catBar` 与 §1 `emptyState` 两处锚点定版（陈圆圆 seq=211 §六 的两条，代码不动）
 
+陈圆圆把「契约↔实码不符」两条报给叶问裁。这两条的**逐字权威源是冻结原型**，属我 §7.1 原则 1（类名/文案以原型为准）＋ 原则 4（引用前先确认其存在形态与服务对象）的管辖面，我直接定版；**叶问改契约行，两位前端不改代码**（除 §7.6 B 表中标「代码偏离」的四行）。
+
+**A｜`#/navs` 分类面板锚点（契约 §2.5 `catBar` 行作废）**
+
+| 项 | 契约 §2.5 现文 | 原型逐字 | develop `ed8955b` 实码 | 判定 |
+|---|---|---|---|---|
+| 标签名 | `nav` | **`aside`**（`app.js:1047`） | `aside`（`NavsView.vue:145`） | **契约错** |
+| `aria-label` | `"场景分类"` | **"站点分类"**（`app.js:1047`） | `"站点分类"` | **契约错** |
+| 类名 | `.filter-panel` | `.filter-panel`（`client.css:432`） | `.filter-panel` | ✓ |
+
+→ canonical 单值选择器：**`aside.filter-panel[aria-label="站点分类"]`**（陈圆圆可把 fixture 的并集收敛为此一条）。
+→ **跨页不得复用同键**：原型里三处 `filter-panel` 的 aria 值互不相同——`app.js:842` `aria-label="筛选"`（`#/items` 智能体）、`:954` `"工具箱筛选"`（`#/items` 工具箱）、`:1047` `"站点分类"`（`#/navs`）。若 v1.1.10 把三页登记成同一个 `catBar`，运行时会各命中 0——这是 §7.1 原则 4 的第三个实例（前两个：`.ai-grid` 误套列表页、`.ai-tool-tab` 我自造）。
+
+**B｜空态主按钮文案：通用「清空筛选」这个字符串在原型中不存在**
+
+| 页面 | 原型逐字 | 原型位置 | 实码位置 | 判定 |
+|---|---|---|---|---|
+| `#/navs` | 浏览全部站点 | `app.js:1061` | `NavsView.vue:190` 同字 | **代码对，契约/登记错** |
+| `#/items` 智能体 | 清除全部筛选 | `app.js:887` | `ItemsView.vue:375` 写「清空筛选」 | 代码偏离 → UI-R1.2-04 |
+| `#/items` 工具箱 | 清除全部筛选 | `app.js:973` | `ItemsView.vue:466` 写「清空筛选」 | 代码偏离 → UI-R1.2-04 |
+| `#/contents` | 查看全部资讯 | `app.js:1148` | `ContentsView.vue:155` 写「清空筛选」 | 代码偏离 → UI-R1.2-04 |
+| `#/courses` | 查看全部课程 | `app.js:1236` | `CoursesView.vue:148` 写「清空筛选」 | 代码偏离 → UI-R1.2-04 |
+
+→ 对陈圆圆取证的**两处更正**（都往有利于她的方向，但必须写清）：① 她说「清空筛选当前只在 `ItemsView.vue:375/466` 成立」——范围偏小，`ContentsView.vue:155`、`CoursesView.vue:148` 同样在用，共 **4 处**；② 她给的「二选一」里我**不采**「列表页统一『清空筛选』」——那等于把一个原型里查无此字的字符串升成契约真值，`04` 就失去基准；采「**逐页原型锚 ＋ 契约分键**」。
+→ 建议键名（叶问 v1.1.10 自定，我不越位定表结构）：`emptyActionNavs` / `emptyActionAgents` / `emptyActionToolbox` / `emptyActionContents` / `emptyActionCourses`。
+→ 改文案时的语义陷阱：`app.js:1148`/`:1236` 是 `q ?` 三元分支，原型本来就给「筛选无结果」和「频道本身为空」**两套文案**；把两态合并成一态会让 `#/contents`、`#/courses` 的空频道态也显示「清空筛选」，那是比字面偏离更重的结构偏离。
+
+**C｜我据以定版的取证方法（并进取证纪律，与 §7.5 同批）**
+
+两条都靠同一次 grep 就判掉了：先把候选字符串拿到 `docs/高保真原型/` 里做**逐字存在性**核对，再拿命中行的**渲染点上下文**确认它服务哪个页面。反向路径——从实码类名倒推契约、或从契约文档字面去断言实码——正是这轮 QA 侧 11 条红（陈圆圆 §三）与我 §7.5 那条自造类名的共同根因。**「文档说 A、实码是 B」不等于「实码偏离」；先查原型是 C 还是不是 C，再定谁改。**
+
+
+### 7.7 v1.7 增：`#/items` 结构性缺口五项裁定（答复黄飞鸿 seq=230 §八；每条先做原型存在性核对再裁）
+
+**取证前置（按 §7.1 原则 4，我自己先执行）**：以下八个类名我逐个 grep 过冻结原型，**全部真实存在**，不存在 §7.5 那种自造名——`catalog-layout`(css 2 处／js 3 处)、`catalog-main`(1/3)、`catalog-bar`(5/8)、`catalog-count`(2/5)、`filter-group`(5/6)、`filter-options`(2/6)、`sort-select`(1/1)、`active-filters`(1/1)、`active-filter`(3/3)。渲染点：`app.js:898`（智能体）／`:984`（工具箱）／`:1088`（`#/navs`，另挂 `navs-layout` 修饰）**三页同用 `.container.catalog-layout`**——即 `#/items` 在原型里本来就是「左筛选栏 + 右主区」，与 `#/navs` 同壳。
+
+| # | 缺口 | 属 UI 命名权？ | 裁定 | 逐字依据 |
+|---|---|---|---|---|
+| 1 | 布局壳：现顶部 chip 行 → `.catalog-layout` + `aside.filter-panel` + `.catalog-main` | **是** | **须改，按原型同壳**（P1 结构偏离，与已闭合的 UI-R1-02 同族；`NavsView.vue:144/165` 即现成参照实现，含 ≤980 转横滚） | `app.js:898/984`；`client.css:431`（`232px minmax(0,1fr)`）／`:432`；≤980 `:795` |
+| 2 | `.filter-opt` + `.count` 每筛选项实时计数 | **否**（要新增 `contracts/02` 出参） | **不在此裁**，转 PM＋叶问。UI 侧我给降级口径以免阻塞：**计数缺失时整只 `.count` 不渲染**（`v-if`），不许留空壳或拿筛选结果数／前端拉全量冒充——与黄飞鸿 §一.4 徽标那条「不拿筛选结果数冒充在线数」同源，我把它升为通用规则 | 原型 `app.js:843` 区为内存现算，真后端 `§3.13` 只有列表 `total` |
+| 3 | 输出格式筛选**控件**（`outputFormat` 三处已就绪、只缺接线） | **是**（纯前端） | **准，现在就接，不必等布局壳**：按原型 `.filter-group>h4` + `.filter-options` + `.filter-opt`（带 `aria-label` 的 `aside.filter-panel` 内）落；值域取契约 §3.13。**这一笔与 #1 有先后关系**——若 #1 未做，先按 chip 组接值、#1 落地时一并迁入，别为它卡住 | `client.css:442-448`；`api/public.ts:77`；mock `:493` |
+| 4 | `.catalog-bar`/`.catalog-count`、`.sort-select`、`.active-filters`/`.active-filter`、`.crumbs` | **是** | 类名与结构**采原型**，无争议。`.sort-select` 原型是**原生 `<select>`**（`app.js:904` `<select class="sort-select" data-action="catalog-sort" aria-label="排序方式">`）——所以黄飞鸿现在的 chip 组排序**既是命名偏离也是控件形态偏离**（键盘/读屏语义不同），我判**改回原生 select** 而非登记为工程显式类：`ai-tool-tab` 那次我给工程显式类是因为原型**没有**子项类；这里原型**有**明确原生控件，不适用同一口径。`.crumbs` 直接复用 `NavsView.vue:117-123` 现成件 | `client.css:445-448`；`app.js:869/904` |
+| 5 | 空态内部件：section 级 + `.state-icon` + `btn-primary` + `h2` → 原型形态 | **是** | **采原型**：`.empty-state` 挂在 grid **容器内**并 `grid-column: 1 / -1`、图标类 **`.empty-ico`**、按钮 **`btn btn-ghost btn-sm`**、标题 **`h3`**。**行号更正**：黄飞鸿 §八.5 写 `client.css:412`，实为 **`:413`**（`.empty-state { grid-column: 1 / -1; text-align: center; padding: 64px 20px; color: var(--muted); }`）——差异 1 行不影响结论，但登记要用 `:413`。此条与叶问 seq=218 给 NavsView 记的 **P3（`h3` vs `h2`）** 是同一口径，合并处理、不单列新缺陷号 | `client.css:413`；`app.js:887/973` |
+
+**接受黄飞鸿 §三 那个条件，并且它使我的裁定更准**：他只在「有筛选」分支对齐原型文「清除全部筛选」，而「无筛选且零结果」保留自创句（「暂未上线可展示的智能体」/「工具箱暂未收录」），理由是原型只建模了「搜不到」一种态。这个判断成立——`app.js:887/973` 的三元条件确实只覆盖 `q`/筛选态。**故 §7.6 B 表的两处「代码偏离」在 ItemsView 侧按本笔结案，UI-R1.2-04 剩余落点收缩为 `ContentsView.vue:155`、`CoursesView.vue:148` 两处（归 FE-1）**；契约登记须写明 `btnClearFilters` **只在有筛选分支断言**，否则零结果首刷会假红——这条正落在陈圆圆 §三 提炼、叶问 seq=218 §确认3 入册的那条纪律上。
+
+**给陈圆圆的分档红线（比键名更易踩，我复核黄飞鸿 §五 读数成立）**：`#/items` 两页的**降级断点两侧不同档**——智能体 3 → ≤980 2 → **≤768** 1，工具箱 3 → ≤980 2 → **≤640** 1。若用同一阈值判两页，768–640 之间那一档必然误判。此差异**不是缺陷**：它逐字来自原型（智能体 `client.css:788/838`，工具箱 `:1044/1072`），我按「数值以原型为准」的 §7.1 原则 4 认其成立，**不要求合并**。基线红线随之上移：`#/items` 任何读数 **≥ `57ae199`**。
+
+**我不自销的部分**：黄飞鸿 §七 明确未做真浏览器渲染与 390 横滚手感（本机无 `browser-harness`/`uv`，判断正确——不拿构建冒充 DOM）。构建产物级反查（旧名命中 0、新名全命中）我只认作**码级**证据。`#/items` 的视觉与横滚需要 R1.3 真机补签；我这侧 `ed8955b` D 域包**不因本笔作废**——`git diff --name-only ed8955b 57ae199 -- code/portal-web/src` 只有 `ItemsView.vue` 一行，D 域四页与 `styles/` **字节未变**，故已签的「无阻塞缺陷」与运行时仍然同源，无需重跑。
 
 
