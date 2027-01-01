@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | **v1.1.11**（v1.0=3f6cedc；v1.1=91d057b；v1.1.1=c62fdd5；v1.1.2=6d130bf；v1.1.3=a35ab22；v1.1.4=8f24c41；v1.1.5=1c58aa1 R1 收口；v1.1.6=详情两页 + Me 三页落地；v1.1.7=`#/items` 锚点登记（`e9a4c13` 实测行号）；v1.1.8=类名双轨收口（`.content-card`/`.channel-tabs`/`.channel-tab`/`.article-shell` 与改名同笔，§7.3 并集作废）；v1.1.9=`#/` HomeView 锚点补登记（UI-R1.2-02，seq=100 误报名以本表为准）+ UI-R1.2-01 修复同笔（`.hero-copy{min-width:0}`，390 溢出归零）——先入库者保号（`ed8955b`），**同批并入 PR #40 的 UI-R1.1-03 升 P1 两口径回归规则（非门禁路由 `.modal-panel` 恒 0 / `meta.portalAuthGate` 门禁页由目标页自身重弹），该修复实落 `85b28f7`→`dd39f92`**；**v1.1.10 预留**给 `docs/ui/04` §7.4 裁定的 `#/items` 重钉（`.tool-grid`/`.tool-card`/`.toolbox-grid`/`.ai-tool-tabs` + 两 Tab 桌面 3 列 + 徽标 + ≤640 横滚），待黄飞鸿改名笔落地后同笔登记；v1.1.11=PR #40（FE-1）：UI-R1.1-03 升 P1 落地（路由变更清理登录弹窗 + `meta.portalAuthGate`）、`portal-selectors.md` §2.9 校正（`heroNoticeText` 去 `52ch`、`heroSearch` 680/≥1600 升 760）、§7.4 裁定 2 措辞更正（`.ai-card`/`.tool-card` 均为原型名，撤回 v1.1.6 的倒推表述）） |
+| 版本 | **v1.1.11**（v1.0=3f6cedc；v1.1=91d057b；v1.1.1=c62fdd5；v1.1.2=6d130bf；v1.1.3=a35ab22；v1.1.4=8f24c41；v1.1.5=1c58aa1 R1 收口；v1.1.6=详情两页 + Me 三页落地（PENDING_PAGES 门户域全部解除暂缓，仅剩 ItemsView 归 FE-2）；v1.1.7=`#/items` 锚点登记（黄飞鸿 `e9a4c13` 实测行号，父基线 7cb365e）；v1.1.8=类名双轨收口：`.content-card`/`.channel-tabs`/`.channel-tab`/`.article-shell` 与改名同笔登记（`docs/ui/04` §7.1 规则 3），§7.3 并集过渡锚点作废；v1.1.9=`#/` HomeView 锚点按实码真名补登记（§2.8，UI-R1.2-02；seq=100 的 `announce-pill`/`news-panel`/`panel-zero` 为误报名）+ UI-R1.2-01 修复同笔（`.hero-copy{min-width:0}`，先入库者保号 `ed8955b`）+ 同批并入 PR #40 的 UI-R1.1-03 两口径回归规则；**v1.1.10=`#/items` 整段重写（黄飞鸿 `57ae199` §7.4 落地：`.ai-tool-tabs/.ai-tool-tab`、`.tool-grid/.tool-card` 3→2→768→1、`.toolbox-grid/.toolbox-card` 3→2→640→1、Tab 计数徽标、Tab id 保留注记、基线红线 ≥`57ae199`）+ `catBar` 改判 `aside.filter-panel[aria-label="站点分类"]` + 空态回退文案三页三值（`btnNavViewAll`/`btnClearFilters` 收窄/`btnItemsClearAll`）+ §2 规则 8/9（三方对照、断言锚消费端形态）——该号即为此笔预留，由预留人使用**；**v1.1.11=PR #40（FE-1，`85b28f7`→`dd39f92`，合并点 `385d860`）**：UI-R1.1-03 升 P1 落地（路由变更清理登录弹窗 + `meta.portalAuthGate`）、`portal-selectors.md` §2.9 校正（`heroNoticeText` 去 `52ch`、`heroSearch` 680/≥1600 升 760、样式段行号后移改为「类名+属性」定位）、§7.4 裁定 2 措辞更正（`.ai-card`/`.tool-card` 均为原型名，撤回 v1.1.6 的倒推表述）；补记：`/me/records` 的 `portalAuthGate` 漏标由 PR #42（`d4d0412`）补齐，实码与 §2.9「门禁三页」恢复一致） |
 | 基线 | GitHub `develop`（本提交父 SHA 见 `git log -1 --format=%P HEAD`，真仓库 40 位 SHA 以推送后 REST 读数为准） |
 | 起草 | 叶问（FE-1），锚点全部取自 develop 实码与已冻结文档，非推测 |
 | 消费 | 赵飞燕（QA-1，API 断言文案）、陈圆圆（QA-2，Playwright E2E） |
@@ -31,6 +31,8 @@ code/qa/e2e/fixtures/selectors.ts（QA 唯一消费入口：SEL / STORAGE / TXT�
 5. 一期**不引入** `data-testid` / `data-qaid`（`07` V3.22 裁定：迁移属二期独立工作包，本轮不改生产代码）。
 6. 会话隔离红线：门户与后台的存储键、请求头互不通用，QA 两套登录态严禁串用（见 `conflicts.md` 第 5 条）。
 7. **API 断言口径（v1.1.2，PM 冲突 A 裁定入册）**：门户接口无「HTTP 400」口径——统一 `R<T>` 信封（契约 §1.1），业务错误恒 HTTP 200 + `R.code` + 固定文案；选择文案/状态锚点时**禁止**以 HTTP 状态码断言门户业务错误，一律断 `code` + `msg` 逐字。
+8. **登记三方对照（v1.1.10，本轮三起事故的同族教训）**：锚点登记必须同时核 ①实码 ②冻结原型（`client.css` **及 `app.js` 实际渲染点**——引用任何原型规则前先确认该选择器在原型里服务哪个页面/概念，貂蝉 §7.1 原则 4）③文档口径；缺任一方**只登记不核真**，结论栏不得打 ✓。历史三连：`.ai-card` 倒推（seq=202 纠）、`catBar` fixture 污染契约（seq=218 纠）、`#/items` 4 列假绿锚点（seq=193/209 纠）。
+9. **断言锚在消费端形态（v1.1.10，陈圆圆 QA-2 v4 教训入册）**：选择器与文案断言必须锚在消费端真正读取的形态（VO 字段名 / 解析后的 DOM 节点 / 服务端真实响应），不得锚在文档字面串或人眼截断视图（乔峰 V3.58 `user_name` 24 字符歧义同族）。
 
 ## 3. 文件索引与状态定义
 

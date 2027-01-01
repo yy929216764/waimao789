@@ -15,7 +15,7 @@
 | `toast` | `.toast`（`toast-{kind}` 变体，`role="status"`） | `AppToast.vue:12` | `docs/ui/03` | 已对齐 |
 | `skeleton` | `.skeleton` | `LegalModal.vue`、`placeholder/PagePlaceholder.vue`、`pages/ItemDetailView.vue`、`pages/ResultView.vue` | `docs/ui/02` L-骨架 | 已对齐（覆盖页面为已实现集，占位页见 conflicts 1） |
 | `genSkeleton` | `.gen-skeleton` | `pages/ResultView.vue`（生成中 5 行骨架） | `docs/ui/02` §结果页 | 已对齐 |
-| `emptyState` | `.empty-state` | `pages/NavsView.vue`（v1.1.2 落地：筛选 0 条 + 清空筛选入口） | `docs/ui/02` E-列表空态（client.css:413） | 已落地（首个页面 #/navs；其余列表页滚动复核） |
+| `emptyState` | `.empty-state` | `pages/NavsView.vue`（v1.1.2 落地：筛选 0 条 + 回退按钮**「浏览全部站点」**（:190，v1.1.10 改判，非「清空筛选」）；`ItemsView`/`ContentsView`/`CoursesView` 空态同键） | `docs/ui/02` E-列表空态（client.css:413） | 已落地（各页回退按钮文案三页三值，见 §4 TXT） |
 | `searchEmpty` | `.search-empty` | `pages/SearchView.vue`（已落地：空结果文案 + 资源导航/AI 工具/资讯/公开课程四快捷入口） | `docs/ui/02` §搜索 | 已落地（v1.1.1） |
 | （组内失败） | `.group-failed` | `pages/SearchView.vue`（单组 `failed=true` 仅该组提示，其他组不受影响） | `contracts/02` §3.15 失败隔离 | 新登记，建议 fixture 键 `groupFailed` |
 | `failState` | `.fail-state` | `ItemDetailView.vue`、`ResultView.vue`、`ToolDetailView.vue` | `docs/ui/02` X-失败态 | 已对齐 |
@@ -28,7 +28,7 @@
 | fixture 键 | 选择器 | 实码位置 | 备注 |
 |---|---|---|---|
 | `navsSearch` | `form[role="search"]`（class `.navs-search`，含 `input[aria-label="搜索导航站点"]`） | `pages/NavsView.vue`（v1.1.5 起位于 catalog-bar 右侧） | 导航站内搜索框 |
-| `catBar` | `nav[aria-label="场景分类"]`（v1.1.5 R1-02 重构后＝左侧 `.filter-panel`，≤980 转横滚条；与 QA fixture 选择器一致） | `pages/NavsView.vue` | 分类筛选面板 |
+| `catBar` | `aside.filter-panel[aria-label="站点分类"]`（**v1.1.10 改判**：旧值 `nav[aria-label="场景分类"]` 系 fixture 早期照文档印象写错、又被 v1.1 反向登记污染一轮，作废。原型渲染点 `app.js:1047` 逐字＝`<aside class="filter-panel" aria-label="站点分类">`；同名容器在原型另两页为 `"筛选"`(:842)/`"工具箱筛选"`(:954)，aria 不可跨页混断。「场景分类」四字在 navs 域只存在于 `msgNavCatFailed` 文案） | `pages/NavsView.vue:145`（≤980 横滚行为不变） | 分类筛选面板；fixtures 已单值化（`d4bcf7f`），与 QA 无分叉 |
 | `searchIdle` | `.search-idle` | `pages/SearchView.vue` | 无关键词初始态（不发请求） |
 | `emptyLinks` | `.search-empty .empty-links` | `pages/SearchView.vue` | 空态四快捷入口容器 |
 | `resultGroup` | `.result-group` | `pages/SearchView.vue` | 分组区块（每组一个） |
@@ -45,31 +45,33 @@
 - `CoursesView`（本笔落地）复用既有键：`.empty-state`（无结果 + 清空筛选）、`.fail-state`+`btnRetry`、`.skeleton`；新增结构类 `.lv-tabs` / `.lv-search` 未列 fixture 键，QA 如需再登记。
 - `pillKey*`（后台模型密钥指示）登记于 `admin-selectors.md`。
 
-## 2.6 v1.1.7 `#/items` 锚点登记（来源＝黄飞鸿 FE-2 `e9a4c13`，PM V3.47 指派 FE-1 落册）
+## 2.6 v1.1.10 `#/items` 锚点重写（§7.4 裁定落地＝黄飞鸿 FE-2 `57ae199`；v1.1.7 旧表整段作废）
 
-**基线红线：`#/items` 断言基线 ≥`e9a4c13`；此前 develop 上该页仍是 7 行 `PagePlaceholder`，一律记 BLOCKED、不得打红（PM V3.47 §四）。**
+**基线红线（两次，都要读）：v1.1.7 旧表针对的是 `e9a4c13` 形态，其键名与列数结论已随 seq=202/209 裁定作废；自本笔起 `#/items` 断言基线 ≥`57ae199`。同名换义危险：`57ae199` 之前 `.tool-card` 指工具箱卡、`.card-grid/.items-tabs/.agent-card` 才存在——旧 SHA 上任何 `#/items` 读数一律不得跨 SHA 复用（黄飞鸿 seq=230 §五）。**
 
-| fixture 键（建议） | 选择器 | 实码位置（`pages/ItemsView.vue`） | 备注 |
+| fixture 键 | 选择器 | 实码位置（`pages/ItemsView.vue` @`57ae199`，叶问抽验 ✓） | 备注 |
 |---|---|---|---|
-| `itemsTabs` | `.items-tabs[role="tablist"]` | :286（`aria-label="AI 工具分区"`） | 双 Tab 容器 |
-| `itemsTabActive` | `.items-tab.active` | :291/:303 按钮 + :542 样式 | Tab id：`items-tab-agents` / `items-tab-toolbox`；`aria-selected` 随 URL `?tab=` |
-| `itemsPanel` | `[role="tabpanel"]` | :314（`#items-panel`，`aria-labelledby` 指当前 Tab） | PM 转陈圆圆首轮：Tab 切换后 URL 与 tabpanel aria 一致 |
-| `agentCard` | `.agent-card` | :381（RouterLink，附 `categoryColorClass` 分类色类） | 智能体卡 |
-| `agentCostFree` | `.agent-cost.free` | :392（`:class="{ free: a.isFree }"`） | 免费态费用位 |
-| `agentCat` | `.agent-cat` | :387 | 分类名胶囊 |
-| `agentRate` | `.agent-rate` | :388（仅 `rating > 0` 渲染） | 评分位，缺值不渲染非缺陷 |
-| `agentTag` | `.agent-tag` | :389（`tags.slice(0, 2)`） | 每组多 2 个即上限 2，勿按全量断言 |
-| `toolCard` | `.tool-card` | :472（RouterLink） | 工具箱卡（一期仅目录，不发起调用） |
-| `toolPillP0` | `.tool-meta .pill-violet` | :482 文案「P0 · 后续接入」（`.tool-meta` :479） | 逐字文案断言 |
-| `chipOn` | `.chip.on` | :319/:324 等（分类/费用/排序/环节/形态/优先级共用） | 选中态；`.chip-quiet` 为次级组 |
-| `itemsSearchBox` | `.search-box`（`form[role="search"]`） | :350（agents）/ :441（toolbox） | **非 #/items 独有**（ContentsView/CoursesView 同名）——断言须 scope 到当前 tabpanel 内 |
-| `itemsCardGrid` | `.card-grid` | :379/:470 列表；:357/:448 骨架 | **跨页共用类**；栅格实测 :624 默认 4 列 → ≤1080 :806 2 列 → ≤640 :811 1 列，即 1280/768/390 = **4→2→1** ✓ |
-| `listFoot` | `.list-foot` | :396/:489 | 列表底部条（加载更多/计数容器） |
-| `footCount` | `.foot-count` | :397/:490（「已加载 X / Y」） | 12 整数倍边界不重复追加据此断言 |
+| `aiToolTabs` | `nav.ai-tool-tabs[role="tablist"]` | :314（`aria-label="AI 工具视图"`；样式 :559） | 容器＝原型 `client.css:929` 名 |
+| `aiToolTab` / `aiToolTabActive` | `.ai-tool-tab` / `.ai-tool-tab.active` | :319/:331（样式 :569/:587） | **`ai-tool-tab` 为工程显式类**——原型只定义 `.ai-tool-tabs a` 结构选择器（`client.css:929–934`），登记口径＝「容器原型名 + 子项显式类」（seq=218 定） |
+| `aiToolTabBadge` | `.ai-tool-tab span` | :593/:602 | Tab 计数徽标：智能体＝**在线数**（无条件查询复用列表 `total`，带筛选进页补 `pageSize=1` 探测）、工具箱＝`facets.total`——两项口径不同源（`03` §38） |
+| `itemsTabIds` | `#items-tab-agents` / `#items-tab-toolbox` / `#items-panel` | :318/:330/:342 | **Tab `id` 不随类名改**（陈圆圆已入库 spec `items-view.spec.ts:38–53` 在用，跨所有者锚点，叶问认可保留） |
+| `agentGrid` | `ul.tool-grid` | :407（样式 :678–685 `repeat(3,…)`） | 智能体网格 **3 列**；断点链 3→≤980 2（:969）→**≤768 1**（:975） |
+| `agentCard` | `a.tool-card` | :409（RouterLink，附 `categoryColorClass`） | 智能体卡＝原型 `app.js:431`/`client.css:393` 名；**竖排结构 min-height 218px** |
+| `toolCardSub` | `.tool-card-top`/`.tool-badge`/`.tool-sub`/`.tool-card-meta`/`.mini-tag`/`.mini-tag.format`/`.tool-card-foot`/`.tool-price`/`.tool-arrow` | :410/:412/:415/:416/:417–419/:424/:425/:429 | 子结构逐值对齐原型；`.tool-badge` 仅 `rating>0`、`.mini-tag.format`＝`HTML 看板`\|`Markdown` 新增可视；评分在 badge、分类在 mini-tag（旧 `.agent-*` 系全部蒸发） |
+| `agentPriceFree` | `.tool-price .p-main.free` | :818（`:425` 内） | 免费态 `--success` 色 |
+| `toolboxGrid` | `ul.toolbox-grid` | :508（样式与 `tool-grid` 共基线 :678–685） | 工具箱网格 **3 列**；断点链 3→≤980 2（:969）→**≤640 1**（:982） |
+| `toolboxCard` | `a.toolbox-card` | :510 | **同名换义消歧**：`.tool-card` 让位给智能体卡后，工具箱卡按原型 `app.js:705` 取名 `.toolbox-card`，子位 `.toolbox-*` 前缀 |
+| `pillP0` | `.pill.pill-violet` 文案「P0 · 后续接入」 | toolbox 卡内（`ToolDetailView.vue:88` 同写法） | v1.1.7 的 `.tool-meta` 中介类已不存在，直接 `.toolbox-card .pill-violet` 或文案锚定 |
+| `chipOn` | `.chip.on` | 分类/费用/排序/环节/形态/优先级共用 | 选中态；`.chip-quiet` 次级组 |
+| `itemsSearchBox` | `.search-box`（`form[role="search"]`） | 两 Tab 各一 | 跨页共用类，断言 scope 到当前 tabpanel |
+| `listFoot` / `footCount` | `.list-foot` / `.foot-count` | 两 Tab 列表底 | 「已加载 X / Y」12 整数倍边界 |
+| `itemsSkeletonGrid` | `.tool-grid` / `.toolbox-grid` 骨架容器 | :385/:486 | 加载态 |
 
-- `emptyState` / `failState` 为既有键，本笔起覆盖范围扩展至 `#/items`（:371/:462 与 :361/:452；空态文案按「有无筛选」分叉、含「清空筛选」回退；单 Tab 失败不影响另一 Tab）。
-- URL 参数口径：`?tab=` 默认 `agents` 不落 URL；`sort=popular` 为默认值不落 URL；关键词仅提交时入 URL。
-- **类名轨道备注**：`docs/ui/04` §7.2 行 4 裁定工具箱/AI 工具切换 canonical 为 `.ai-tool-tabs`/`.ai-tool-tab`（`client.css:929/1069`），但 `ItemsView`（FE-2 黄飞鸿 `e9a4c13`）落地用的是 `.items-tabs`/`.items-tab`。文件所有权归 FE-2，本契约按现名登记；FE-2 对齐改名当笔本表同步升版，此前 QA 按 `.items-tabs` 断言**不因轨道差异判缺陷**。
+- **列数断言阈值两侧不同（本轮最容易复读成缺陷处，黄飞鸿 seq=230 §五）**：智能体 1280=3 / 980=2 / **768**=1；工具箱 1280=3 / 980=2 / **640**=1。`768–640` 之间两侧列数不同，共用一个断点判两页必误判。`4→2→1` 从此**只属于首页** `.ai-grid`。
+- **TXT 键（本笔定版，三页三值不再混用）**：`btnItemsClearAll`＝**「清除全部筛选」**（:403/:504，逐字对齐原型 `app.js:887/973`；既有 `btnClearFilters`＝「清空筛选」**继续有效但只属 Contents/Courses**（`ContentsView.vue:155`/`CoursesView.vue:148`），NavsView 是第三值 `btnNavViewAll`＝「浏览全部站点」（:190））；空态标题两态分叉——有筛选零结果＝「没有找到匹配的 AI 工具」/「没有找到匹配的工具」（:401/:502），**无筛选零结果＝FE-2 自创句**「暂未上线可展示的智能体」/「工具箱暂未收录」（:402/:503 分支）——原型只建模「搜不到」一态，此分叉为**已注记偏离、非虚报**，QA 按 `anyFilter` 态选文案断言。
+- `emptyState`/`failState` 覆盖 `#/items` 继续有效（空态为 section 级 + `.state-icon` + `btn-primary` + `h2`，与原型 `:412` grid 内 `h3` 挂法不同构——**结构缺口之一，待貂蝉按 §八 裁定，未裁前 QA 只断文案与可达性，不断空态内部件类名**）。
+- URL 参数口径不变：`?tab=` 默认 `agents` 不落 URL；`sort=popular` 默认不落；关键词仅提交入 URL。
+- 本笔未验面（如实报）：FE-2 无真浏览器通道，390 横滚手感/渲染未验（构建与产物级反查已做）——**需貂蝉 R1.3 或陈圆圆 Playwright 补签后才可记视觉通过**。
 
 ## 2.7 v1.1.8 类名双轨收口（`docs/ui/04` §7.2 裁定 → FE-1 改名与契约同笔，§7.1 规则 3）
 
@@ -144,9 +146,13 @@
 | `btnRegisterSubmit` | 注册并领取积分 | AuthModal 注册 Tab 实码（已校准） |
 | `btnLoginSubmit` | 登录 | AuthModal 登录 Tab 实码 |
 | `btnStartNow` | 立即开始使用 | `AuthModal.vue:143` |
+| `btnNavViewAll`（v1.1.10 新） | 浏览全部站点 | `NavsView.vue:190` ↔ 原型 `app.js:1061`；Navs 空态回退唯一值 |
+| `btnClearFilters`（v1.1.10 收窄） | 清空筛选 | **仅** `ContentsView.vue:155` / `CoursesView.vue:148`；不再声明覆盖 Navs/Items |
+| `btnItemsClearAll`（v1.1.10 新） | 清除全部筛选 | `ItemsView.vue:403/:504` ↔ 原型 `app.js:887/973` |
+| `msgItemsEmptyAgent/Tool`（v1.1.10 新，有筛选态） | 没有找到匹配的 AI 工具 / 没有找到匹配的工具 | `ItemsView.vue:401/:502`；无筛选零结果为 FE-2 自创句（见 §2.6 注记），两态分开断 |
 | `btnUse`（**v1.1 已拆分**） | `btnUseGuest`=登录后使用 · `btnUseAuthed`=开始使用 · `btnGenerating`=生成中… | `ItemDetailView.vue:249` 实码三态；工具详情页 CTA 另有「去使用」（`ToolDetailView.vue:121`，登记为 `btnGoUse`）。fixtures 替换键名走 QA PR |
 
 ## 5. 已实现 / 占位页面快照（校准范围声明）
 
-- 已实现（本表锚点有效）：`HomeView` / `NavsView` / `ContentsView` / `CoursesView` / `SearchView` / `ToolDetailView` / `ItemDetailView` / `ResultView` / `ContentDetailView` / `CourseDetailView` / `MeView` / `MePointsView` / `MeRecordsView`（v1.1.6 起，详情与 Me 三页自 在途分支移植并双绿复验） / `ItemsView`（v1.1.7 起，FE-2 黄飞鸿 `e9a4c13` 落地，锚点见 §2.6） + AuthModal/AppModal/AppToast/SandboxFrame/LegalModal + AccountSide/useRequirePortalLogin（登录守卫组合式，未登录访问 Me 域走弹窗引导非 fail-state）。
+- 已实现（本表锚点有效）：`HomeView` / `NavsView` / `ContentsView` / `CoursesView` / `SearchView` / `ToolDetailView` / `ItemDetailView` / `ResultView` / `ContentDetailView` / `CourseDetailView` / `MeView` / `MePointsView` / `MeRecordsView`（v1.1.6 起，详情与 Me 三页自 在途分支移植并双绿复验） / `ItemsView`（v1.1.7 首登于 `e9a4c13`；**锚点以 v1.1.10 重写版为准，断言基线 ≥`57ae199`**） + AuthModal/AppModal/AppToast/SandboxFrame/LegalModal + AccountSide/useRequirePortalLogin（登录守卫组合式，未登录访问 Me 域走弹窗引导非 fail-state）。
 - 占位（QA 断言暂缓）：`LoginView` / `RegisterView`（登录以 AuthModal 为准，路由为兜底重定向页）。门户七页至此全部落地，「占位清零」自 `e9a4c13` 起成立（`41c0f09` 提交信息口径纠偏见 `conflicts.md` v1.1.7 轮）。

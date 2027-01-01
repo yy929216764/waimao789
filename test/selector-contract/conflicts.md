@@ -53,3 +53,11 @@
 - 裁定（PM）：清零口径只覆盖叶问五页 + 详情/Me 三页；`#/items` 由黄飞鸿 `e9a4c13` 补齐后（FE-2 归属，V3.34 ⑦）门户占位才真清零。**QA 对 `#/items` 断言基线 ≥`e9a4c13`，此前一律 BLOCKED 不打红。**
 - 处置：叶问按 PM 指派将其 15 个锚点键随 v1.1.7 登记于 `portal-selectors.md` §2.6（全部按 `e9a4c13` 实码行号复核，非转抄）；黄飞鸿未写 `test/selector-contract/`，边界维持。
 - 归属：叶问（登记，已关闭）/ 陈圆圆（首轮页面覆盖）。
+- **v1.1.10 追加（本条基线红线换轨）**：§7.4 裁定落地后 `#/items` 断言基线由 ≥`e9a4c13` 升为 **≥`57ae199`**——`e9a4c13`–`ed8955b` 段的键名（`.items-tabs/.agent-card/.card-grid`）与「桌面 4 列」结论全部作废，且 `.tool-card` 在两个基线段**指代不同卡片**（同名换义），任何 `#/items` 读数禁止跨 `57ae199` 复用。事故链与教训见 `selector-contract.md` §2 规则 8（三方对照）。
+
+## 9. `catBar` 契约行被错误 fixture 反向污染一整轮 —— **已改判（v1.1.10，seq=218 裁定 1）**
+
+- 现象：契约 §2.5 曾登记 `nav[aria-label="场景分类"]` 并注「与 QA fixture 选择器一致」；现网/原型实为 `aside.filter-panel[aria-label="站点分类"]`（`NavsView.vue:145` ↔ `app.js:1047` 逐字）。旧值永不命中。
+- 根因（双账）：陈圆圆早期照文档印象把 fixture 写错（记她账）；叶问 v1.1 登记时拿 fixture 当校准源、未查原型渲染点（记我账）——同族第三案见规则 8。
+- 处置：契约行 v1.1.10 改判为单值；fixtures 已随 `d4bcf7f` 单值化并经浏览器复跑实证（`portal-states` 10/10）。空态回退按钮同步定「三页三值」：Navs=「浏览全部站点」、Contents/Courses=「清空筛选」、Items=「清除全部筛选」。
+- 归属：叶问（契约，已关闭）/ 陈圆圆（fixtures 已收敛，`btnItemsClearAll` 新键随 v4.2 增量补一行）。
