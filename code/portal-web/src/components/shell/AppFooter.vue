@@ -1,7 +1,13 @@
 <script setup lang="ts">
+import type { LegalType } from '@/api/types'
+import { useUiStore } from '@/stores/ui'
+
+const ui = useUiStore()
+
 interface FooterLink {
   label: string
   to?: string
+  legal?: LegalType
 }
 
 const columns: { title: string; links: FooterLink[] }[] = [
@@ -19,7 +25,7 @@ const columns: { title: string; links: FooterLink[] }[] = [
     links: [
       { label: '资讯', to: '/contents' },
       { label: '政策', to: '/contents?channel=policy' },
-      { label: '全球市场', to: '/contents?channel=market' },
+      { label: '全球市场', to: '/contents?channel=global' },
       { label: '公开课程', to: '/courses' },
     ],
   },
@@ -43,12 +49,11 @@ const columns: { title: string; links: FooterLink[] }[] = [
     ],
   },
   {
-    // 协议与帮助为 WP-04 内容接口占位（docs/ui/02 §3），骨架期不指向未实现页面
     title: '关于',
     links: [
-      { label: '用户协议' },
-      { label: '隐私政策' },
-      { label: '帮助与说明' },
+      { label: '用户协议', legal: 'user-agreement' },
+      { label: '隐私政策', legal: 'privacy' },
+      { label: '帮助与说明', legal: 'help' },
       { label: '管理后台' },
     ],
   },
@@ -80,7 +85,15 @@ const columns: { title: string; links: FooterLink[] }[] = [
           <ul>
             <li v-for="link in col.links" :key="link.label">
               <RouterLink v-if="link.to" :to="link.to">{{ link.label }}</RouterLink>
-              <button v-else type="button" class="footer-inert">{{ link.label }}</button>
+              <button
+                v-else-if="link.legal"
+                type="button"
+                class="footer-legal"
+                @click="ui.openLegal(link.legal)"
+              >
+                {{ link.label }}
+              </button>
+              <span v-else class="footer-inert">{{ link.label }}</span>
             </li>
           </ul>
         </nav>
@@ -154,6 +167,7 @@ const columns: { title: string; links: FooterLink[] }[] = [
 }
 
 .footer-col a,
+.footer-legal,
 .footer-inert {
   font-size: 13.5px;
   color: var(--muted);
@@ -161,16 +175,21 @@ const columns: { title: string; links: FooterLink[] }[] = [
   transition: color var(--dur-header) ease;
 }
 
-.footer-col a:hover {
+.footer-col a:hover,
+.footer-legal:hover {
   color: var(--brand);
 }
 
-.footer-inert {
+.footer-legal {
   padding: 0;
   border: 0;
   background: none;
-  cursor: default;
+  cursor: pointer;
   text-align: left;
+}
+
+.footer-inert {
+  cursor: default;
 }
 
 .footer-bottom {

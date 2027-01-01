@@ -1,7 +1,27 @@
 <script setup lang="ts">
-import PagePlaceholder from '@/components/placeholder/PagePlaceholder.vue'
+import { useRoute, useRouter } from 'vue-router'
+
+import { useAuthStore } from '@/stores/auth'
+import { useUiStore } from '@/stores/ui'
+
+/**
+ * /login 兼容入口（docs/ui/02 §2）：不渲染整页表单，
+ * 自动替换为目标页并在当前页弹出登录弹窗，成功后按 redirect 回跳。
+ */
+const route = useRoute()
+const router = useRouter()
+const auth = useAuthStore()
+const ui = useUiStore()
+
+const raw = route.query.redirect
+const target = typeof raw === 'string' && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/'
+
+if (!auth.isLoggedIn) {
+  ui.openAuth('login', target === '/' ? '' : target)
+}
+void router.replace(target)
 </script>
 
 <template>
-  <PagePlaceholder title="登录" route-pattern="#/login" />
+  <div aria-hidden="true"></div>
 </template>

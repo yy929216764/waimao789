@@ -6,6 +6,9 @@ import AppFooter from '@/components/shell/AppFooter.vue'
 import AppHeader from '@/components/shell/AppHeader.vue'
 import MobileDrawer from '@/components/shell/MobileDrawer.vue'
 import MobileTabBar from '@/components/shell/MobileTabBar.vue'
+import AuthModal from '@/components/auth/AuthModal.vue'
+import LegalModal from '@/components/auth/LegalModal.vue'
+import AppToast from '@/components/base/AppToast.vue'
 
 const route = useRoute()
 const drawerOpen = ref(false)
@@ -32,5 +35,8 @@ function toggleDrawer(): void {
     <AppFooter />
     <MobileTabBar />
     <MobileDrawer :open="drawerOpen" @close="drawerOpen = false" />
+    <AuthModal />
+    <LegalModal />
+    <AppToast />
   </div>
 </template>

@@ -1,0 +1,125 @@
+/* ============================================================================
+ * Markdown 白名单渲染正文样式（.md-body，配 src/utils/markdown.ts 输出标签）
+ * 用于：协议/帮助弹窗、调用结果 Markdown 报告、资讯/课程正文（WP-08/09）
+ * ============================================================================ */
+
+.md-body {
+  font-size: 14.5px;
+  line-height: 1.8;
+  color: var(--ink-2);
+  word-break: break-word;
+}
+
+.md-body h1,
+.md-body h2,
+.md-body h3,
+.md-body h4,
+.md-body h5,
+.md-body h6 {
+  font-family: var(--font-display);
+  color: var(--ink);
+  margin: 22px 0 10px;
+  line-height: 1.4;
+}
+
+.md-body h1 { font-size: 21px; }
+.md-body h2 { font-size: 18px; }
+.md-body h3 { font-size: 16px; }
+.md-body h4 { font-size: 14.5px; }
+.md-body h5,
+.md-body h6 { font-size: 14px; }
+
+.md-body > :first-child {
+  margin-top: 0;
+}
+
+.md-body p {
+  margin: 9px 0;
+}
+
+.md-body ul,
+.md-body ol {
+  margin: 9px 0;
+  padding-left: 24px;
+}
+
+.md-body li {
+  margin: 5px 0;
+}
+
+.md-body blockquote {
+  margin: 12px 0;
+  padding: 9px 15px;
+  border-left: 3px solid var(--brand);
+  background: var(--surface-2);
+  border-radius: 0 10px 10px 0;
+}
+
+.md-body code {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 12.5px;
+}
+
+.md-body pre {
+  margin: 12px 0;
+  padding: 15px;
+  border-radius: 12px;
+  background: var(--ink);
+  overflow-x: auto;
+}
+
+.md-body pre code {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--surface);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.md-body a {
+  color: var(--brand);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.md-body hr {
+  margin: 18px 0;
+  border: none;
+  border-top: 1px solid var(--line);
+}
+
+.md-body .md-table-wrap {
+  overflow-x: auto;
+  margin: 12px 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.md-body table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.md-body th,
+.md-body td {
+  padding: 9px 13px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.md-body tr:last-child td {
+  border-bottom: none;
+}
+
+.md-body th {
+  background: var(--surface-2);
+  font-weight: 650;
+  white-space: nowrap;
+}
