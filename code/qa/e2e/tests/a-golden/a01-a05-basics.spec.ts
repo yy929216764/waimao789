@@ -50,7 +50,7 @@ test('TC-A01 游客浏览全部公开页面不被登录墙阻断 @P0 @smoke', as
 test('TC-A02 游客点「开始使用」当前页弹登录+redirect 保留输入 @P0 @smoke', async ({ page }) => {
   await page.goto(`/#/item/draft-target`); // 执行前替换 SEED.agentPaidSlug
   await page.getByLabel(/公司名称|输入|字段/).first().fill('易运盈草稿');
-  await page.getByRole('button', { name: TXT.btnUse }).click();
+  await page.getByRole('button', { name: TXT.btnUseGuest }).click(); // 游客态 CTA＝「登录后使用」(contract §2)
   const modal = page.locator(SEL.authModal);
   await expect(modal).toBeVisible();
   await expect(page).toHaveURL(/\/item\//); // 未整页跳转
