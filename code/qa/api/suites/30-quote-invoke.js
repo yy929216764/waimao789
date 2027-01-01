@@ -139,16 +139,27 @@ test('INV-01', 'invoke 成功：SSE 序列 meta→content→done、终态字段�
     ctx.cache.costPoints = done.costPoints;
     ctx.cache.requestNo1 = requestNo;
     ctx.cache.inputs1 = built.inputs;
+    // 增量⑦（BE-2 seq=148 库侧实锤，③ 的硬前置）：done 之后**立刻**在同一进程取额度行与流水快照。
+    // PortalDemoAdminServiceImpl:73 会 `delete from portal_free_quota where id between …50000 and …59999`，
+    // QA 夹具的额度行实测就落在这个区间（50118–50143）——1011 那笔真调的额度行已被它删掉，事后补读不可证。
+    // 所以扣费侧证必须在调用窗口内取走，不能留给 INV-02 之后再读（中间隔着别人的重置动作）。
+    const qNow = await http.get(`/portal/tool/agents/${agent.id}/quote`, { token: t });
+    ctx.cache.quoteAtDone = (qNow.r && qNow.r.data) || null;
+    ctx.cache.ledgerAtDone = await d.fullLedger(t);
   }
   assert(s.headers && /text\/event-stream/.test(s.headers.ct || ''), 'Content-Type 应为 text/event-stream');
-  return `events=${names.join(',')} keepalive=${s.keepalives} inv=${ctx.cache.invocationId || '-'}`;
+  const ub = ctx.cache.quoteBefore && Number((ctx.cache.quoteBefore.freeQuota || {}).usedCount);
+  const ua = ctx.cache.quoteAtDone && Number((ctx.cache.quoteAtDone.freeQuota || {}).usedCount);
+  return `events=${names.join(',')} keepalive=${s.keepalives} inv=${ctx.cache.invocationId || '-'}`
+    + ` costQuota=${ctx.cache.costQuota} costPoints=${ctx.cache.costPoints} usedCount ${ub}→${ua}（窗口内已取快照，抗 50000 段清理）`;
 });
 
 test('INV-02', '计费顺序：有额度→costQuota=1/costPoints=0 且无积分流水', 'contracts/02 §2.3 第 1 条/§5.4.3 · docs/05 §7.1', async (ctx) => {
   if (!ctx.cache.invocationId) skip('依赖 INV-01 成功调用');
   const t = ctx.tokens.portal;
   const me = await d.me(t);
-  const ledger = await d.fullLedger(t);
+  // 同上：流水优先取 done 窗口内快照，避免被 50000 段清理 / 后台重置动作吃掉本轮证据。
+  const ledger = (ctx.cache.ledgerAtDone && ctx.cache.ledgerAtDone.length) ? ctx.cache.ledgerAtDone : await d.fullLedger(t);
   // 增量④：夹具账号跨进程复用（可复核性需要）后按「本轮新增」判定，不是放宽——
   // 本轮额度抵扣路径若产生积分 invoke 流水，新增集合里一定出现，判 FAIL 依旧成立。
   const before = ctx.cache.ledgerBefore || new Set();
@@ -161,11 +172,14 @@ test('INV-02', '计费顺序：有额度→costQuota=1/costPoints=0 且无积分
   if (!qa || String(qa.quotaType) === '2') {
     blocked(`本轮被调样本是不限额度（quotaType=${qa && qa.quotaType}），扣费侧不可证——需按增量⑥取有限额度样本或专项造数（WP-15）`);
   }
-  const after = (await http.get(`/portal/tool/agents/${ctx.cache.invokedAgentId}/quote`, { token: t })).r.data || {};
+  // 优先用 INV-01 在 done 窗口内取的快照（增量⑦）；没有快照才现读，并在结论里标明是补读（可能已被清理）。
+  const after = ctx.cache.quoteAtDone
+    || ((await http.get(`/portal/tool/agents/${ctx.cache.invokedAgentId}/quote`, { token: t })).r || {}).data
+    || {};
   const used0 = Number((qa.freeQuota || {}).usedCount) || 0;
   const used1 = Number((after.freeQuota || {}).usedCount) || 0;
   assert(used1 - used0 === Number(ctx.cache.costQuota),
-    `额度消耗与 done.costQuota 不自洽：usedCount ${used0}→${used1}（增量 ${used1 - used0}）但 done.costQuota=${ctx.cache.costQuota}`);
+    `额度消耗与 done.costQuota 不自洽：usedCount ${used0}→${used1}（增量 ${used1 - used0}）但 done.costQuota=${ctx.cache.costQuota}${ctx.cache.quoteAtDone ? '' : '（注意：无窗口内快照，此为本用例补读）'}`);
   return `points=${me.r.data.points} agent=${ctx.cache.invokedAgentId} usedCount ${used0}→${used1}=costQuota${ctx.cache.costQuota}（本轮新增流水 ${fresh.length} 条，类型 ${JSON.stringify(fresh.map((x) => x.changeType))}）`;
 });
 

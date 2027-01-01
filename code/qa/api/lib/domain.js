@@ -148,26 +148,37 @@ async function pickAgent(token, mode) {
   if (!r.r || r.r.code !== 200) return null;
   const rows = r.r.rows || [];
   let fallback = null;
+  const finite = [];
   for (const a of rows) {
     const q = await http.get(`/portal/tool/agents/${a.id}/quote`, { token });
     if (!q.r || q.r.code !== 200) return { probe: q, agents: rows };
     const v = q.r.data || {};
-    // 增量⑥（2027-01-02 06:25 24 例实扫）：mode='free' 优先取**有限额度**样本。
-    // 原实现取首个 costPreview=free，实测恒命中 20003/tariff-lookup（quotaType=2 不限、
-    // totalCount=0/usedCount=0）→ 调用成功也只会得到 costQuota=0/costPoints=0、usedCount 不涨，
-    // INV-02 的「额度抵扣」侧就成了恒真的空断言，证明不了扣费；而它又恰是 3/3 超时的长输出样本。
-    // 实扫可用有限额度样本 14 例（如 20005/listing-optimizer total=3、20001/country-market-radar total=3）。
-    const finite = String(v.quotaType) !== '2' && Number((v.freeQuota || {}).totalCount) > 0;
+    // 增量⑥（2027-01-02 06:25 我扫 24 例 + BE-2 seq=148 库侧实锤 portal_agent_ext 分布 1=15/0=2/2=9）：
+    // mode='free' 只认 quota_type=1 的有限额度样本。原实现取首个 costPreview=free，恒命中
+    // 20003/tariff-lookup（quota_type=2、points_per_call=0、quota_count=0）→ 该 agent 根本不参与计量，
+    // 调用成功也是 costQuota=0/costPoints=0/usedCount 不涨，INV-02 退化成恒真空断言，扣费侧证不了。
+    // quota_type=0（20002/20008）语义契约已覆盖（`contracts/02` 第 20/89/274/292/299 行，PM V3.54 ⑤），不作缺陷；
+    // 但 0=每日额度、period=yyyyMMdd 读取时惰性重置，会把 usedCount 增量抹平 → 同样不作扣费样本（V3.55 ⑤ 黑名单）。
+    const fq = v.freeQuota || {};
+    const isFinite = String(v.quotaType) === '1' && Number(fq.totalCount) > 0;
     if (mode === 'free' && v.costPreview === 'free') {
-      if (finite) return { agent: a, quote: v };
-      if (!fallback) fallback = { agent: a, quote: v };
+      if (isFinite) finite.push({ agent: a, quote: v, rem: Number(fq.remaining) || 0, ppc: Number(v.pointsPerCall) || 0 });
+      else if (!fallback) fallback = { agent: a, quote: v };
       continue;
     }
     if (mode === 'free_tool' && v.costPreview === 'free_tool') return { agent: a, quote: v };
     if (mode === 'points' && v.costPreview === 'points' && v.canInvoke) return { agent: a, quote: v };
     if (mode === 'shortage' && v.costPreview === 'points' && !v.canInvoke) return { agent: a, quote: v };
   }
-  if (mode === 'free' && fallback) return fallback;
+  if (mode === 'free') {
+    // 排序取「余量宽 + 单次点数低」：余量宽 → usedCount 0→1 一眼可证且不会被别的用例吃光；
+    // 点数低/短产出 → 撞 120s 超时线的概率小，一笔同时回答「扣费」与「时长」（BE-2 建议同此）。
+    if (finite.length) {
+      finite.sort((x, y) => (y.rem - x.rem) || (x.ppc - y.ppc));
+      return { agent: finite[0].agent, quote: finite[0].quote };
+    }
+    if (fallback) return fallback;
+  }
   return { agent: null, agents: rows };
 }
 

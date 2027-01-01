@@ -6,9 +6,10 @@
 
 | # | 时间(+08) | 遗留物 | 来源用例 / 入口 | 一手证据 | 可复核性 | 建议处置 |
 |---|---|---|---|---|---|---|
-| 1 | 2027-01-02 06:16 | `invocationId=1017`（超时终态，`refunded=true`、`costPoints=0`、`costQuota=0`）及其可能的 invoke/refund 流水配对 | `POST /portal/tool/invoke`（SSE），被测 183:6039，INV-01 第 3 笔真调 | SSE error 载荷原文（`code/qa/api/report/2027-01-01T22-16-36-795Z.json`） | **不可按属主复核**：夹具账号口令仅存内存，进程退出后无法再取令牌查该记录；DB 侧 status 值我无只读凭据，未实读 | 保留为 M4「超时→退款」侧证锚点，由 BE-2/群主按 `id=1017` 在库里代读一次并回填；**不建议删** |
+| 1 | 2027-01-02 06:16 | `invocationId=1017`（超时终态，`refunded=true`、`costPoints=0`、`costQuota=0`）及其可能的 invoke/refund 流水配对 | `POST /portal/tool/invoke`（SSE），被测 183:6039，INV-01 第 3 笔真调 | SSE error 载荷原文（`code/qa/api/report/2027-01-01T22-16-36-795Z.json`）+ **库侧一手回填**（BE-2 只读代读，`request_no` 与我报的逐字一致）：`status=3`、`fail_reason=模型响应超时`、`refund_flag=1`、`cost_points=0`、`cost_quota=0`、`duration_ms=120043`、`result_content=NULL`、`agent_id=20003`、`tenant_id=000000` | **已可复核**（靠 BE-2 代读，非我一手通路）；我的 API 属主通路仍断（夹具口令当时只在内存） | **保留**：它是「超时→退款」语义目前唯一带 `refund_flag` 的一手锚点，同时是 `contracts/02 §5.3` 的运行时实证 |
 | 2 | 2027-01-02 06:14 | 门户夹具账号 `qa1_fx2027010122141@qa.example.com`（+100 注册赠送积分，流水 1 条 `register_gift`，无 invoke 流水） | 只读前置快照 `probe-ledger.js`（不计台账） | 快照读数：`points=100`、`ledger.total=1`、`invokeRows=0` | 可复核（口令已在增量修复后落本机 `.local-creds/portal-fixture.json`，不入库） | 与 #1 同批裁决：清理则按 `qa1_` 前缀批量，保留则计入回归基线账号 |
 | 3 | 2027-01-02 05:53 / 06:03 | 两笔真调的夹具账号（`invocationId=1013` 成功笔 + 首笔超时） | 被测 183:6041（HEAD `2ab8aa4`），INV-01 | 台账第 2、3 行 | 同上（当时亦为内存态，属主已不可查） | 同 #1 处置；`1013` 是 M2 跑通的关键锚点，**必须保留** |
+| 4 | 2026-12-31 起（今日实测确认） | **取证数据生命周期风险**：`portal_free_quota` 中 id 落在 `2300000000000050000–59999` 的行会被后台重置整体删除，QA 夹具额度行实测就在这段（50118–50143）；`invocationId=1011`（首笔真调成功）的额度行已因此查不到 | develop 现行代码为 `PortalDemoAdminServiceImpl.java:62`（`SEED_FREE_QUOTA` 区间常量）+ `:101`（delete 清单），PM 实测校正原记的 `:73`（`4508850` 重构前行号） | BE-2 seq=148 库侧只读实锤（`MAX(used_count)=1` 的唯一非零行是 V1.0.2 种子；`credit_record` 的 invoke=3/refund=1 四条全是种子行） | 取证口径问题，**不是计费缺陷**（抵扣代码在：`PortalInvokeTx:59` + `PortalFreeQuotaMapper:41`）；但产品侧同谓词会删真实用户额度行 → **PM 已立案 DEF-RST-02（P1，见 `docs/07` V3.55 ③）** | ① 我已用增量⑦ 把「done 同窗口内取额度/流水快照」固化，取证不再依赖事后补读（M4 门禁：无窗口内快照的扣费读数不进结论）；② 修复由 BE-1 走代码（只回滚种子显式 id 集合，不回退 DEF-RST-01 同源性）；若需改表/改自增起点则触红线 2 → 走 WP-15 报群主，**QA 不动数据** |
 
 ## 与后续取证的关系
 
