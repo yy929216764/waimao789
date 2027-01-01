@@ -2,7 +2,11 @@ import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-rou
 import type { Component } from 'vue'
 import AdminLayout from '../layouts/AdminLayout.vue'
 import { ADMIN_PAGES } from './routes'
+import { accessiblePages, fallbackPageAccess } from './access'
+import { clearSession, getToken, hasPerm } from '../stores/auth'
+import { canAccessPage, ensureLoaded } from '../stores/session'
 
+import LoginView from '../views/LoginView.vue'
 import DashboardView from '../views/DashboardView.vue'
 import CategoriesView from '../views/CategoriesView.vue'
 import NavsView from '../views/NavsView.vue'
@@ -25,7 +29,7 @@ import LoginLogsView from '../views/LoginLogsView.vue'
 import LogsView from '../views/LogsView.vue'
 import ForbiddenView from '../views/ForbiddenView.vue'
 
-/** 页面 key → 占位视图组件（WP-07 实现业务页面时逐页替换） */
+/** 页面 key → 业务视图组件 */
 const PAGE_VIEWS: Record<string, Component> = {
   dashboard: DashboardView,
   categories: CategoriesView,
@@ -49,11 +53,22 @@ const PAGE_VIEWS: Record<string, Component> = {
   logs: LogsView,
 }
 
+function firstAccessiblePath(): string {
+  const pages = accessiblePages()
+  return pages[0]?.path || '/403'
+}
+
 const routes: RouteRecordRaw[] = [
+  {
+    path: '/login',
+    name: 'login',
+    component: LoginView,
+    meta: { title: '登录', public: true },
+  },
   {
     path: '/',
     component: AdminLayout,
-    redirect: '/dashboard',
+    redirect: () => firstAccessiblePath(),
     children: [
       ...ADMIN_PAGES.map((page): RouteRecordRaw => {
         const component = PAGE_VIEWS[page.key]
@@ -75,7 +90,7 @@ const routes: RouteRecordRaw[] = [
   },
   {
     path: '/:pathMatch(.*)*',
-    redirect: '/dashboard',
+    redirect: '/',
   },
 ]
 
@@ -85,9 +100,33 @@ const router = createRouter({
   scrollBehavior: () => ({ top: 0 }),
 })
 
+router.beforeEach(async (to) => {
+  const token = getToken()
+  if (to.path === '/login') {
+    return token ? { path: '/' } : true
+  }
+  if (!token) {
+    const redirect = to.fullPath && to.fullPath !== '/' ? to.fullPath : undefined
+    return { path: '/login', query: redirect ? { redirect } : {} }
+  }
+  try {
+    await ensureLoaded()
+  } catch {
+    clearSession()
+    const redirect = to.fullPath && to.fullPath !== '/' ? to.fullPath : undefined
+    return { path: '/login', query: redirect ? { redirect } : {} }
+  }
+  const key = typeof to.meta.pageKey === 'string' ? to.meta.pageKey : ''
+  if (key && key !== 'forbidden' && !canAccessPage(key, fallbackPageAccess(key))) {
+    return { path: '/403' }
+  }
+  return true
+})
+
 router.afterEach((to) => {
   const title = typeof to.meta.title === 'string' ? to.meta.title : ''
   document.title = title ? `${title} · 运营管理后台` : '运营管理后台 · EZTRAVIA 跨境服务门户'
 })
 
+export { hasPerm }
 export default router

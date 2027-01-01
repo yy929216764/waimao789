@@ -1,5 +1,6 @@
 import { showToast } from '../components/toast'
 import { clearSession, getClientId, getToken } from '../stores/auth'
+import { isMockEnabled, mockDownload, mockRequest } from './mock'
 
 /**
  * 请求层占位（WP-07a 骨架）
@@ -136,6 +137,7 @@ function notifyAuthError(status: number, error: ApiError): boolean {
  * 失败时：按 401/403 交给 authHandlers，其余弹错误 Toast 并抛出 ApiError。
  */
 export async function request<T = ApiResult<unknown>>(path: string, options: RequestOptions = {}): Promise<T> {
+  if (isMockEnabled()) return mockRequest<T>(path, options)
   const { method = 'GET', body, query, headers: extraHeaders, silent = false, signal } = options
 
   let response: Response
@@ -203,4 +205,85 @@ export const http = {
     request<T>(path, { ...options, method: 'PUT', body }),
   del: <T = ApiResult<unknown>>(path: string, options?: Omit<RequestOptions, 'method' | 'body'>) =>
     request<T>(path, { ...options, method: 'DELETE' }),
+}
+
+/**
+ * 文件导出（POST /export 系列）：后端返回 Excel/CSV 流，失败时返回 R<T> JSON。
+ * 统一走鉴权头；失败按 R.msg 弹错并抛出。
+ */
+export async function downloadFile(path: string, body: unknown, fallbackName: string): Promise<void> {
+  if (isMockEnabled()) {
+    mockDownload(fallbackName)
+    return
+  }
+  let response: Response
+  try {
+    response = await fetch(buildUrl(path), {
+      method: 'POST',
+      headers: buildHeaders(true),
+      body: JSON.stringify(body ?? {}),
+    })
+  } catch {
+    const error = new ApiError('网络异常，请检查后端服务是否可用', 0, 0)
+    showToast(error.message, 'error')
+    throw error
+  }
+
+  const contentType = response.headers.get('content-type') || ''
+
+  if (response.status === 401 || response.status === 403) {
+    let payload: Partial<ApiResult> | undefined
+    try {
+      payload = (await response.json()) as Partial<ApiResult>
+    } catch {
+      payload = undefined
+    }
+    const error = new ApiError(mapErrorToMessage(response.status, payload), response.status, payload?.code ?? response.status)
+    notifyAuthError(response.status, error)
+    throw error
+  }
+
+  if (!response.ok || contentType.includes('application/json')) {
+    let payload: Partial<ApiResult> | null = null
+    try {
+      payload = (await response.json()) as Partial<ApiResult>
+    } catch {
+      payload = null
+    }
+    if (response.ok && payload && payload.code === SUCCESS_CODE) {
+      showToast(typeof payload.msg === 'string' && payload.msg ? payload.msg : '导出完成', 'success')
+      return
+    }
+    const error = new ApiError(
+      mapErrorToMessage(payload?.code && payload.code !== SUCCESS_CODE ? payload.code : response.status, payload ?? undefined),
+      response.status,
+      payload?.code ?? response.status,
+    )
+    if (!notifyAuthError(response.status, error)) showToast(error.message, 'error')
+    throw error
+  }
+
+  const blob = await response.blob()
+  const disposition = response.headers.get('content-disposition') || ''
+  let filename = fallbackName
+  const utf8Match = /filename\*=UTF-8''([^;]+)/i.exec(disposition)
+  const plainMatch = /filename="?([^";]+)"?/i.exec(disposition)
+  if (utf8Match) {
+    try {
+      filename = decodeURIComponent(utf8Match[1])
+    } catch {
+      /* 保留兜底文件名 */
+    }
+  } else if (plainMatch) {
+    filename = plainMatch[1]
+  }
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500)
+  showToast('导出已开始', 'success')
 }

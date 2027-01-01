@@ -26,16 +26,34 @@
   --danger: #d92d20;
   --danger-soft: #fdecea;
 
-  /* ---------- 1. 补充取值（原型实测，01 §1） ---------- */
-  --btn-disabled-bg: #b9c9e8;
+  /* ---------- 1. 补充取值（v1.1 规范名，01 §5.1） ---------- */
+  --brand-grad: linear-gradient(145deg, #0b6bff 0%, #045cf2 46%, #3b3fe0 100%);
+  --brand-disabled: #b9c9e8;
   --btn-disabled-opacity: 0.55;
   --focus-ring: 0 0 0 4px rgba(4, 92, 242, 0.1);
-  --focus-ring-error: 0 0 0 4px rgba(217, 45, 32, 0.08);
-  --overlay: rgba(8, 13, 25, 0.48);
+  --error-ring: 0 0 0 4px rgba(217, 45, 32, 0.08);
+  --mask: rgba(8, 13, 25, 0.48);
+  --mask-blur: blur(6px);
   --toast-bg: rgba(10, 16, 32, 0.92);
-  --toast-icon-success: #7ee2b8;
-  --toast-icon-error: #ff9a8f;
-  --logo-grad: linear-gradient(145deg, #0b6bff 0%, #045cf2 46%, #3b3fe0 100%);
+  --toast-success: #7ee2b8;
+  --toast-fail: #ff9a8f;
+  --nav-track-bg: rgba(10, 16, 32, 0.035);
+  --skeleton-from: #eef1f6;
+  --skeleton-to: #f6f8fb;
+
+  /* ---------- 1. 动效与组件尺寸（v1.1 规范名，01 §5.1） ---------- */
+  --dur-toast: 0.32s;
+  --dur-modal: 0.28s;
+  --dur-shimmer: 1.4s;
+  --dur-header: 0.22s;
+  --ease-modal: cubic-bezier(0.2, 0.9, 0.25, 1);
+  --btn-h: 42px;
+  --btn-h-sm: 34px;
+  --btn-h-lg: 52px;
+  --input-h: 44px;
+  --input-radius: 11px;
+  --modal-radius: 22px;
+  --pill-h: 24px;
 
   /* ---------- 5. 圆角、阴影与字体 ---------- */
   --radius-sm: 10px;
@@ -51,6 +69,45 @@
   --font-display: "Inter", "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", "PingFang SC",
     "HarmonyOS Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
   --header-h: 72px;
+
+  /* ---------- 7. 管理后台深色壳层与外壳尺寸（--adm-*，仅后台壳层使用，01 §7） ---------- */
+  --adm-side-w: 244px;
+  --adm-side-collapse: 980px;
+  --adm-side-bg: linear-gradient(180deg, #0b1324 0%, #0a1020 62%, #0b1220 100%);
+  --adm-side-ink: #a7b3c8;
+  --adm-side-ink-dim: #7c8aa5;
+  --adm-side-ink-strong: #ffffff;
+  --adm-side-ink-hover: #e2e8f0;
+  --adm-side-label: #5b6a85;
+  --adm-side-arrow: #56657f;
+  --adm-side-icon: #7d8ca6;
+  --adm-side-icon-hover: #cbd5e1;
+  --adm-side-icon-active: #7db5ff;
+  --adm-side-focus: #7db5ff;
+  --adm-side-hover: rgba(255, 255, 255, 0.055);
+  --adm-side-hover-soft: rgba(255, 255, 255, 0.045);
+  --adm-side-hover-strong: rgba(255, 255, 255, 0.06);
+  --adm-side-line: rgba(255, 255, 255, 0.07);
+  --adm-side-border: rgba(255, 255, 255, 0.04);
+  --adm-side-active: linear-gradient(90deg, rgba(59, 130, 246, 0.22), rgba(59, 130, 246, 0.1));
+  --adm-side-accent: #4f9cff;
+  --adm-side-track: rgba(255, 255, 255, 0.12);
+  --adm-side-badge-ink: #9fb0c9;
+  --adm-side-badge-bg: rgba(255, 255, 255, 0.07);
+  --adm-side-tag-ink: #93c5fd;
+  --adm-side-tag-bg: rgba(59, 130, 246, 0.14);
+  --adm-side-tag-line: rgba(59, 130, 246, 0.25);
+  --adm-side-danger-ink: #fca5a5;
+  --adm-side-danger-bg: rgba(239, 68, 68, 0.16);
+  --adm-topbar-h: 66px;
+  --adm-topbar-h-sm: 56px;
+  --adm-topbar-bg: rgba(255, 255, 255, 0.86);
+  --adm-topbar-blur: saturate(180%) blur(16px);
+  --adm-topbar-pad-x: 30px;
+  --adm-topbar-pad-x-sm: 16px;
+  --adm-content-max: 1460px;
+  --adm-content-pad: 26px 30px 64px;
+  --adm-content-pad-sm: 18px 16px 56px;
 }
 
 /* ---------- 2. 分类色（8 套 .cat-*，分类 → 色 绑定） ----------

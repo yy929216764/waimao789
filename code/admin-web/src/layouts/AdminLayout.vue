@@ -1,14 +1,29 @@
 <script setup lang="ts">
-import { computed, reactive } from 'vue'
-import { RouterLink, RouterView, useRoute } from 'vue-router'
+import { computed, reactive, ref } from 'vue'
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import { showToast } from '../components/toast'
 import { ADMIN_NAV_GROUPS, PAGE_META } from '../router/routes'
+import { accessiblePages } from '../router/access'
+import { authState, hasPerm, isSuperAdmin } from '../stores/auth'
+import { logout } from '../stores/session'
+import { resetDemoData } from '../api/portal'
+import { confirmAction } from '../utils/confirm'
 
 const route = useRoute()
+const router = useRouter()
 
 /** 分组折叠状态（默认全部展开） */
 const collapsed = reactive<Record<string, boolean>>({})
+const resetting = ref(false)
+
+const allowedKeys = computed(() => new Set(accessiblePages().map((p) => p.key)))
+const navGroups = computed(() =>
+  ADMIN_NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => allowedKeys.value.has(item.key)),
+  })).filter((group) => group.items.length > 0),
+)
 
 const pageKey = computed(() => String(route.meta.pageKey ?? ''))
 const pageTitle = computed(() => String(route.meta.title ?? '运营管理后台'))
@@ -18,12 +33,48 @@ const activeKey = computed(() => (PAGE_META[pageKey.value] ? pageKey.value : '')
 
 const portalUrl = import.meta.env.VITE_PORTAL_URL || 'http://127.0.0.1:5173'
 
+const userName = computed(() => authState.user?.nickName || authState.user?.userName || '管理员')
+const userInitial = computed(() => userName.value.slice(0, 1))
+const tenantId = computed(() => authState.user?.tenantId || '000000')
+const roleLabel = computed(() => {
+  if (isSuperAdmin()) return '超级管理员'
+  if (authState.roles.length) return authState.roles[0]
+  return '后台账号'
+})
+const canResetDemo = computed(() => hasPerm('portal:demo:reset'))
+
 function toggleGroup(key: string): void {
   collapsed[key] = !collapsed[key]
 }
 
-function notifyPending(feature: string): void {
-  showToast(`${feature}：骨架占位，待 WP-07 实现`, 'info')
+async function onResetDemo(): Promise<void> {
+  if (resetting.value) return
+  const confirmed = await confirmAction(
+    '重置将覆盖当前全部演示数据，并恢复为初始种子数据（分类 8 / AI 智能体 26 / 站点 44 / 资讯 12 / 课程 6 等）。该操作仅限开发与测试环境，是否继续？',
+    { title: '重置演示数据', danger: true, confirmText: '确认重置' },
+  )
+  if (!confirmed) return
+  resetting.value = true
+  try {
+    const res = await resetDemoData()
+    const countText = Object.values(res?.counts || {})
+      .filter((n) => typeof n === 'number')
+      .reduce((a, b) => a + b, 0)
+    showToast(`演示数据已重置${countText ? `（共 ${countText} 条基础记录）` : ''}`, 'success', 3000)
+    window.location.reload()
+  } catch {
+    /* 错误 Toast 由请求层统一弹出 */
+  } finally {
+    resetting.value = false
+  }
+}
+
+async function onLogout(): Promise<void> {
+  const confirmed = await confirmAction('退出后将清除当前登录会话，是否退出登录？', { title: '退出登录', confirmText: '退出登录' })
+  if (!confirmed) return
+  await logout()
+  showToast('已退出登录', 'success')
+  void router.replace('/login')
 }
 </script>
 
@@ -43,7 +94,7 @@ function notifyPending(feature: string): void {
 
       <nav class="side-scroll" aria-label="后台导航">
         <div
-          v-for="group in ADMIN_NAV_GROUPS"
+          v-for="group in navGroups"
           :key="group.key"
           class="side-group"
           :class="{ collapsed: collapsed[group.key] }"
@@ -74,23 +125,17 @@ function notifyPending(feature: string): void {
           <AppIcon name="externalLink" :size="16" />
           查看前台站点
         </a>
-        <button type="button" class="side-foot-btn" @click="notifyPending('重置演示数据')">
+        <button v-if="canResetDemo" type="button" class="side-foot-btn" :disabled="resetting" @click="onResetDemo">
           <AppIcon name="refresh" :size="16" />
-          重置演示数据
+          {{ resetting ? '重置中…' : '重置演示数据' }}
         </button>
         <div class="side-admin">
-          <span class="avatar" aria-hidden="true">管</span>
+          <span class="avatar" aria-hidden="true">{{ userInitial }}</span>
           <div class="side-admin-info">
-            <b>管理员</b>
-            <span>默认租户</span>
+            <b :title="userName">{{ userName }}</b>
+            <span :title="`${roleLabel} · 租户 ${tenantId}`">{{ roleLabel }}</span>
           </div>
-          <button
-            type="button"
-            class="icon-btn"
-            title="退出登录（骨架占位）"
-            aria-label="退出登录（骨架占位）"
-            @click="notifyPending('退出登录')"
-          >
+          <button type="button" class="icon-btn" title="退出登录" aria-label="退出登录" @click="onLogout">
             <AppIcon name="logout" :size="16" />
           </button>
         </div>
@@ -107,13 +152,13 @@ function notifyPending(feature: string): void {
           </template>
         </div>
         <div class="topbar-right">
-          <span class="topbar-chip" title="租户显示占位（待 WP-07 对接当前登录租户）">
+          <span class="topbar-chip" :title="`当前租户编码：${tenantId}`">
             <AppIcon name="store" :size="14" />
-            <span>默认租户 · 000000</span>
+            <span>当前租户 · {{ tenantId }}</span>
           </span>
           <div class="topbar-admin">
-            <span class="avatar" aria-hidden="true">管</span>
-            <span class="admin-name">管理员</span>
+            <span class="avatar" aria-hidden="true">{{ userInitial }}</span>
+            <span class="admin-name">{{ userName }}</span>
           </div>
         </div>
       </header>
