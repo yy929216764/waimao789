@@ -11,8 +11,13 @@ import { ensureServedAnchor } from '../../helpers/assertions';
  *  ① `catBar` ＝ `aside.filter-panel[aria-label="站点分类"]`（`app.js:1047` ↔ `NavsView.vue:145`），
  *     旧契约行 `nav[aria-label="场景分类"]` 作废——那是当年 fixture 先写错、登记时又拿 fixture 当校准源的双重倒推；
  *  ② NavsView 空态回退按钮**独立成键** `btnNavViewAll`＝「浏览全部站点」（`app.js:1061` ↔ `:190`），
- *     「清空筛选」归 ItemsView 专用键（且原型是「清除全部筛选」，待黄飞鸿对齐）；
- *  另 P3 一条注记：同一按钮在原型 `app.js:1061` 是 `h3`、实码是 `h2`（文案逐字同），归 FE-1 随 M4 死值批收。
+ *     ~~「清空筛选」归 ItemsView 专用键（且原型是「清除全部筛选」，待黄飞鸿对齐）~~
+ *     **【v4.4 更正】ItemsView 侧现名＝`btnItemsClearAll`「清除全部筛选」（`57ae199` 已对齐，本文件不涉它）；
+ *     `btnClearFilters`「清空筛选」是契约**已废弃**键（v1.1.12 废弃 / v1.1.14 归零 / v1.1.16 §4 死键），fixtures 已删净。**
+ *  另 P3 一条注记：~~同一按钮在原型 `app.js:1061` 是 `h3`、实码是 `h2`（文案逐字同），归 FE-1 随 M4 死值批收~~
+ *     **【v4.4 结案】PR #47（`9c701d2`）已收：`NavsView.vue:187` 现为 `<h3>这个场景暂时还没有站点</h3>`，
+ *     文案与层级同时改齐原型 → `TXT.msgNavEmptyTitle` 已同步改锚为新文；不断层级（`toContainText` 与标签无关），
+ *     所以本用例只随文案换值，判式不动。层级归貂蝉 R1.3 截图签面。
  */
 
 const navAnchorProbe = async (page: import('@playwright/test').Page) => {
