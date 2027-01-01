@@ -2,12 +2,14 @@
 
 | 项目 | 内容 |
 |---|---|
-| 版本 | **v1.2**（2027-01-02：WP-10b R1 门户前台走查首轮执行完毕，§2 填结果、§5 记轮次、新增 §6 缺陷清单；走查表本体与判定标准不变）｜v1.1 增量骨架（2027-01-01：§4 补前端 A/B 可落地确认记录，前台 A 叶问、后台 B 黄飞鸿均确认「可行，无阻塞缺口」） |
+| 版本 | **v1.3**（2027-01-02：R1.1 复走查收口——R1 四项 P1 全部复验通过；新落地 5 组视图出首轮判定；新增 §6.3 R1.1 缺陷 UI-R1.1-01～05 与 §7 类名裁定）｜v1.2（WP-10b R1 首轮：§1/§2 填结果、§5 记轮次、§6 缺陷清单）｜v1.1 增量骨架（2027-01-01：§4 前端 A/B 可落地确认） |
 | 走查人 | 貂蝉（UI 设计）主责；陈圆圆（QA-2）协作复核（WP-12） |
 | 基准 | 冻结原型 `docs/高保真原型/`（`index.html` / `admin.html`）＋ `02` §4–§7 ＋ 本目录 `01-design-tokens.md` |
 | 断点 | 桌面 1440px、桌面 1920px、移动 390px（`03` §5.3）；辅助抽查 980 / 640 / 560 |
 | R1 被测基线 | `develop`（走查时实测远端头 `6d130bf`，`git ls-remote --heads origin develop` 复核；派单基线 `6f5730d`，走查期间 develop 已前推 WP-08 NavsView） |
 | R1 取证方式 | 本地 `vite dev`（mock 数据，`VITE_USE_MOCK=true`）+ Chromium 真机渲染：8 路由 × 3 断点全页截图 46 张 + 计算样式量化度量（横向溢出 / 顶栏 / 容器宽 / 网格列数 / 状态类命中 / 实际渲染色值）；同框渲染冻结原型做 A/B 对照。控制台零 error/warning。 |
+| R1.1 被测基线 | 运行时基线 = 叶问 seq=91 声明的 114:5173 serve 工作树 = PR #37 分支 `e749948`（develop `a35ab22` 之上；实测时刻远端 develop 已 `f16c106`，`e749948` 服务端 `git ls-remote --heads` 复核一致）。**联调模式为真后端**（`VITE_USE_MOCK=false` → 183:6039），非 mock。 |
+| R1.1 取证方式 | 同一套 Playwright/Chromium 脚本与同一判据复跑（`navs` 五档断点 1440/1920/980/640/390 + 新落地 7 路由 × 1440/390），叠加源码级复验（worktree 检出 `e749948` 后 grep 色值/断点/列数/留白）；溢出可疑项用全新上下文复测 4 次排除测量假象。控制台零 error。 |
 
 ## 1. 通用走查项（每页必查）
 
@@ -30,19 +32,19 @@
 
 | 路由 | 页面 | 1440 | 1920 | 390 | 备注 |
 |---|---|---|---|---|---|
-| `#/` | 首页（Hero 公告+搜索+资讯面板 / AI 工具 / 常用资源 / 公开课程） | ⏸ R2 | ⏸ R2 | ⏸ R2 | `HomeView.vue` 仍为占位组件（7 行，走 WP-08）；待叶问落地后走 Hero 1.618:1 / ≥1600 改 1.5:1 / 搜索 ≤760 / 游客-登录双面板 |
-| `#/navs` | 资源导航 | **⚠️ P1×4 / P2×5** | ⚠️ 同左 | ⚠️ 同左 | 缺陷 UI-R1-01～09：网格 4 列（契约 3 列）、缺左侧筛选栏与分类分组、缺面包屑、分类色未落地、移动端筛选换行非横滚、离 Token 色、断点自创、底部留白 64px |
+| `#/` | 首页（Hero 公告+搜索+资讯面板 / AI 工具 / 常用资源 / 公开课程） | **⚠️ P2×2** | 同左 | ✅ | R2 首轮：`.hero-layout` 网格 `minmax(0,1.618fr) minmax(0,1fr)` 与原型一致 ✓、横向溢出 0 ✓（390 全新上下文复测 4 次均为 0）、课程卡 3 张 ✓；缺陷 UI-R1.1-05（`.hero-search` 实测 620px，原型 ≤1600 为 680px，且 HomeView 无 `@media (min-width:1600px)`，「≥1600 改 1.5:1 / 搜索 760」未落地）＋ UI-R1.1-06（实测时刻公告胶囊 `.hero-notice` 未出现，观察项） |
+| `#/navs` | 资源导航 | **✅ R1.1 复验通过** | ✅ | ✅ | R1 四项 P1（UI-R1-01～04）**全部关闭**，实测见 §6.2；残留 1 项 P2（UI-R1.1-01 筛选面板吸顶）。视觉与冻结原型 A/B 已一致：面包屑 + 232px 分类面板 + 分类色组头 + 三列卡 |
 | `#/items` | AI 工具·AI 智能体 | ⏸ R2 | ⏸ R2 | ⏸ R2 | `ItemsView.vue` 占位；待落地后走双视图切换 / 三列卡 / 排序 |
 | `#/items?tab=toolbox` | AI 工具·工具箱 | ⏸ R2 | ⏸ R2 | ⏸ R2 | 同上（16 环节 + 5 类型筛选） |
 | `#/tool/:code` | 工具箱工具详情 | **⚠️ P2×1** | ✅ | ⚠️ | 主体通过：无溢出、无失败态误报、P0「后续接入」Pill 在位；缺面包屑（UI-R1-10）。实测 `#/tool/A01`（128 条工具箱数据） |
 | `#/item/:slug` | AI 智能体详情 | ✅ | ✅ | ✅ | 实测 `#/item/country-market-radar`：面包屑 ✓、运行卡 `.run-card` `sticky top:92px` ✓、无溢出 ✓；不存在 slug → `.fail-state` ✓。计费预演 / 余额不足 / 积分退回三态依赖登录与真调，转 R2 |
 | `#/result/:id` | 调用结果 | **⚠️ P2×1** | ✅ | ✅ | 未登录访问：当前页弹登录弹窗 ✓、hash 未被整页改写 ✓；但同页同时渲染 `.fail-state`（应为未登录引导态）→ UI-R1-10。已登录正文/沙箱自适应高度转 R2（M2 真调闭环后） |
-| `#/contents` | 资讯列表 | ⏸ R2 | ⏸ R2 | ⏸ R2 | `ContentsView.vue` 占位 |
-| `#/content/:id` | 资讯详情 | ⏸ R2 | ⏸ R2 | ⏸ R2 | `ContentDetailView.vue` 占位 |
-| `#/courses` | 公开课程 | ⏸ R2 | ⏸ R2 | ⏸ R2 | `CoursesView.vue` 占位 |
-| `#/course/:id` | 课程详情 | ⏸ R2 | ⏸ R2 | ⏸ R2 | `CourseDetailView.vue` 占位 |
+| `#/contents` | 资讯列表 | **⚠️ P2×2** | ✅ | ✅ | R2 首轮：12 张资讯卡 + 4 个频道 Tab 渲染、横向溢出 0；缺陷＝类名偏离（UI-R1.1-04，见 §7 裁定）＋ `var(--brand,#1450f2)` 死值 4 处（UI-R1.1-02） |
+| `#/content/:id` | 资讯详情 | **✅ P2×1** | ✅ | ✅ | R2 首轮：面包屑 ✓、相关阅读 3 张 `.content-card` ✓、正文无 `<img>` 依赖 ✓、横向溢出 0 ✓；正文容器沿用 `.article-card` 与列表卡片同名不同义 → 随 §7 裁定改 `.article-shell` |
+| `#/courses` | 公开课程 | **⚠️ P2×1** | ✅ | ✅ | R2 首轮：6 张课程卡、横向溢出 0；缺陷＝`CoursesView.vue:333 rgb(20 80 242 / 8%)` 自创品牌蓝**实渲**，实测 `#/courses` 6 个 `.course-level` 命中 `20, 80, 242`（UI-R1.1-02） |
+| `#/course/:id` | 课程详情 | **✅** | ✅ | ✅ | R2 首轮：面包屑 ✓、头图走 `--cat-grad` 渐变（实测 `linear-gradient(135deg, rgb(238,244,255) …)`，无 `<img>`，符合契约）✓、更多课程 3 张 ✓、横向溢出 0 ✓ |
 | `#/search?q=` | 全局搜索 / 命令面板 | **⚠️ P2×1** | ✅ | ✅ | 结构通过：五分组渲染、`.search-empty` 空结果态在位、无溢出；离 Token 色 23 处（UI-R1-05）。键盘上下选择/回车转 R2 |
-| `#/login`、`#/register`、`#/me` 及子页 | 登录注册弹窗 / 个人中心 | ✅（弹窗）/ ⏸（`#/me*`） | 同左 | 同左 | 弹窗 ≤560 实测转底部抽屉：`border-radius: 24 24 0 0`、`bottom: 0`、宽 = 视口 390、`max-height: 776.48px = 92vh` ✓、`role=dialog`+`aria-modal` ✓、Esc ✓；注册校验保留已填内容 + `--error-ring` ✓。`#/me`、`#/me/points`、`#/me/records` 仍占位 → R2 |
+| `#/login`、`#/register`、`#/me` 及子页 | 登录注册弹窗 / 个人中心 | ✅（弹窗）/ **⚠️ P2×1**（`#/me*`） | 同左 | 同左 | 弹窗 ≤560 实测转底部抽屉：`border-radius: 24 24 0 0`、`bottom: 0`、宽 = 视口 390、`max-height: 776.48px = 92vh` ✓、`role=dialog`+`aria-modal` ✓、Esc ✓；注册校验保留已填内容 + `--error-ring` ✓。**`#/me`、`#/me/points`、`#/me/records` R2 首轮通过**：游客态实测 `.auth-guide=1` + 弹窗 1 + **`.fail-state=0`**，与 `test/selector-contract` v1.1.4 及 `02` §2 P 列一致；缺陷＝弹窗不随路由清理（UI-R1.1-03） |
 
 ## 3. 后台逐页走查表（20 页）
 
@@ -85,7 +87,7 @@
 
 | 轮次 | 日期 | 范围 | 问题数（P0 阻断 / P1 严重 / P2 一般） | 关闭情况 | 结论 |
 |---|---|---|---|---|---|
-| R1 | 2027-01-02 | 门户前台已落地视图（`#/navs`、`#/item/:slug`、`#/tool/:code`、`#/search`、`#/result` 未登录态、登录注册弹窗）＋ 全局壳层（顶栏/页脚/移动端抽屉与 TabBar）＋ 后台 Token 迁移核验 | **0 / 4 / 7** | 0 关闭（新开，全部指派 FE-1 叶问） | **有条件通过**：全局骨架（G1/G2/G6/G7/G9）与智能体详情页还原度达标，可继续联调；`#/navs` 存在 4 项 P1 结构与配色偏差，须在 M4 出口前修复并复走查；其余 10 个占位视图与后台 20 页分别转 R2 / R3 |
+| R1.1 | 2027-01-02 | ① R1 四项 P1 复验（`#/navs` 五档断点）② 随 PR 收的 P2 复验 ③ 新落地 5 组视图首轮（`#/`、`#/contents`、`#/content/:id`、`#/courses`、`#/course/:id`、`#/me`、`#/me/points`、`#/me/records`） | 复验关闭 **4 P1 + 4 P2**；新开 **0 P0 / 0 P1 / 6 P2** | R1 的 UI-R1-01～04（P1）与断点集、底部留白、NavsView 离 Token、图标配色（P2）已实测关闭；UI-R1-05 部分关闭（NavsView 归零，SearchView 23 处未动）；UI-R1-06/07/10/11 未在本 PR 范围 | **通过**：`#/navs` 与冻结原型 A/B 已一致，前台 12 路由中 11 条完成首轮判定（`#/items` 双视图仍待落地）；R1.1 新开 6 项均为 P2，可随 M4 一并收，不阻塞合入 |
 | — | — | — | — | — | 待阶段 6/7 |
 
 ## 6. R1 缺陷清单（2027-01-02，走查人 貂蝉；均指派 FE-1 叶问）
@@ -116,8 +118,63 @@
 - 智能体详情页：面包屑、运行卡 `sticky top:92px`、不存在时 `.fail-state`，均符合契约。
 - 后台 `--adm-*` Token 迁移（`04` §4 ④）已闭环。
 
-### 6.2 R2 / R3 前置条件
+### 6.3 R1.1 复走查（2027-01-02，走查人 貂蝉；被测 PR #37 分支 `e749948`，真后端 183:6039）
 
-- **R2（门户前台补齐）**：待 `HomeView`/`ItemsView`/`ContentsView`/`ContentDetailView`/`CoursesView`/`CourseDetailView`/`MeView`/`MePointsView`/`MeRecordsView`/`NotFoundView` 落地；`#/result/:id` 已登录正文与 `#/item/:slug` 计费预演/余额不足/积分退回三态依赖 M2 真调闭环。
-- **R3（后台 20 页）**：待真后端冒烟 + M4 回归基线稳定后开跑；建议与陈圆圆（QA-2）的 Playwright 截图基线共用同一组断点与选择器契约（`test/selector-contract/`）。
+**R1 四项 P1 复验：4/4 关闭**（判据与 R1 完全一致，同一脚本复跑）
+
+| R1 编号 | 判据 | R1.1 实测值 | 结论 |
+|---|---|---|---|
+| UI-R1-01 | 网格列数与断点 | 1440 `364px×3`｜1920 `438.67px×3`｜980 `453px×2`｜640 `608px×1`｜390 `358px×1`；`?cat=market` 同口径 | **关闭**（与原型 `client.css:356/789/897` 一致） |
+| UI-R1-02 | 面包屑 + 232px 分类面板 + 分类分组 | `crumbs=true` 全断点（含带 `?cat=`）；`.catalog-layout` + `.filter-panel` + `.nav-group` 渲染；「共 44 个站点 · 按热度排序」在位 | **关闭** |
+| UI-R1-03 | 分类色落地 + 自创蓝归零 | 卡片容器类名含 `cat-blue` 等 8 套类；`NavsView.vue` 内 `#1450f2`/`rgb(20 80 242)` grep 命中 **0**；运行时 off-brand 元素 **0** | **关闭** |
+| UI-R1-04 | ≤980 分类面板横滚 | 980/640/390 实测 `position: static` + `overflow-x: auto`，页面级 `overflowX = 0` | **关闭** |
+
+**随 PR 收的 P2 复验**：断点集 900/620 → 1180/980/640 ✓；底部留白 `padding: 26px 0 72px` ✓（`NavsView.vue:335`）；空态/失败态图标改走 `var(--cat-grad)/var(--cat-soft)` ✓；`NavsView` 离 Token 死值 25 → **0** ✓。`UI-R1-05` 仅部分关闭（`SearchView` 23 处未动，叶问已声明下一笔单独收）。
+
+**R1.1 新开缺陷（0 P0 / 0 P1 / 6 P2，均指派 FE-1）**
+
+| 编号 | 级别 | 缺陷 | 依据 | 实测证据 | 落点 | 修复要求 |
+|---|---|---|---|---|---|---|
+| UI-R1.1-01 | P2 | 筛选面板吸顶，违反 G8 | `04` §1 G8「筛选面板不吸顶」；原型全文件 `sticky` 仅用于 header / `.detail-rail` / `.account-side`（`client.css:5/507/667`），`.filter-panel` 无 | 实测 1440/1920 `.filter-panel` `position: sticky`、`top: 92px` | `NavsView.vue:342-343` | 删 `position: sticky; top: 92px`（≤980 已是 `static`，保留横滚） |
+| UI-R1.1-02 | P2 | 自创品牌蓝在新落地视图复现 | `tokens.css:4`「不得另起一套色值」；`--brand: #045cf2` | 实渲：`#/courses` 6 个 `.course-level` 命中 `20, 80, 242`（`CoursesView.vue:333`）；死值 `var(--brand,#1450f2)`：`ContentsView.vue:235/239/351/367`、`CoursesView.vue:220/224/225/332`、`SearchView.vue` 多处 | 同左 | 实渲值改 `var(--brand-soft)`/`rgb(4 92 242 / 8%)`；死值 fallback 全删 |
+| UI-R1.1-03 | P2 | 未登录弹窗不随路由清理，遮挡公开页 | `02` §1 P-游客引导：「**当前页**弹出」＋记录 redirect | 实测：`#/me` 游客弹窗打开后导航到 `#/contents`，`.modal-panel` 仍为 1；干净上下文直接访问 `#/content/9` 为 0；Esc 可关 | `App.vue`（路由 watch 只关 drawer）、`stores/auth` | 路由变更时关闭 AuthModal（保留 `redirect` 与已填草稿），与 drawer 同处理 |
+| UI-R1.1-04 | P2 | 资讯卡 / 频道切换类名双轨，且 `.article-card` 同名两义 | 原型 `client.css:941 .content-card`、`client.css:929 .channel-tabs`；`03` §39 `.channel-tabs`；`portal-selectors` 已登记 `articleCard → .content-card` | 实测 `#/contents`：`.article-card`=12、`.ch-tab`=4、`.content-card`=0；`#/content/:id`：`.article-card`=1（正文容器）+ `.content-card`=3（相关阅读） | `ContentsView.vue:115/124/161`、`ContentDetailView.vue:142` | 按 §7 裁定改名；统一前 QA 用并集选择器（§7.3），不因类名差异判缺陷（PM V3.45 ④） |
+| UI-R1.1-05 | P2 | 首页搜索宽与 ≥1600 升档未落地 | `04` §2「≥1600 改 1.5:1、搜索最大 760」；原型 `client.css:138`（≤1600 为 680px）、`:140-141`（≥1600 为 1.5fr + 760px） | 实测 1440 `.hero-search` `max-width: 620px`；`HomeView.vue` 媒体查询仅 1260/1180/980/768/560，**无** `@media (min-width: 1600px)` | `HomeView.vue:345-356` 与媒体查询区 | 默认 680px，补 `@media (min-width:1600px)` 改 `1.5fr` + 760px |
+| UI-R1.1-06 | P2（观察项） | 首页公告胶囊实测未出现 | `02` §2 `#/` E 列「公告未配置则不显示胶囊」——未配置时不显示是**合规**的 | 实测时刻 `.hero-notice` 未渲染（`v-if="announcement"`），而后端 `/portal/public/home` 的 announcement 有值（虚竹 seq=89 实读） | `HomeView.vue:89` | 由 QA 用真接口确认胶囊常态出现；我据此再判，不凭单次读数定级 |
+
+**测量更正（诚实记录）**：R1.1 首测报出 `#/` 390 下 `overflowX = 47`，随后用 4 次全新浏览器上下文复测均为 **0**，判定为复用同一 page 造成的测量假象，**不判缺陷**。后续走查一律按「每个断点全新上下文」执行。
+
+### 6.4 R2 / R3 前置条件（更新）
+
+- **R2 剩余**：仅 `ItemsView`（`#/items` 双视图 + `#/items?tab=toolbox`）与 `NotFoundView` 待落地；`#/result/:id` 已登录正文与 `#/item/:slug` 计费预演/余额不足/积分退回三态依赖 M2 真调闭环（当前真调取证在 120s 超时终态 error，见赵飞燕 seq=98）。
+- **R3（后台 20 页）**：待真后端冒烟 + M4 回归基线稳定；与陈圆圆的 Playwright 截图基线共用断点与 `test/selector-contract/`。
+- **R1.2 目标基线**：PM 已改定复测目标为 develop `32002d1` 的运行时（叶问切 serve 工作树后单独报 SHA）。本轮 R1.1 数值对应 `e749948`（PR #37 内容，已以 `675e3c2` 合入 develop）；运行时切换后我对四项判据做一次确认性复跑，只补差异。
+
+## 7. 类名双轨裁定（2027-01-02，UI 契约命名权：貂蝉；PM 认可，不占 PM 评审）
+
+### 7.1 裁定原则
+
+1. **冻结原型类名为准**：`docs/高保真原型/assets/css/client.css` 是视觉还原基准，类名冲突时以原型名为 canonical，工程侧新造名向原型对齐。
+2. **一个概念一个名，一个名一个概念**：同名跨概念视为契约缺陷，必须消歧。
+3. **选择器契约同步**：改名必须与 `test/selector-contract/portal-selectors.md` 同一笔提交，避免 QA 断言悬空。
+
+### 7.2 裁定结果
+
+| 概念 | 规范名（canonical） | 依据 | 现网偏离 | 处置 |
+|---|---|---|---|---|
+| 资讯卡片（列表卡与「相关阅读」卡同一概念） | `.content-card`（子结构 `.content-card-top` / `.content-card-foot`） | `client.css:941-948`；`portal-selectors` 已登记 `articleCard → .content-card` | `ContentsView.vue:161` 用 `.article-card` | 叶问改 `ContentsView` 为 `.content-card` |
+| 频道切换（资讯三子频道 + 全部） | `.channel-tabs` / `.channel-tab` | `client.css:929-936`；`03` §39 明文 `.channel-tabs` | `ContentsView.vue:115/124` 用 `.ch-tabs` / `.ch-tab` | 改 `.channel-tabs` / `.channel-tab`；≤640 横滚口径同 `03` §39 |
+| 资讯正文容器（详情页文章壳） | `.article-shell` | 新登记：与「资讯卡」消歧，原型无同名 | `ContentDetailView.vue:142` 复用 `.article-card`（与列表卡同名不同义） | 改 `.article-shell`，`portal-selectors` 新增 `articleShell` |
+| 工具箱 / AI 工具切换 | `.ai-tool-tabs` / `.ai-tool-tab` | `client.css:929/1069`（与频道切换同轨道规格） | 待 `ItemsView` 落地时校验 | 落地即用原型名，勿再造新名 |
+
+### 7.3 统一前的 QA 过渡口径（PM V3.45 ④ 已认可）
+
+统一改名前，QA/E2E 对这三类锚点**必须用并集选择器**，不得因类名差异判缺陷：
+
+- 资讯卡：`.content-card, .article-card`
+- 频道切换：`.channel-tabs, .ch-tabs` 与 `.channel-tab, .ch-tab`
+- 资讯正文壳：`.article-shell, .article-card`（详情页内取文章容器）
+
+改名 PR 合入后，`portal-selectors` 升版并**删除并集里的旧名**，QA 同步收敛；旧名残留由我在走查中按 P2 记。
+
 
