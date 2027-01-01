@@ -380,6 +380,13 @@
                 <version>${revision}</version>
             </dependency>
 
+            <!-- 门户模块 -->
+            <dependency>
+                <groupId>org.ruoyi</groupId>
+                <artifactId>ruoyi-portal</artifactId>
+                <version>${revision}</version>
+            </dependency>
+
             <!--  工作流模块  -->
             <dependency>
                 <groupId>org.ruoyi</groupId>
