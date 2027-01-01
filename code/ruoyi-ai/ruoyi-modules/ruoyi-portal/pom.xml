@@ -25,6 +25,12 @@
             <artifactId>ruoyi-system</artifactId>
         </dependency>
 
+        <!-- WP-05/06 智能体调用复用基线 ChatServiceFacade（虚竹 WP-04/05 需要，pom 归 BE-1 统一维护） -->
+        <dependency>
+            <groupId>org.ruoyi</groupId>
+            <artifactId>ruoyi-chat</artifactId>
+        </dependency>
+
         <dependency>
             <groupId>org.ruoyi</groupId>
             <artifactId>ruoyi-common-json</artifactId>
