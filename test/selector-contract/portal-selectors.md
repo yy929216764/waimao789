@@ -84,6 +84,23 @@
 
 - 「相关阅读」卡（`ContentDetailView.vue:185`，子结构 `.content-card-top` :186 / `.content-card-foot` :192）本就同名同概念，维持不动。
 
+## 2.8 v1.1.9 首页锚点登记（UI-R1.2-02 → 实码真名，PM 批准随 UI-R1.1-03 同笔）
+
+`docs/ui/04` §6.3.1 实测：本表原对 `#/` 结构键**零登记**（grep `announce-pill`／`news-panel`／`panel-zero`／`hero-*` 命中 0），而实码用 `.hero-notice` / `.hero-news` / `.hero-lead`。自本笔起按实码真名登记；**此前 QA 勿启用 `#/` 结构断言**（假红会误记 FE）。
+
+| fixture 键（建议） | 选择器 | 实码位置（`pages/HomeView.vue`） | 备注 |
+|---|---|---|---|
+| `heroLayout` | `.hero-layout` | :87（`:class="{ 'no-news': ... }"`，取数失败且非 loading 时单列） | 首页两列骨架容器 |
+| （首页公告胶囊） | `.hero-notice` / `.hero-notice-text` | :89 / :91（`v-if="announcement"`） | 公告未配置则整条不渲染，属 `02` §2 合规空态；胶囊在位是 **UI-R1.2-01 的触发态**，390 横滚判据必须在公告实际渲染的数据态下测 |
+| `heroSearch` | `.hero-search`（内含 `input.hero-input`） | :94 / :98 | 宽 680px，≥1600 升 760px（`04` §2） |
+| （热门搜索条） | `.hero-trending` + `.hero-trending button` | :105 / :107 | 词块是无类名 `button`，按子元素定位 |
+| （资讯面板） | `.hero-news`（`-skeleton` / `-head` / `-list` / `-item` / `-dot` / `-meta` 子结构） | :111 / :118 / :125 / :126 / :149 / :153 | 三态同类名容器：loading 带 `.hero-news-skeleton`，失败态带 `aria-label="资讯未加载"` |
+| （头条卡） | `.hero-lead` | :137（子结构 `.hero-lead-top` :138 / `.hero-lead-foot` :144 / `.hero-lead-go` :146） | 挂 `categoryColorClass(channelCode)` 的 `.cat-*` 分类色 |
+| （资讯条目） | `.hero-news-item` | :153 | `RouterLink` → `/content/:id` |
+
+- 首页**没有** `.news-panel` / `.announce-pill` / `.panel-zero` 三个键；QA 若沿用了旧申报名，按本表替换。
+- **UI-R1.1-03（P1）QA 回归口径**：`App.vue` 现按路由变更同时清理 drawer 与登录弹窗——在非门禁路由上 `.modal-panel` 恒为 **0**；门禁页 `#/me` / `#/me/points` / `#/me/records`（`meta.portalAuthGate`）由目标页自身重新弹出，断言须分这两个口径，不要写成「任意导航后弹窗数=0」。关闭只置 `open=false`，`redirect` 与已填邮箱保留，可断言「重开后邮箱草稿仍在 + 登录后回跳原页」。
+
 ## 3. STORAGE / 请求头 —— 门户会话
 
 | 键 | 值 | 实码位置 | 备注 |

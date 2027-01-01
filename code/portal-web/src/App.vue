@@ -9,14 +9,19 @@ import MobileTabBar from '@/components/shell/MobileTabBar.vue'
 import AuthModal from '@/components/auth/AuthModal.vue'
 import LegalModal from '@/components/auth/LegalModal.vue'
 import AppToast from '@/components/base/AppToast.vue'
+import { useUiStore } from '@/stores/ui'
 
 const route = useRoute()
+const ui = useUiStore()
 const drawerOpen = ref(false)
 
+// 路由变更即清理浮层：drawer 与登录弹窗同处理（UI-R1.1-03，PM V3.51 升 P1）。
+// 门禁页（/me*）例外——目标页自身要弹登录，关掉会闪；redirect 与已填邮箱由 store / 组件态保留。
 watch(
   () => route.fullPath,
   () => {
     drawerOpen.value = false
+    if (ui.authModal.open && !route.meta.portalAuthGate) ui.closeAuth()
   },
 )
 
