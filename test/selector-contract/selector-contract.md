@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | **v1.1.4**（v1.0=3f6cedc；v1.1=91d057b；v1.1.1=c62fdd5；v1.1.2=6d130bf；v1.1.3=a35ab22；v1.1.4=HomeView 落地 + 首页结构键登记） |
+| 版本 | **v1.1.4**（v1.0=3f6cedc；v1.1=91d057b；v1.1.1=c62fdd5；v1.1.2=6d130bf；v1.1.3=QA-2 11 键落册 + CoursesView；v1.1.4=FE-1 首页/详情/个人中心 6 视图 + NavsView R1 返修锚点，见 portal-selectors §2.6） |
 | 基线 | GitHub `develop`（本提交父 SHA 见 `git log -1 --format=%P HEAD`，真仓库 40 位 SHA 以推送后 REST 读数为准） |
 | 起草 | 叶问（FE-1），锚点全部取自 develop 实码与已冻结文档，非推测 |
 | 消费 | 赵飞燕（QA-1，API 断言文案）、陈圆圆（QA-2，Playwright E2E） |

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /**
- * 资源导航（WP-08，docs/ui/02 §#/navs + contracts/02 §3.1–3.4）：
- * - 分类筛选 ?cat=（categoryCode）+ 站内搜索 ?q=；URL 同步、可分享。
- * - 分类不存在/停用（601）→ .fail-state「该场景分类暂未开放」+ 浏览全部站点/返回首页。
- * - 筛选 0 条 → .empty-state（清空筛选）；站点整卡新窗口外链并异步上报访问计数（失败不阻断）。
+ * 资源导航（WP-08，docs/ui/02 §#/navs + contracts/02 §3.1–3.4 + docs/ui/04 R1 返修）：
+ * - 信息架构按冻结原型 app.js:1047–1096：面包屑 + 左侧 232px 分类面板 + 分类分组（组头带分类色与「全部 N 个」）。
+ * - 站点网格 3 列（client.css:356），≤980 两列 + 分类面板转横向滚动（client.css:789/795，G8）；≤640 单列。
+ * - 分类色全部走既有 8 套 .cat-* 的 var(--cat)/var(--cat-soft)/var(--cat-grad)，不再自补品牌蓝。
+ * - `?cat=` 分类停用或不存在（601）→ `.fail-state`；筛选 0 条 → `.empty-state`（保留 msgNavEmptyTitle 逐字锚点）。
  */
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -12,6 +13,7 @@ import { ApiError } from '@/api/http'
 import { fetchNavCategories, fetchNavSites, reportSiteVisit } from '@/api/public'
 import type { NavCategory, NavSiteVo } from '@/api/types'
 import BaseIcon from '@/components/base/BaseIcon.vue'
+import { categoryColorClass } from '@/utils/category'
 import { domainOf, safeExternalUrl } from '@/utils/format'
 
 const route = useRoute()
@@ -23,10 +25,22 @@ const total = ref(0)
 const loading = ref(true)
 const catFailed = ref(false)
 const catFailedMsg = ref('')
-
-const activeCat = computed(() => String(route.query.cat ?? ''))
 const keyword = ref(String(route.query.q ?? ''))
 let reqSeq = 0
+
+const activeCat = computed(() => String(route.query.cat ?? ''))
+const activeCategory = computed(() => categories.value.find((c) => c.categoryCode === activeCat.value) ?? null)
+const headTitle = computed(() => activeCategory.value?.categoryName ?? '资源导航')
+const crumbCurrent = computed(() => (activeCategory.value ? activeCategory.value.categoryName : ''))
+const barNote = computed(() => (activeCategory.value ? ` · ${activeCategory.value.categoryName}` : ' · 按热度排序'))
+
+/** 未选分类时按分类分组（组内保持接口返回的热度序），选中分类时平铺 */
+const groups = computed(() => {
+  if (activeCat.value) return []
+  return categories.value
+    .map((c) => ({ cat: c, items: sites.value.filter((s) => s.categoryCode === c.categoryCode) }))
+    .filter((g) => g.items.length > 0)
+})
 
 async function loadSites(): Promise<void> {
   const seq = ++reqSeq
@@ -45,12 +59,12 @@ async function loadSites(): Promise<void> {
     if (error instanceof ApiError && error.code === 601) {
       catFailed.value = true
       catFailedMsg.value = error.message || '该场景分类暂未开放'
-      sites.value = []
-      total.value = 0
     } else {
       catFailed.value = true
       catFailedMsg.value = error instanceof ApiError ? error.message : '加载失败，请稍后再试'
     }
+    sites.value = []
+    total.value = 0
   } finally {
     if (seq === reqSeq) loading.value = false
   }
@@ -78,23 +92,15 @@ function openSite(site: NavSiteVo): void {
   window.open(href, '_blank', 'noopener,noreferrer')
 }
 
-function visibleTags(site: NavSiteVo): string[] {
-  return site.tags.slice(0, 3)
+function initials(site: NavSiteVo): string {
+  return site.logo || domainOf(site.siteUrl).slice(0, 2).toUpperCase()
 }
-
-const groupedNote = computed(() => {
-  if (activeCat.value) {
-    const hit = categories.value.find((c) => c.categoryCode === activeCat.value)
-    return hit ? `${hit.categoryName} · ${total.value} 个站点` : `${total.value} 个站点`
-  }
-  return `全部站点 · ${total.value} 个`
-})
 
 onMounted(async () => {
   try {
     categories.value = await fetchNavCategories()
   } catch {
-    /* 分类条失败不阻断站点列表（降级为「全部」） */
+    /* 分类条失败不阻断站点列表（降级为平铺 + 「全部站点」） */
   }
 })
 
@@ -105,280 +111,466 @@ watch(() => [route.query.cat, route.query.q], () => {
 </script>
 
 <template>
-  <div class="container navs-page">
-    <header class="navs-head">
-      <h1>资源导航</h1>
-      <p class="navs-sub">跨境电商常用站点与工具入口，按场景分类整理，全部免登录、免积分。</p>
-      <form class="navs-search" role="search" @submit.prevent="submitSearch">
-        <BaseIcon name="search" :size="16" />
-        <input
-          v-model="keyword"
-          class="input navs-input"
-          type="search"
-          placeholder="搜索站点名称、简介、标签…"
-          aria-label="搜索导航站点"
-        />
-        <button type="submit" class="btn btn-primary">搜索</button>
-      </form>
-      <nav class="cat-bar" aria-label="场景分类">
-        <button type="button" class="cat-chip" :class="{ active: !activeCat }" @click="go('')">全部</button>
-        <button
-          v-for="c in categories"
-          :key="c.id"
-          type="button"
-          class="cat-chip"
-          :class="{ active: activeCat === c.categoryCode }"
-          @click="go(c.categoryCode)"
-        >
-          <BaseIcon :name="c.icon" :size="14" /> {{ c.categoryName }}
-          <span class="cat-count">{{ c.siteCount }}</span>
-        </button>
-      </nav>
+  <div>
+    <header class="page-head">
+      <div class="container">
+        <nav class="crumbs" aria-label="面包屑">
+          <RouterLink to="/">首页</RouterLink>
+          <span class="sep" aria-hidden="true"><BaseIcon name="chevron-right" :size="13" /></span>
+          <RouterLink v-if="crumbCurrent" to="/navs">资源导航</RouterLink>
+          <span v-if="crumbCurrent" class="sep" aria-hidden="true"><BaseIcon name="chevron-right" :size="13" /></span>
+          <span class="current">{{ crumbCurrent || '资源导航' }}</span>
+        </nav>
+        <div class="page-head-row">
+          <div>
+            <h1>{{ headTitle }}</h1>
+            <p class="page-head-sub">跨境电商常用站点与工具入口，按业务场景分组，全部免登录、免积分。</p>
+          </div>
+          <form class="page-search" role="search" @submit.prevent="submitSearch">
+            <BaseIcon name="search" :size="16" />
+            <input
+              v-model="keyword"
+              class="input page-search-input"
+              type="search"
+              placeholder="搜索站点、网址或场景…"
+              aria-label="搜索导航站点"
+            />
+            <button type="submit" class="btn btn-primary">搜索</button>
+          </form>
+        </div>
+      </div>
     </header>
 
-    <section v-if="catFailed" class="fail-state">
-      <span class="fail-icon" aria-hidden="true"><BaseIcon name="shield" :size="30" /></span>
-      <h2>{{ catFailedMsg }}</h2>
-      <p>该分类可能已停用或地址有误，可以浏览全部在线站点。</p>
-      <div class="fail-actions">
-        <button type="button" class="btn btn-primary" @click="clearFilters">浏览全部站点</button>
-        <RouterLink to="/" class="btn btn-ghost">返回首页</RouterLink>
-      </div>
-    </section>
+    <div class="container catalog-layout">
+      <aside class="filter-panel" aria-label="站点分类">
+        <div class="filter-group">
+          <h4>业务场景</h4>
+          <div class="filter-options">
+            <RouterLink class="filter-opt" :class="{ active: !activeCat }" to="/navs">
+              <span>全部站点</span><span class="count">{{ total }}</span>
+            </RouterLink>
+            <RouterLink
+              v-for="c in categories"
+              :key="c.id"
+              class="filter-opt"
+              :class="{ active: activeCat === c.categoryCode }"
+              :to="{ path: '/navs', query: { ...(c.categoryCode ? { cat: c.categoryCode } : {}), ...(keyword.trim() ? { q: keyword.trim() } : {}) } }"
+            >
+              <span>{{ c.categoryName }}</span><span class="count">{{ c.siteCount }}</span>
+            </RouterLink>
+          </div>
+        </div>
+      </aside>
 
-    <div v-else-if="loading" class="site-grid" aria-label="加载中">
-      <div v-for="n in 8" :key="n" class="skeleton site-skeleton" />
-    </div>
+      <section class="catalog-main">
+        <section v-if="catFailed" class="fail-state">
+          <span class="fail-ico" aria-hidden="true"><BaseIcon name="shield" :size="26" /></span>
+          <h2>{{ catFailedMsg }}</h2>
+          <p>该分类可能已停用或地址有误，可以浏览全部在线站点。</p>
+          <div class="fail-actions">
+            <button type="button" class="btn btn-primary" @click="clearFilters">重试</button>
+            <RouterLink to="/" class="btn btn-ghost">返回首页</RouterLink>
+          </div>
+        </section>
 
-    <section v-else-if="!sites.length" class="empty-state">
-      <span class="empty-icon" aria-hidden="true"><BaseIcon name="search" :size="24" /></span>
-      <h2>没有符合条件的站点</h2>
-      <p>换个关键词，或清空筛选看看全部 {{ categories.length }} 个场景分类。</p>
-      <button type="button" class="btn btn-primary" @click="clearFilters">清空筛选</button>
-    </section>
+        <div v-else-if="loading" class="nav-grid" aria-label="加载中">
+          <div v-for="n in 6" :key="n" class="skeleton" style="height: 118px; border-radius: 16px" />
+        </div>
 
-    <template v-else>
-      <p class="grid-note">{{ groupedNote }}</p>
-      <ul class="site-grid">
-        <li v-for="site in sites" :key="site.id">
-          <a
-            class="site-card"
-            :href="safeExternalUrl(site.siteUrl) ?? '#'"
-            target="_blank"
-            rel="noopener noreferrer"
-            @click.prevent="openSite(site)"
+        <template v-else>
+          <div class="catalog-bar">
+            <p class="catalog-count">共 <b>{{ sites.length }}</b> 个站点{{ barNote }}</p>
+          </div>
+
+          <div v-if="!sites.length" class="empty-state">
+            <span class="empty-ico" aria-hidden="true"><BaseIcon name="compass" :size="24" /></span>
+            <h2>没有符合条件的站点</h2>
+            <p>{{ keyword.trim() ? '换个关键词，或清空筛选看看全部场景。' : '运营团队正在整理中，先看看其他场景吧。' }}</p>
+            <div style="margin-top: 16px">
+              <button type="button" class="btn btn-ghost btn-sm" @click="clearFilters">浏览全部站点</button>
+            </div>
+          </div>
+
+          <div v-else-if="activeCat" class="nav-grid-wrap" :class="categoryColorClass(activeCat)">
+            <div class="nav-grid">
+              <a
+                v-for="s in sites"
+                :key="s.id"
+                class="nav-card"
+                :href="safeExternalUrl(s.siteUrl) ?? '#'"
+                target="_blank"
+                rel="noopener noreferrer"
+                @click.prevent="openSite(s)"
+              >
+                <span class="nav-mono" aria-hidden="true">{{ initials(s) }}</span>
+                <span class="nav-card-main">
+                  <span class="nav-card-name">{{ s.siteName }}</span>
+                  <span class="nav-card-domain">{{ domainOf(s.siteUrl) }}</span>
+                  <span class="nav-card-desc">{{ s.summary }}</span>
+                </span>
+                <span class="nav-card-go" aria-hidden="true"><BaseIcon name="arrow-up-right" :size="14" /></span>
+              </a>
+            </div>
+          </div>
+
+          <template v-else>
+          <section
+            v-for="g in groups"
+            :key="g.cat.id"
+            class="nav-group"
+            :class="categoryColorClass(g.cat.categoryCode)"
           >
-            <span class="site-logo" aria-hidden="true">{{ site.logo || domainOf(site.siteUrl).slice(0, 2).toUpperCase() }}</span>
-            <span class="site-body">
-              <span class="site-title">
-                {{ site.siteName }}
-                <span v-if="site.official" class="site-badge official">官方</span>
-                <span v-if="site.hot" class="site-badge hot">热门</span>
-              </span>
-              <span class="site-summary">{{ site.summary }}</span>
-              <span class="site-meta">
-                <span v-for="t in visibleTags(site)" :key="t" class="site-tag">{{ t }}</span>
-                <span class="site-domain">{{ domainOf(site.siteUrl) }}</span>
-              </span>
-            </span>
-            <BaseIcon name="external" :size="14" class="site-external" />
-          </a>
-        </li>
-      </ul>
-    </template>
+            <div class="nav-group-head">
+              <span class="nav-group-icon" aria-hidden="true"><BaseIcon :name="g.cat.icon || 'compass'" :size="19" /></span>
+              <div class="nav-group-title"><h2>{{ g.cat.categoryName }}</h2></div>
+              <RouterLink class="nav-group-more" :to="{ path: '/navs', query: { cat: g.cat.categoryCode } }">
+                全部 {{ g.items.length }} 个 <BaseIcon name="arrow-right" :size="14" />
+              </RouterLink>
+            </div>
+            <div class="nav-grid">
+              <a
+                v-for="s in g.items"
+                :key="s.id"
+                class="nav-card"
+                :href="safeExternalUrl(s.siteUrl) ?? '#'"
+                target="_blank"
+                rel="noopener noreferrer"
+                @click.prevent="openSite(s)"
+              >
+                <span class="nav-mono" aria-hidden="true">{{ initials(s) }}</span>
+                <span class="nav-card-main">
+                  <span class="nav-card-name">{{ s.siteName }}</span>
+                  <span class="nav-card-domain">{{ domainOf(s.siteUrl) }}</span>
+                  <span class="nav-card-desc">{{ s.summary }}</span>
+                </span>
+                <span class="nav-card-go" aria-hidden="true"><BaseIcon name="arrow-up-right" :size="14" /></span>
+              </a>
+            </div>
+          </section>
+          </template>
+        </template>
+      </section>
+    </div>
   </div>
 </template>
 
 <style scoped>
-.navs-head {
-  padding: 22px 0 4px;
+.page-head {
+  position: relative;
+  padding: 22px 0 6px;
+  background: linear-gradient(180deg, #fbfcff, rgb(246 247 249 / 0));
 }
-.navs-head h1 {
-  font-size: 24px;
-  font-weight: 750;
-  margin: 0 0 6px;
+.page-head .container {
+  position: relative;
 }
-.navs-sub {
-  color: var(--muted, #6b7480);
-  font-size: 13.5px;
-  margin: 0 0 16px;
-}
-.navs-search {
+.crumbs {
   display: flex;
   align-items: center;
-  gap: 10px;
-  background: #fff;
-  border: 1px solid var(--line, #e5e9f0);
-  border-radius: 14px;
-  padding: 7px 8px 7px 14px;
-  color: var(--muted, #6b7480);
-  max-width: 520px;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-bottom: 18px;
 }
-.navs-input {
+.crumbs a {
+  color: var(--muted);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+.crumbs a:hover {
+  color: var(--brand);
+}
+.crumbs .sep {
+  color: var(--muted-2);
+  display: inline-flex;
+}
+.crumbs .current {
+  color: var(--ink-2);
+  font-weight: 550;
+}
+.page-head-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.page-head h1 {
+  font-size: clamp(28px, 3.2vw, 38px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.18;
+  margin: 0;
+}
+.page-head-sub {
+  font-size: 14.5px;
+  color: var(--muted);
+  line-height: 1.7;
+  margin-top: 10px;
+  max-width: 660px;
+}
+.page-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 6px 8px 6px 13px;
+  color: var(--muted);
+  min-width: 300px;
+}
+.page-search-input {
   flex: 1;
   border: none;
   box-shadow: none;
   padding: 5px 4px;
+  background: none;
 }
-.cat-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 16px 0 6px;
-}
-.cat-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: 1px solid var(--line, #e5e9f0);
-  background: #fff;
-  color: var(--muted, #6b7480);
-  border-radius: 999px;
-  padding: 7px 14px;
-  font-size: 13.5px;
-  cursor: pointer;
-  transition: border-color 0.16s ease, color 0.16s ease;
-}
-.cat-chip:hover {
-  border-color: var(--brand, #1450f2);
-  color: var(--brand, #1450f2);
-}
-.cat-chip.active {
-  background: var(--brand, #1450f2);
-  border-color: var(--brand, #1450f2);
-  color: #fff;
-  font-weight: 600;
-}
-.cat-count {
-  font-size: 11.5px;
-  opacity: 0.75;
-}
-.grid-note {
-  color: var(--muted, #6b7480);
-  font-size: 13px;
-  margin: 12px 0 2px;
-}
-.site-grid {
-  list-style: none;
-  margin: 12px 0 0;
-  padding: 0;
+.catalog-layout {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: 232px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+  padding: 26px 0 72px;
 }
-.site-skeleton {
-  height: 128px;
-  border-radius: 16px;
+.filter-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 18px 14px;
+  position: sticky;
+  top: 92px;
 }
-.site-card {
-  position: relative;
-  display: flex;
-  gap: 12px;
-  background: #fff;
-  border: 1px solid var(--line, #e5e9f0);
-  border-radius: 16px;
-  padding: 14px;
-  height: 100%;
-  text-decoration: none;
-  color: inherit;
-  transition: box-shadow 0.18s ease, transform 0.18s ease;
+.filter-group {
+  padding: 0 4px;
 }
-.site-card:hover {
-  box-shadow: 0 10px 26px rgb(15 23 42 / 8%);
-  transform: translateY(-2px);
-}
-.site-logo {
-  flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  display: grid;
-  place-items: center;
-  background: rgb(20 80 242 / 8%);
-  color: var(--brand, #1450f2);
+.filter-group h4 {
+  font-size: 11px;
   font-weight: 700;
-  font-size: 14px;
+  color: var(--muted-2);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  padding: 0 8px 8px;
+  margin: 0;
 }
-.site-body {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
+.filter-options {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
-.site-title {
+.filter-opt {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 14.5px;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  color: var(--ink-2);
+  text-align: left;
+  text-decoration: none;
+  width: 100%;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.filter-opt:hover {
+  background: #f6f8fb;
+}
+.filter-opt.active {
+  background: var(--brand-soft);
+  color: var(--brand);
   font-weight: 650;
 }
-.site-badge {
-  font-size: 11px;
+.filter-opt .count {
+  font-size: 11.5px;
+  color: var(--muted-2);
+  font-variant-numeric: tabular-nums;
+}
+.filter-opt.active .count {
+  color: var(--brand);
+}
+.catalog-main {
+  min-width: 0;
+}
+.catalog-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.catalog-count {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.catalog-count b {
+  color: var(--ink);
+  font-weight: 700;
+}
+.nav-group {
+  margin-bottom: 30px;
+}
+.nav-group:last-child {
+  margin-bottom: 0;
+}
+.nav-group-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 12px;
+}
+.nav-group-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--cat-grad, var(--cat-soft));
+  color: var(--cat);
+  display: grid;
+  place-items: center;
+  flex: none;
+  border: 1px solid rgb(255 255 255 / 70%);
+}
+.nav-group-title {
+  min-width: 0;
+  flex: 1;
+}
+.nav-group-title h2 {
+  font-size: 16.5px;
+  font-weight: 720;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  line-height: 1.3;
+  margin: 0;
+}
+.nav-group-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 6px 11px;
   border-radius: 999px;
-  padding: 1px 7px;
-  font-weight: 500;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  flex: none;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.18s ease, border-color 0.18s ease;
 }
-.site-badge.official {
-  color: #0a7d43;
-  background: rgb(10 125 67 / 10%);
+.nav-group-more:hover {
+  color: var(--cat);
+  border-color: var(--cat);
 }
-.site-badge.hot {
-  color: #c2410c;
-  background: rgb(194 65 12 / 10%);
+.nav-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
 }
-.site-summary {
-  color: var(--muted, #6b7480);
-  font-size: 12.8px;
-  line-height: 1.5;
+.nav-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 15px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.nav-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-sm);
+  border-color: rgb(4 92 242 / 22%);
+}
+.nav-mono {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--cat-grad, var(--cat-soft));
+  color: var(--cat);
+  font-family: var(--font-display);
+  font-weight: 760;
+  font-size: 14px;
+  letter-spacing: -0.03em;
+  border: 1px solid rgb(255 255 255 / 80%);
+  line-height: 1;
+}
+.nav-card-main {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.nav-card-name {
+  font-size: 14.5px;
+  font-weight: 680;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nav-card-domain {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--cat);
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nav-card-desc {
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--muted);
+  margin-top: 7px;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.site-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-top: 2px;
+.nav-card-go {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  flex: none;
+  margin-top: -1px;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
 }
-.site-tag {
-  font-size: 11.5px;
-  color: var(--muted, #6b7480);
-  background: #f3f5f9;
-  border-radius: 6px;
-  padding: 1px 7px;
-}
-.site-domain {
-  font-size: 11.5px;
-  color: var(--muted, #6b7480);
-  opacity: 0.8;
-}
-.site-external {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  color: var(--muted, #6b7480);
-  opacity: 0;
-  transition: opacity 0.16s ease;
-}
-.site-card:hover .site-external {
-  opacity: 1;
+.nav-card:hover .nav-card-go {
+  background: var(--cat);
+  border-color: var(--cat);
+  color: #fff;
+  transform: translate(1px, -1px);
 }
 .empty-state {
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: 56px 0 48px;
+  padding: 64px 20px;
 }
-.empty-icon {
+.empty-ico {
   width: 56px;
   height: 56px;
   border-radius: 18px;
   display: grid;
   place-items: center;
-  background: #f1f4f9;
-  color: var(--muted, #6b7480);
+  background: var(--brand-soft);
+  color: var(--brand);
   margin-bottom: 14px;
 }
 .empty-state h2 {
@@ -387,28 +579,30 @@ watch(() => [route.query.cat, route.query.q], () => {
   margin: 0 0 6px;
 }
 .empty-state p {
-  color: var(--muted, #6b7480);
+  color: var(--muted);
   font-size: 13.5px;
-  margin: 0 0 18px;
+  margin: 0;
+  max-width: 46ch;
 }
 .fail-state {
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  background: #fff;
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 22px;
   padding: 48px 28px;
-  margin-top: 18px;
+  box-shadow: var(--shadow-sm);
 }
-.fail-icon {
-  width: 56px;
-  height: 56px;
+.fail-ico {
+  width: 58px;
+  height: 58px;
   border-radius: 18px;
   display: grid;
   place-items: center;
-  background: #f1f4f9;
-  color: var(--muted, #6b7480);
+  background: var(--brand-soft);
+  color: var(--brand);
   margin-bottom: 14px;
 }
 .fail-state h2 {
@@ -417,26 +611,82 @@ watch(() => [route.query.cat, route.query.q], () => {
   margin: 0 0 6px;
 }
 .fail-state p {
-  color: var(--muted, #6b7480);
+  color: var(--muted);
+  font-size: 14px;
+  max-width: 460px;
   margin: 0 0 20px;
 }
 .fail-actions {
   display: flex;
   gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
 }
 @media (max-width: 1180px) {
-  .site-grid {
+  .nav-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
   }
 }
-@media (max-width: 900px) {
-  .site-grid {
+@media (max-width: 980px) {
+  .catalog-layout {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding-top: 18px;
+  }
+  .filter-panel {
+    position: static;
+    display: flex;
+    gap: 16px;
+    overflow-x: auto;
+    padding: 10px 12px;
+    border-radius: 14px;
+    scrollbar-width: none;
+  }
+  .filter-panel::-webkit-scrollbar {
+    display: none;
+  }
+  .filter-group {
+    margin: 0;
+    padding: 0;
+    flex: none;
+  }
+  .filter-group h4 {
+    display: none;
+  }
+  .filter-options {
+    flex-direction: row;
+    gap: 5px;
+  }
+  .filter-opt {
+    width: auto;
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+  .filter-opt.active {
+    border-color: transparent;
+  }
+  .filter-opt .count {
+    display: none;
+  }
+  .nav-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .page-search {
+    min-width: 0;
+    width: 100%;
+  }
 }
-@media (max-width: 620px) {
-  .site-grid {
+@media (max-width: 640px) {
+  .nav-grid {
     grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .catalog-layout {
+    padding-bottom: 56px;
   }
 }
 </style>
