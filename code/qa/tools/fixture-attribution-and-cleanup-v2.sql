@@ -1,3 +1,7 @@
+-- 【已被 v3 取代】现行有效件＝`fixture-attribution-and-cleanup-v3.sql`（sha256 20855e28…）：
+--   §Q1 已把 email 盲区与不合前缀拆成两列（v2 把 7 行全标盲区，实测盲区只有 1 行）；
+--   §Q5 删除集由「模式匹配」改为「§Q4 归档件枚举出的显式 user_id 主键集」，
+--   且 `form='third_12_alpha'（未结案第三式账号）在归属结案前一律排除并在归档件单独标注`。
 -- QA 夹具账号：变体分类（互斥）+ 归属分列 + 归档前置 + 可选清理
 -- v2　作者：乔峰(BE-1)　日期：2027-01-02　状态：已按赵飞燕 seq=235 的两处缺陷修正，仍为 DRAFT
 -- 复核件基准：赵飞燕 fixture-form-classifier-verified.sql（sha256 97ef83d8…，我已本地 sha256sum 复核一致）
