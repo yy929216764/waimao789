@@ -13,16 +13,22 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.ruoyi.common.core.exception.ServiceException;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.ruoyi.chat.mapper.ChatModelMapper;
+import org.ruoyi.chat.mapper.PortalRefMapper;
+import org.ruoyi.chat.domain.dto.PortalRefCounter;
 import org.ruoyi.chat.domain.bo.chat.ChatProviderBo;
 import org.ruoyi.chat.domain.vo.chat.ChatProviderVo;
 import org.ruoyi.chat.service.chat.IChatProviderService;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 模型管理Service业务层处理
@@ -39,6 +45,13 @@ public class ChatModelServiceImpl implements IChatModelService {
     private final IChatProviderService chatProviderService;
 
     /**
+     * 门户引用计数（03-api-admin §5/§7 最小扩展）。
+     * 采用字段注入而非构造注入，以保持既有构造器签名不变（基线单测按 2 参构造本类）。
+     */
+    @Autowired(required = false)
+    private PortalRefMapper portalRefMapper;
+
+    /**
      * 查询模型管理
      *
      * @param id 主键
@@ -46,7 +59,11 @@ public class ChatModelServiceImpl implements IChatModelService {
      */
     @Override
     public ChatModelVo queryById(Long id){
-        return baseMapper.selectVoById(id);
+        ChatModelVo model = baseMapper.selectVoById(id);
+        if (model != null) {
+            fillAgentCount(List.of(model));
+        }
+        return model;
     }
 
     /**
@@ -78,6 +95,7 @@ public class ChatModelServiceImpl implements IChatModelService {
     public TableDataInfo<ChatModelVo> queryPageList(ChatModelBo bo, PageQuery pageQuery) {
         LambdaQueryWrapper<ChatModel> lqw = buildQueryWrapper(bo);
         Page<ChatModelVo> result = baseMapper.selectVoPage(pageQuery.build(), lqw);
+        fillAgentCount(result.getRecords());
         return TableDataInfo.build(result);
     }
 
@@ -90,7 +108,9 @@ public class ChatModelServiceImpl implements IChatModelService {
     @Override
     public List<ChatModelVo> queryList(ChatModelBo bo) {
         LambdaQueryWrapper<ChatModel> lqw = buildQueryWrapper(bo);
-        return baseMapper.selectVoList(lqw);
+        List<ChatModelVo> list = baseMapper.selectVoList(lqw);
+        fillAgentCount(list);
+        return list;
     }
 
     @Override
@@ -116,6 +136,7 @@ public class ChatModelServiceImpl implements IChatModelService {
         lqw.eq(StringUtils.isNotBlank(bo.getProviderCode()), ChatModel::getProviderCode, bo.getProviderCode());
         lqw.eq(StringUtils.isNotBlank(bo.getModelDescribe()), ChatModel::getModelDescribe, bo.getModelDescribe());
         lqw.eq(StringUtils.isNotBlank(bo.getModelShow()), ChatModel::getModelShow, bo.getModelShow());
+        lqw.eq(StringUtils.isNotBlank(bo.getStatus()), ChatModel::getStatus, bo.getStatus());
         lqw.eq(StringUtils.isNotBlank(bo.getApiHost()), ChatModel::getApiHost, bo.getApiHost());
         return lqw;
     }
@@ -186,6 +207,8 @@ public class ChatModelServiceImpl implements IChatModelService {
         target.setProviderCode(source.getProviderCode());
         target.setModelDescribe(source.getModelDescribe());
         target.setModelShow(source.getModelShow());
+        target.setStatus(source.getStatus());
+        target.setMaxOutput(source.getMaxOutput());
         target.setSupportsVision(source.getSupportsVision());
         target.setModelDimension(source.getModelDimension());
         target.setApiHost(source.getApiHost());
@@ -204,9 +227,39 @@ public class ChatModelServiceImpl implements IChatModelService {
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
         if(isValid){
-            //TODO 做一些业务上的校验,判断是否需要校验
+            // 03-api-admin §7：基线此处为 TODO，门面层补引用校验（最小增量，不改成功路径）
+            requireUnboundByPortalAgents(ids);
         }
         return baseMapper.deleteByIds(ids) > 0;
+    }
+
+    /** 模型删除守卫：被门户智能体绑定即拦截，并回传具体绑定数 */
+    private void requireUnboundByPortalAgents(Collection<Long> ids) {
+        if (portalRefMapper == null || ids == null || ids.isEmpty()) {
+            return;
+        }
+        for (Long id : ids) {
+            int bound = portalRefMapper.countAgentsByModelId(id);
+            if (bound > 0) {
+                throw new ServiceException("该模型已被 " + bound + " 个智能体绑定，不可删除");
+            }
+        }
+    }
+
+    /** 列表/详情补 agentCount（实时 count，不落库；无 Spring 上下文时保持 null 不影响基线单测） */
+    private void fillAgentCount(List<ChatModelVo> models) {
+        if (portalRefMapper == null || models == null || models.isEmpty()) {
+            return;
+        }
+        Map<Long, Integer> counts = new HashMap<>();
+        for (PortalRefCounter counter : portalRefMapper.countAgentsByModel()) {
+            if (counter.getId() != null) {
+                counts.put(counter.getId(), counter.getTotal() == null ? 0 : counter.getTotal());
+            }
+        }
+        for (ChatModelVo model : models) {
+            model.setAgentCount(counts.getOrDefault(model.getId(), 0));
+        }
     }
 
     /**
