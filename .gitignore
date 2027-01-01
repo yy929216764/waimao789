@@ -58,3 +58,6 @@ aliyun-百炼密钥/
 *-apiKey-*.csv
 *apiKey*.csv
 *bailian*.csv
+
+# 本机联调凭据目录（仓库内路径便于成员直接读到，但严禁入库；由项目负责人写入，PM/QA/BE 只读使用）
+.local-creds/
