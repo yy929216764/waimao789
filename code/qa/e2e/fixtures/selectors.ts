@@ -34,7 +34,11 @@ export const TXT = {
   btnLoginSubmit: '登录',
   btnStartNow: '立即开始使用', // 注册成功赠送页
   msgExpired: '登录状态已过期，请重新登录',
+  // 注册三条失败路径（docs/07 V3.27 ① 裁定：HTTP 200 + 业务 code=500 + 固定文案，分开计数，禁止用 HTTP 状态码断言门户业务错误）
+  msgEmailEmpty: 'email不能为空',
+  msgEmailBadFormat: '请输入正确的邮箱地址',
   msgEmailDup: '该邮箱已注册，请直接登录',
+  msgPwdRule: '密码长度需 8-32 位，且同时包含字母和数字',
   msgBadCred: '邮箱或密码错误',
   msgNoPerm: '无权查看该结果',
   msgRefundModel: '模型调用失败，本次消耗已退回',

@@ -1,10 +1,37 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page, type Response } from '@playwright/test';
 import { newQaEmail, oneTimePassword, registerViaUi } from '../../fixtures/accounts';
 import { SEL, TXT } from '../../fixtures/selectors';
 
 /** A01–A05：游客链路 / 弹窗回跳 / 注册 / 兼容入口（用例定义见 12-e2e-cases.md） */
 
 const PUBLIC_ROUTES = ['/', '/navs', '/items', '/items?tab=toolbox', '/tool/A01', '/contents', '/courses', '/search?q=%E6%8A%A5%E4%BB%B7'];
+
+/**
+ * 注册失败取证（V3.27 ①）：提交并尽力捕获 /auth/portal/register 响应。
+ * 返回 null 表示前端在发请求前就拦下了（E2E 只校验用户可见文案，并把拦截登记为观察项；
+ * 后端三件套口径由 QA-1 的 code/qa/api/suites/10-auth.js 直接断言，避免在此误判为缺陷）。
+ */
+async function submitRegister(page: Page, email: string, password: string) {
+  const pending = page
+    .waitForResponse((r) => r.url().includes('/auth/portal/register'), { timeout: 10_000 })
+    .catch(() => null);
+  await page.getByPlaceholder('name@example.com').fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole('button', { name: TXT.btnRegisterSubmit }).click();
+  return pending;
+}
+
+/** 断言「HTTP 200 + 业务 code=500 + 固定文案」三件套 + 页面文案；文案必须逐字相等 */
+async function expectPortalRegisterFailure(page: Page, resp: Response | null, msg: string) {
+  if (resp) {
+    expect(resp.status(), `门户业务错误必须走 HTTP 200（V3.27 ①），实际 ${resp.status()}`).toBe(200);
+    const body = await resp.json();
+    expect(body.code, `期望业务 code=500，实际 ${body.code}`).toBe(500);
+    expect(body.msg, `期望后端固定文案「${msg}」，实际「${body.msg}」`).toBe(msg);
+  }
+  await expect(page.locator('body'), `用户可见文案应为「${msg}」`).toContainText(msg);
+  return resp ? 'backend' : 'frontend-intercepted';
+}
 
 test('TC-A01 游客浏览全部公开页面不被登录墙阻断 @P0 @smoke', async ({ page }) => {
   for (const r of PUBLIC_ROUTES) {
@@ -50,7 +77,7 @@ test('TC-A03 邮箱注册成功：自动登录+昵称生成+赠送积分流水 @
   await expect(page.locator(SEL.authModal).getByLabel(/验证码/)).toHaveCount(0);
 });
 
-test('TC-A04 重复邮箱注册→固定文案并切回登录 Tab @P1', async ({ page }) => {
+test('TC-A04 重复邮箱注册→HTTP 200 + code 500 + 固定文案并切回登录 Tab @P1', async ({ page }) => {
   const email = newQaEmail();
   const password = oneTimePassword();
   await page.goto('/#/');
@@ -58,10 +85,24 @@ test('TC-A04 重复邮箱注册→固定文案并切回登录 Tab @P1', async ({
   await registerViaUi(page, email, password); // 先注册成功
   await page.evaluate(() => localStorage.clear()); // 模拟再来一人
   await page.goto('/#/register');
-  await registerViaUi(page, email, password);
-  await expect(page.locator('body')).toContainText(TXT.msgEmailDup);
+  const resp = await submitRegister(page, email, password);
+  await expectPortalRegisterFailure(page, resp, TXT.msgEmailDup); // 失败路径①：邮箱已注册
   // 自动切「登录」Tab 且邮箱保留
   await expect(page.getByLabel(/邮箱/)).toHaveValue(email);
+});
+
+test('TC-A04B 注册缺 email→HTTP 200 + code 500「email不能为空」单独计数 @P1', async ({ page }) => {
+  await page.goto('/#/');
+  await page.getByRole('button', { name: /登录|注册/ }).first().click();
+  const resp = await submitRegister(page, '', oneTimePassword());
+  await expectPortalRegisterFailure(page, resp, TXT.msgEmailEmpty); // 失败路径②：email 缺失
+});
+
+test('TC-A04C 注册邮箱格式非法→HTTP 200 + code 500「请输入正确的邮箱地址」单独计数 @P1', async ({ page }) => {
+  await page.goto('/#/');
+  await page.getByRole('button', { name: /登录|注册/ }).first().click();
+  const resp = await submitRegister(page, 'not-an-email', oneTimePassword());
+  await expectPortalRegisterFailure(page, resp, TXT.msgEmailBadFormat); // 失败路径③：格式非法
 });
 
 test('TC-A05 #/login、#/register 兼容入口自动转弹窗且 redirect 有效 @P1', async ({ page }) => {
