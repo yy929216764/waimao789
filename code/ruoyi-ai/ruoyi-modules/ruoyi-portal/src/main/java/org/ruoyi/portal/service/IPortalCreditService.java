@@ -45,6 +45,14 @@ public interface IPortalCreditService {
      */
     boolean changePoints(Long userId, int delta, String changeType, String reason, Long agentId, Long invocationId);
 
+    /**
+     * 同 {@link #changePoints}，但可指定流水 {@code create_by}（后台调账传后台账号，03 §6.3）。
+     *
+     * @return 成功返回新流水主键，失败返回 null
+     */
+    Long changePointsAsOperator(Long userId, int delta, String changeType, String reason, Long agentId,
+                                Long invocationId, Long operatorId);
+
     TableDataInfo<PortalLedgerVo> ledgerPage(Long userId, String changeType, Integer pageNum, Integer pageSize);
 
 }
