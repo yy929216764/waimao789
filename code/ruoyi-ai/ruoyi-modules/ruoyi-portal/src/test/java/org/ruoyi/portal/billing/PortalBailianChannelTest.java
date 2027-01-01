@@ -124,4 +124,23 @@ class PortalBailianChannelTest {
         assertEquals(Boolean.FALSE, payload.get("stream"));
         assertTrue(payload.get("messages").toString().contains("role"));
     }
+
+    @Test
+    @DisplayName("enable_thinking 透传：'0'→false、'1'→true、未配置→省略键（07 已签口径）")
+    void payloadEnableThinkingPassthrough() {
+        PortalModelRoute off = route("https://h/v1", "sk-x");
+        off.setEnableThinking("0");
+        assertEquals(Boolean.FALSE, channel.buildPayload(request(), off).get("enable_thinking"));
+
+        PortalModelRoute on = route("https://h/v1", "sk-x");
+        on.setEnableThinking("1");
+        assertEquals(Boolean.TRUE, channel.buildPayload(request(), on).get("enable_thinking"));
+
+        // 未配置（null）与历史脏值均省略该键，随模型默认，不改存量行语义
+        assertFalse(channel.buildPayload(request(), route("https://h/v1", "sk-x"))
+            .containsKey("enable_thinking"));
+        PortalModelRoute legacy = route("https://h/v1", "sk-x");
+        legacy.setEnableThinking("");
+        assertFalse(channel.buildPayload(request(), legacy).containsKey("enable_thinking"));
+    }
 }
