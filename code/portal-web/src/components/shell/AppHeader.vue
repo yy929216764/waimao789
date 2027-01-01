@@ -1,6 +1,11 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+
+import { logout } from '@/api/auth'
+import BaseIcon from '@/components/base/BaseIcon.vue'
+import { useAuthStore } from '@/stores/auth'
+import { useUiStore } from '@/stores/ui'
 
 import { PRIMARY_NAV } from './navigation'
 
@@ -9,7 +14,11 @@ const emit = defineEmits<{ 'toggle-drawer': [] }>()
 
 const route = useRoute()
 const router = useRouter()
+const auth = useAuthStore()
+const ui = useUiStore()
 const scrolled = ref(false)
+const accountOpen = ref(false)
+const accountRoot = ref<HTMLElement | null>(null)
 
 function onScroll(): void {
   scrolled.value = window.scrollY > 6
@@ -20,17 +29,45 @@ function onKeydown(event: KeyboardEvent): void {
     event.preventDefault()
     void router.push('/search')
   }
+  if (event.key === 'Escape') accountOpen.value = false
 }
+
+function onDocClick(event: MouseEvent): void {
+  if (accountOpen.value && accountRoot.value && !accountRoot.value.contains(event.target as Node)) {
+    accountOpen.value = false
+  }
+}
+
+async function doLogout(): Promise<void> {
+  accountOpen.value = false
+  try {
+    await logout()
+  } catch {
+    // 服务端登出失败也清理本地会话
+  }
+  auth.clearSession()
+  ui.toast('已退出登录')
+  if (/^\/(me|result)(\/|$)/.test(route.path)) void router.push('/')
+}
+
+watch(
+  () => route.fullPath,
+  () => {
+    accountOpen.value = false
+  },
+)
 
 onMounted(() => {
   onScroll()
   window.addEventListener('scroll', onScroll, { passive: true })
   window.addEventListener('keydown', onKeydown)
+  document.addEventListener('click', onDocClick)
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', onScroll)
   window.removeEventListener('keydown', onKeydown)
+  document.removeEventListener('click', onDocClick)
 })
 </script>
 
@@ -84,7 +121,42 @@ onBeforeUnmount(() => {
           <span>搜索全站内容</span>
           <kbd>Ctrl K</kbd>
         </RouterLink>
-        <RouterLink to="/login" class="btn btn-dark btn-account">登录 / 注册</RouterLink>
+        <template v-if="auth.isLoggedIn && auth.user">
+          <RouterLink to="/me/points" class="points-pill" aria-label="我的积分">
+            <BaseIcon name="coins" :size="14" />
+            {{ auth.user.points.toLocaleString('zh-CN') }}
+          </RouterLink>
+          <div ref="accountRoot" class="account-menu">
+            <button
+              type="button"
+              class="account-btn"
+              :aria-expanded="accountOpen"
+              aria-haspopup="menu"
+              @click="accountOpen = !accountOpen"
+            >
+              <span class="avatar" aria-hidden="true">
+                <img v-if="auth.user.avatar" :src="auth.user.avatar" alt="" />
+                <template v-else>{{ auth.user.nickname.slice(0, 1).toUpperCase() }}</template>
+              </span>
+              <span class="account-name">{{ auth.user.nickname }}</span>
+              <BaseIcon name="chevron-down" :size="14" />
+            </button>
+            <Transition name="menu">
+              <div v-if="accountOpen" class="account-dropdown" role="menu" aria-label="账户菜单">
+                <RouterLink to="/me" role="menuitem"><BaseIcon name="user" :size="15" />个人中心</RouterLink>
+                <RouterLink to="/me/points" role="menuitem"><BaseIcon name="coins" :size="15" />积分明细</RouterLink>
+                <RouterLink to="/me/records" role="menuitem"><BaseIcon name="receipt" :size="15" />调用记录</RouterLink>
+                <hr />
+                <button type="button" role="menuitem" @click="doLogout">
+                  <BaseIcon name="logout" :size="15" />退出登录
+                </button>
+              </div>
+            </Transition>
+          </div>
+        </template>
+        <button v-else type="button" class="btn btn-dark btn-account" @click="ui.openAuth('login')">
+          登录 / 注册
+        </button>
       </div>
 
       <button
@@ -233,6 +305,7 @@ onBeforeUnmount(() => {
   color: var(--muted);
   font-size: 13.5px;
   text-decoration: none;
+  white-space: nowrap;
   transition:
     border-color var(--dur-header) ease,
     color var(--dur-header) ease;
@@ -256,10 +329,131 @@ onBeforeUnmount(() => {
   font-family: var(--font-sans);
   font-size: 11px;
   color: var(--muted-2);
+  white-space: nowrap;
 }
 
 .btn-account {
   height: 40px;
+}
+
+.points-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.account-menu {
+  position: relative;
+}
+
+.account-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 10px 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--dur-header) ease;
+}
+
+.account-btn:hover {
+  border-color: var(--line-strong);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--brand-grad);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  overflow: hidden;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.account-name {
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 70;
+  min-width: 176px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+
+.account-dropdown a,
+.account-dropdown button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 9px;
+  background: none;
+  font-size: 13.5px;
+  font-weight: 550;
+  color: var(--ink-2);
+  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.account-dropdown a:hover,
+.account-dropdown button:hover {
+  background: var(--brand-softer);
+  color: var(--brand);
+}
+
+.account-dropdown hr {
+  margin: 5px 4px;
+  border: none;
+  border-top: 1px solid var(--line);
+}
+
+.menu-enter-active {
+  transition: opacity var(--dur-header) ease, transform var(--dur-header) ease;
+}
+.menu-leave-active {
+  transition: opacity .15s ease;
+}
+.menu-enter-from,
+.menu-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
 }
 
 .menu-btn {

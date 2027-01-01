@@ -7,5 +7,6 @@ import router from './router'
 import './styles/tokens.css'
 import './styles/reset.css'
 import './styles/base.css'
+import './styles/markdown.css'
 
 createApp(App).use(createPinia()).use(router).mount('#app')
