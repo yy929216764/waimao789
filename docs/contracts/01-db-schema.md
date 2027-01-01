@@ -1,6 +1,6 @@
 # 易运盈跨境服务门户 · 契约 01 数据库 Schema（DB 契约）
 
-> 版本：`v1.0-draft`（草案，待 PM 审阅 + 群主确认后冻结）
+> 版本：`v1.0`（2027-01-01，WP-C01 定稿；冻结生效时点 = PM 合并 PR #5 至 `develop`）
 > 作者：乔峰（BE-1）｜任务：WP-C01｜分支：`contract/WP-C01-api-db-contract`（基线 `origin/develop` = `505c7c0`）
 > 依据：`docs/06` §1–§8（表/索引/缓存/字典/顺序）、`docs/05` §5 / §7（调用与计费）、`docs/02` §4–§5（页面字段）、`docs/03` §5.2（种子数量）、`docs/prd/00-需求基线.md` §7（已签字口径）、`docs/ui/` v1.0
 > 安全约定：本文与配套 SQL 不出现任何口令、密钥、令牌与真实 API Key。
@@ -43,7 +43,7 @@
 
 ### 2.1 对 `docs/06` 的增量补充（原型必需，共 7 列，评审确认）
 
-`docs/06` 各表已给全量字段；以下 7 列为冻结原型路由 / 字段的最小必需补充，均非破坏性（加列），评审确认后写入 `WP-01`：
+`docs/06` 各表已给全量字段；以下 7 列为冻结原型路由 / 字段的最小必需补充，均非破坏性（加列），已评审确认（PM 决策 P5/A5，2027-01-01），写入 `WP-01`：
 
 | 表 | 增量列 | 类型 | 依据 |
 |---|---|---|---|
@@ -52,7 +52,7 @@
 | `portal_agent_ext` | `subtitle` | `varchar(255) DEFAULT NULL` | 原型卡片副标题 / 详情页副标题（`02` §4.3 / §4.6） |
 | `portal_agent_ext` | `highlights_json` | `text DEFAULT NULL` | 详情页「亮点」列表（`02` §4.6），JSON 字符串数组 |
 | `portal_agent_ext` | `tags` | `varchar(255) DEFAULT NULL` | 详情页标签（`02` §4.6），逗号分隔（同 `portal_nav_site.tags` 口径） |
-| `portal_agent_ext` | `publish_status` | `char(1) NOT NULL DEFAULT '0'`，`idx_publish(publish_status)` | 原型 `ITEMS.status` 三态 `online / draft / offline`（`docs/03` §5.2「24 在线 / 1 草稿 / 1 下架」）；基线 `agent_info.status` 只有 `0 正常 / 1 停用` 两态、`agent_info.agent_show` 实为图标 URL 列（`varchar(255)`，见基线 `ruoyi-ai.sql`），**不能**承载三态；取值：`0 上架(在线) / 1 草稿 / 2 下架` |
+| `portal_agent_ext` | `publish_status` | `char(1) NOT NULL DEFAULT '0'`，`idx_publish(publish_status, del_flag)` | 原型 `ITEMS.status` 三态 `online / draft / offline`（`docs/03` §5.2「24 在线 / 1 草稿 / 1 下架」）；基线 `agent_info.status` 只有 `0 正常 / 1 停用` 两态、`agent_info.agent_show` 实为图标 URL 列（`varchar(255)`，见基线 `ruoyi-ai.sql`），**不能**承载三态；取值：`0 上架(在线) / 1 草稿 / 2 下架` |
 | `portal_course` | `tags` | `varchar(255) DEFAULT NULL` | 课程头图区标签（`02` §4.8），逗号分隔 |
 
 > 其余原型展示字段（课时角标 `lesson_count`、时长 `duration_minutes`、讲师 `lecturer`、机构 `org_name`、层级 `level`、封面/图标 `cover`、课程简介 `intro`）均已在 `06` §3.4 覆盖，不新增列。
