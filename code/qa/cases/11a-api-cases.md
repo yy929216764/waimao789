@@ -1,6 +1,7 @@
 # WP-11a 功能与接口用例集（A：接口/契约/后端行为）
 
 > 任务单：WP-11a（派单人 独孤求败，2027-01-01）｜执行人：赵飞燕（QA-1，192.168.31.183）｜分支：`feature/WP-11a-api-tests`，基线 `origin/develop` = `4fe4919`（契约冻结点）
+> **基线口径更新（PM，`docs/07` V3.26/V3.32）**：上文 `4fe4919` / 下文 `3bccb28` 均为**当时推送的历史锚点，保留不改**；此后**被测基线一律按滚动口径**——QA 开工时 `git fetch github develop` 取当时 HEAD 并写进报告首部，跑的过程中不追新号。入库主判据是 `git ls-remote --heads github develop`（匿名 REST 403 属限流、非未入库）。用例断言以 develop 上的契约文件为准；契约已升版：`01-db-schema.md` **v1.1**（增 E6 `sys_config` 复合唯一键）、`03-api-admin.md` **v1.1**（模型出参 `apiKeyConfigured`、`apiKey` 一律不回显含掩码）。门户接口**无 HTTP 400 口径**（统一 `R<T>`，按业务 `code` + `msg` 逐字断言，见 V3.27 冲突 A）。
 > 依据（SSOT）：`docs/contracts/02-api-portal.md` v1.0、`docs/contracts/03-api-admin.md` v1.0（§6/§7/§9/§10/§12）、`docs/03` §5.1/§5.2/§5.4、`docs/05` §7、`docs/06` §4.3–§4.6、`docs/ui/02` 状态枚举
 > 自动化：`code/qa/api/`（Node 18+ 原生 fetch）。「自动化」列给出套件归属；FAIL=缺陷候选，BLOCKED=接口未实现待回归。
 > 格式：按 test-case-template 模板字段压缩为表格式，字段完备（来源/优先级/前置/步骤/期望/证据/风险）；证据统一为「响应 JSON 摘录 + HTTP 码 + 断言输出」，报告脱敏，任何用例不得把口令/Key 写入消息、仓库或报告。
