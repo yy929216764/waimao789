@@ -36,9 +36,10 @@ export const SEL = {
   /** NavsView（v1.1.2，NavsView.vue:112/119/123）站内搜索 + 分类栏 */
   navsSearch: '.navs-search, form[role="search"]',
   navsSearchInput: 'input[aria-label="搜索导航站点"]',
-  /** 契约 v1.1.5 登记 `nav[aria-label="场景分类"]`；现网实码是 `aside.filter-panel[aria-label="站点分类"]`
-   *  （NavsView.vue:145）→ 标签名与 aria 文案两处不符，并集兜住并登记，等叶问 v1.1.7 修正契约行 */
-  catBar: '.filter-panel, nav[aria-label="场景分类"], [aria-label="站点分类"]',
+  /** 叶问 seq=218 裁定 1：契约 §2.5 旧行作废，唯一口径＝原型 `app.js:1047` 逐字的
+   *  `aside.filter-panel[aria-label="站点分类"]`（实码 `NavsView.vue:145`）。
+   *  旧并集里的 `nav[aria-label="场景分类"]` 分支永不命中（「场景分类」在 navs 域不存在，那是 601 文案），已删。 */
+  catBar: 'aside.filter-panel[aria-label="站点分类"]',
   /** R1-02 面包屑（NavsView.vue:117 `nav.crumbs[aria-label="面包屑"]`） */
   navsCrumbs: 'nav.crumbs, nav[aria-label="面包屑"]',
   /** 智能体动态字段输入框（ItemDetailView 实码 `id="field-<code>"`，label 文案含单位与 * ） */
@@ -141,8 +142,11 @@ export const TXT = {
   searchQuickLinks: ['资源导航', 'AI 工具', '资讯', '公开课程'] as const,
   msgSearchGroupFailed: /加载失败，其他结果不受影响/,
   msgSearchEmptyLead: '换个关键词试试',
-  /** NavsView 空态（v1.1.2，NavsView.vue:154/156） */
+  /** NavsView 空态 h2（v1.1.2，NavsView.vue:187） */
   msgNavEmptyTitle: '没有符合条件的站点',
+  /** 叶问 seq=218 裁定 2 落两个键：NavsView 空态回退按钮＝「浏览全部站点」（app.js:1061 ↔ 实码 :190） */
+  btnNavViewAll: '浏览全部站点',
+  /** ItemsView 专用「清空筛选」（ItemsView.vue:375/466）；原型 `app.js:887/973` 是「清除全部筛选」，待黄飞鸿对齐后二选一 */
   btnClearFilters: '清空筛选',
   msgNavCatFailed: '该场景分类暂未开放',
   msgArticlesFailed: '资讯列表加载失败，可重试或返回首页。',

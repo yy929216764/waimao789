@@ -7,10 +7,12 @@ import { ensureServedAnchor } from '../../helpers/assertions';
  * 依据：`test/selector-contract/portal-selectors.md` v1.1.6 §2.5（`catBar`/`msgNavEmptyTitle`）、`docs/ui/02` E-列表空态。
  * 真后端驱动，不用桩响应——同时覆盖种子数据与筛选链路；本文件零百炼真调。
  *
- * 两处「契约名 vs 现网实码」实测差（登记归叶问 v1.1.7，不静默改契约）：
- *  ① `catBar` 登记为 `nav[aria-label="场景分类"]`，实码是 `aside.filter-panel[aria-label="站点分类"]`（NavsView.vue:145）；
- *  ② 空态自助退出按钮 fixtures/契约文案记「清空筛选」，实码是「浏览全部站点」（NavsView.vue:190），
- *     「清空筛选」当前只在 ItemsView 成立（ItemsView.vue:375/466）。
+ * 两处「契约名 vs 现网实码」不符已由叶问 seq=218 裁定（**均判契约错、实码逐字对齐原型**），fixtures 已按裁定收敛单值：
+ *  ① `catBar` ＝ `aside.filter-panel[aria-label="站点分类"]`（`app.js:1047` ↔ `NavsView.vue:145`），
+ *     旧契约行 `nav[aria-label="场景分类"]` 作废——那是当年 fixture 先写错、登记时又拿 fixture 当校准源的双重倒推；
+ *  ② NavsView 空态回退按钮**独立成键** `btnNavViewAll`＝「浏览全部站点」（`app.js:1061` ↔ `:190`），
+ *     「清空筛选」归 ItemsView 专用键（且原型是「清除全部筛选」，待黄飞鸿对齐）；
+ *  另 P3 一条注记：同一按钮在原型 `app.js:1061` 是 `h3`、实码是 `h2`（文案逐字同），归 FE-1 随 M4 死值批收。
  */
 
 const navAnchorProbe = async (page: import('@playwright/test').Page) => {
@@ -35,8 +37,8 @@ test('TC-E02 导航筛选 0 条进空态，退出入口可回到完整列表 @P1
   // 关键词命中时空态提示要指向「换词/清空」，不得泛化为「运营整理中」
   await expect(empty).toContainText('换个关键词');
 
-  // 自助退出入口：实码文案「浏览全部站点」（契约记「清空筛选」→ 两处都认，差异已登记）
-  const exit = empty.getByRole('button', { name: /浏览全部站点|清空筛选/ });
+  // 叶问 seq=218 裁定 2：NavsView 空态回退键名单独成立＝「浏览全部站点」（app.js:1061 ↔ 实码 :190）
+  const exit = empty.getByRole('button', { name: TXT.btnNavViewAll });
   await expect(exit, '空态必须给出可自助退出的入口').toBeVisible();
   await expect(exit).toBeEnabled();
   await exit.click();
