@@ -1,0 +1,239 @@
+-- 【已被取代】本件仅存档（原 sha256 `40f09fecccae2bf199fa4fc1d446429dc7550f315baf89e443b1f4afe6bf79ec`，本行以下逐字未改）：
+--   §Q2c 入口 `'^qa1_[a-z0-9]+[0-9]{14}$'` 把 `pb_*`/`*_live` 挡在 R-a 入口外、`mixed` 抢在 R-b 之前使其仍不可达、
+--   §Q7 窗长 10 分钟在实测 19 分 49 秒静默下会假通过 —— 三条均由 v6 `408f87653349d8f6c1e77a90ee149ce716b0803339f7a9261b75810a15fdb71e` 修正。
+-- QA 夹具账号：生成器签名分类 + 命名空间普查 + 归档=输入 + 显式主键删除集 + 删除前断言 + 活库冻结前置
+-- v5  作者：乔峰(BE-1)  日期：2027-01-02
+-- 状态：**设计定稿，本轮不执行**（活库 + 归属未结，见 §Q0-C 与 §Q7）。是否在本轮之后执行，交 PM 定。
+-- 触发：赵飞燕 seq=295 §八「v5 台账必改五处」全部落地，另加 §Q0-C 那条结构性结论
+-- 前序链：v1 8b151c51… → v2 43415607… → v3 20855e28… → v4 806a3172… → 本件
+--
+-- v5 相对 v4 的改动（F1–F5 = 她 §八 五条；F6–F8 = 我据她 §四/§六 补的结构性改动）：
+--   F1 §Q2 `run_len=13` 必须带 tail 条件（v4 没带 → 07:03 新建的 4 行被静默吸进旧式桶）。
+--   F2 §Q2c R-b 原写法不可达（`group by digit_run` 而两位 seq 长在 digit_run 内部 → 每组必然 rows_=1）。
+--      改为 `group by substring(digit_run,1,12)` + `count(distinct substring(digit_run,13,2)) > 1`。
+--   F3 **停用「第 N 式」计数生成器**：`form` 的分桶边界由「某个字符恰好是不是数字」决定，不是生成器边界（见 F6）。
+--   F4 §Q7 活库前置：两次 `max(create_time)` 读数（跨一个观察窗）相等才允许执行删除；不等即判「阻塞-并发写者」。
+--   F5 §Q4 明写归档粒度＝§Q2 **行级输出（含 user_id）**，禁止用聚合视图当归档件；并解释两个静默丢行机制
+--      （E3 `group_concat` 跳 NULL；E7 `@@session.group_concat_max_len=1024` 拦腰截断）。本件另在首行显式抬升该上限。
+--   F6 **rnd4 统一式**（她 §四，我本地确定性复现）：`qa1_ + base + ISO12 + rnd4 + seq1`。
+--      同一枚生成器、同一批 stamp、同一个 rnd4 token，只因 token 首字符是字母还是数字，v4 把产物分到两个桶：
+--        qa1_fx202701012224**kze1**1 → run_len=12 → third_12_alpha（v4 唯一被保护的那行）
+--        qa1_reg202701012303**4cog**1..7 → run_len=13 → old_12_seq1（v4 的可删候选）
+--      ⇒ 桶边界正是删除权限的边界，而边界落在字符类别上。**这是比 E1 更硬的一击**：分类法不能充当授权依据。
+--   F7 两条不对称规则写进本件（v5 的授权模型基座）：
+--      R-A **form/模式只可用于「排除」，绝不可用于「纳入」**；纳入删除集的唯一合法来源是 owner 签署的显式 user_id 集。
+--      R-B 任何「本轮不得执行」的判定优先于任何「口径已谈拢」——口径正确不等于窗口安全。
+--   F8 §Q1b 命名空间普查：`qa1_*` 只是夹具污染的一个子集（她 §六 实测另有 qa-e2e-* 81 / qa2_* 22 / fe1-* 4 / seed 15），
+--      本件的 65 行不得被读成「夹具总数」。
+
+SET SESSION group_concat_max_len = 1048576;   -- F5：聚合列默认 1024 会静默拦腰截断样本
+
+-- ========== §Q0 根因备忘（已结案） ==========
+-- sys_user.user_name 的 24 字符 = 应用层写入截断：PortalAccountServiceImpl.java:367
+--   （:365 javadoc 写 30；:371 randomSuffix(30-base.length()) 的 width 形参被忽略 :392；:379 generateNickname 另套规则）
+-- ⇒ DEF-REG-02（P3 + P4）一并收；本轮不改（会换掉全队按 user_name 键控的历史读数形态）。
+-- 她 §五 又给了一条活证：`qa1_fx202701012224kze11@` 作为 user_name 在 07:01/07:03 被反复登录——
+--   24 字符截断值正在当显示身份用，这就是 DEF-REG-02 的现实代价，不是纯洁性问题。
+
+-- ========== §Q0-B develop 已入库的 harness 默认值把全队吸进同一个命名空间（本 Run 新取证） ==========
+-- git show github/develop:code/qa/api/lib/config.js:51  →  prefix: process.env.QA1_PREFIX || 'qa1_',
+-- git show github/develop:code/qa/api/lib/domain.js:9-10 →  slice(0, 12) + 进程内 seq（分钟精度，即「旧式」本体）
+-- 同值实测也在别棵树：wt-be1-m4key/code/qa/api/lib/config.js:51、wt-be2-wp04/code/qa/api/lib/config.js:21
+-- ⇒ 任何人从 develop 新检出并跑这套 harness，都会 (1) 用分钟精度 stamp 造歧义，(2) 把号建进 `qa1_` 命名空间。
+-- ⇒ 「前缀 = 归属」在源码层面就不成立；环境变量名本身（QA1_PREFIX）也是 QA-1 专名被别角色复用。
+-- ⇒ 这就是 `QA_NS` 第二笔必须改 **domain.js/config.js 本体**（而不是加旁路文件）的取证依据。
+
+-- ========== §Q0-C 为什么 §Q5 本轮不执行（事实级，不是口径级） ==========
+-- 1) 活库：同一份查询两次读数从 61 涨到 65（复核与执行之间还会继续漂）→ 主键集在生成后即失效。
+-- 2) 争议账号正在被登录（她 §五：06:24:37 / 06:25×3 / 06:27:15 / 07:01:23-24 / 07:03:06-13，源 IP = 183 本机）。
+--    删它 = 改掉一条仍在被使用的物证状态，且会打断别人正在跑的读数。
+-- 3) 生成器边界与删除边界不重合（F6）：v4 的 R2 只挡住了 5 行里的 1 行。
+-- ⇒ 执行前置改为 §Q7；未过 §Q7 不得碰 §Q5。
+
+-- ========== §Q1 可见性拆两列（沿用 v4） ==========
+select (select count(*) from sys_user where user_name like 'qa1%')                          as by_user_name,
+       (select count(*) from sys_user where login_email like 'qa1\_%')                       as by_login_email,
+       (select count(*) from sys_user where user_name like 'qa1%' and login_email is null)   as email_null,
+       (select count(*) from sys_user where user_name like 'qa1%'
+                                         and login_email is not null
+                                         and login_email not like 'qa1\_%')                  as email_prefix_mismatch;
+-- v4 实测（seq=295 §一）：基线已由 61/54/1/6 变为 **65**/…/1/…，等式仍成立；差值是新建行，不是判定变化。
+
+-- ========== §Q1b 命名空间普查（F8；PM 落 V3.67 用这一张，别用 §Q1） ==========
+select case when login_email like 'qa1\_%'      then 'ns:qa1_'
+            when login_email like 'qa-e2e-%'    then 'ns:qa-e2e-'
+            when login_email like 'qa2%'        then 'ns:qa2_'
+            when login_email like 'fe1%'        then 'ns:fe1-'
+            when login_email like '%@eztravia.com' then 'ns:seed-demo'
+            when login_email is null            then 'ns:(email_null)'
+            else 'ns:other' end                       as ns,
+       count(*)                                       as rows_,
+       min(create_time)                               as first_seen,
+       max(create_time)                               as last_seen,
+       (max(create_time) > now() - interval 10 minute) as still_creating
+from sys_user
+group by ns
+order by rows_ desc;
+-- 参照（她 §六 今日实测）：qa1_ 64｜qa-e2e- 81（@qa.example.com 52 + @qa2.example 29）｜qa2_ 22（本 Run 期间仍在建）｜
+--   fe1- 4｜seed/其他 15。**结论：前缀隔离 ≠ 命名空间隔离**——`uk_login_email` 是全表唯一索引，
+--   多套生成器共享同一个键空间；`qa-e2e-*@qa2.example` 与 `qa2_*` 已经在互相占位。
+--   定版建议（给 PM）：命名空间 = **前缀 + 域名 + 时间戳格式** 三者一起声明，每套各自一条互斥 `like` 判式。
+
+-- ========== §Q2 生成器签名分类（纯字符串函数；F1 已修；**结论只作调查线索，不作授权**） ==========
+select s.user_id,
+       coalesce(s.local_part, '(NULL:login_email)') as local_part,
+       coalesce(s.base, '-')                        as base,
+       s.lp_len, s.run_len,
+       coalesce(s.digit_run, '-')                   as digit_run,
+       coalesce(s.tail, '-')                        as tail,
+       case
+         when s.local_part is null                                        then 'email_null_row'
+         -- F6 统一式优先：rnd4 族（ISO12 + 4 位 token + 1 位 seq），不依赖 token 首字符类别
+         when s.local_part regexp '^qa1_[a-z0-9_]+[0-9]{12}[a-z0-9]{4}[0-9]$' then 'rnd4_family'
+         when s.run_len = 12 and s.tail regexp '^[a-z]'                    then 'legacy_third_like'   -- 归并进 rnd4_family，保留仅作对账
+         when s.run_len = 12 and s.tail = ''                              then 'bare_12_noseq'
+         when s.run_len = 13 and s.tail = ''                              then 'old_12_seq1'          -- F1：加了 tail 条件
+         when s.run_len = 13                                              then 'unknown_13_tailed'    -- F1：以前会静默进旧式
+         when s.run_len = 14 and s.tail = ''                              then 'ambiguous_14'
+         when s.run_len = 14                                              then 'ambiguous_14_tailed'
+         when s.run_len >= 15 and s.tail <> ''                            then 'new_14_seq_rnd'
+         when s.run_len >= 15                                             then 'new_14_seq_only'
+         when s.run_len is null
+              and s.tail8 regexp '^[0-9a-z]{8}$'
+              and conv(s.tail8, 36, 10) between 1767225600000 and 1830297600000 then 'epoch36_base36'
+         else 'unknown'
+       end                                          as sig,
+       case when s.run_len = 14 and s.tail = ''
+            then (cast(substring(s.digit_run, 13, 2) as unsigned) = mod(s.utc_sec, 60)) end as sec_hint   -- 仅注记
+from (select u.user_id,
+             substring_index(u.login_email, '@', 1)                                 as local_part,
+             char_length(substring_index(u.login_email, '@', 1))                    as lp_len,
+             regexp_substr(substring_index(u.login_email, '@', 1), '[0-9]{12,16}')  as digit_run,
+             char_length(regexp_substr(substring_index(u.login_email, '@', 1), '[0-9]{12,16}')) as run_len,
+             substring_index(substring_index(u.login_email, '@', 1),
+                     coalesce(regexp_substr(substring_index(u.login_email, '@', 1), '[0-9]{12,16}'), ''), -1) as tail,
+             substring_index(substring(substring_index(u.login_email, '@', 1), 5),
+                     coalesce(regexp_substr(substring_index(u.login_email, '@', 1), '[0-9]{12,16}'), ' '), 1) as base,
+             right(substring_index(u.login_email, '@', 1), 8)                       as tail8,
+             unix_timestamp(u.create_time)                                          as utc_sec,
+             u.create_time
+      from sys_user u
+      where u.user_name like 'qa1%' or u.login_email like 'qa1\_%') s
+order by s.create_time, s.user_id;
+-- 判式为什么不再需要「另算 flag」自检：sig 是单值 CASE，且各档按 run_len 不相交区间 + tail 二分为结构互斥。
+-- 本轮真实风险不是重叠而是**落空**（v4 的 F1/F6 都是落空），所以自检重点是对账 + 逐 sig 抽样人工看。
+-- ⚠ base 段一律写 `[a-z0-9_]+`（含下划线）：现网实测 base 有 `pb_a` / `_live` / `poor2` / `c1a` 等形态。
+--   我 v5 初稿写的是 `[a-z0-9]+`，本地复算即漏掉 `qa1_pb_a2027…kze11` 与 `qa1__live2027…cog3` 两形——
+--   **这正是赵飞燕 v1 拦我的 D2（base 假定纯字母）在同一件里的复发**，改法与原因都记在她 seq=235 §二.2。
+--   凡新增结构式，请先拿现网真实 base 跑一遍再发，别拿手挑的样本自证。
+-- v5 预期变化（可判定的验收点，若一字不差说明改动没生效）：
+--   v4 的 `third_12_alpha` 1 行 + `old_12_seq1` 里 07:03 那 4 行 → 合并为 **`rnd4_family` 5 行**；
+--   `old_12_seq1` 应回落到 41 量级；`unknown` 不应再含带字母尾的 13 位行。
+
+-- ========== §Q2b 对账自检（可直接跑） ==========
+select (select count(*) from sys_user
+         where user_name like 'qa1%' or login_email like 'qa1\_%')             as source_rows,
+       (select count(distinct user_id) from sys_user
+         where user_name like 'qa1%' or login_email like 'qa1\_%')             as source_ids,
+       (select count(*) from sys_user
+         where (user_name like 'qa1%' or login_email like 'qa1\_%')
+           and substring_index(login_email,'@',1) is null)                     as email_null_rows,
+       'expect source_rows = source_ids'                                       as expectation;
+-- 可证与不可证要说清：§Q2 的派生表与 §Q1 用同一条 WHERE，所以「分类不掉行」是构造性质，不值得为此再写一遍计数；
+-- 真正会错的是**分错档（落空）**，而那只能靠下面的逐 sig 计数 + Σ == source_rows + 人工抽样发现。
+-- 自检 2（逐 sig 计数 + 行级样本）：把 §Q2 去掉 order by 原样包一层后
+--   select sig, count(*) rows_, count(distinct user_id) ids_,
+--          group_concat(local_part order by user_id separator ' | ') samples
+--   from ( <§Q2 主体> ) t group by sig order by rows_ desc;
+--   Σrows_ 必须等于本条 source_rows；任何 sig 非零的「落空档」逐行落表。**归档请用 §Q2 行级输出，不要拿这条聚合视图（F5）。**
+
+-- ========== §Q2c ambiguous_14 的同批兄弟行裁决（F2 已修可达性） ==========
+select substring(x.digit_run, 1, 12)                          as stamp12,
+       count(*)                                               as rows_,
+       count(distinct substring(x.digit_run, 13, 2))          as seq_candidates_,
+       count(distinct x.base)                                 as bases_,
+       group_concat(distinct coalesce(x.base,'(null)') order by x.base separator ',')                 as base_set,
+       group_concat(distinct coalesce(x.local_part,'(NULL)') order by x.local_part separator ' | ')    as members,
+       case when count(distinct x.base) > 1 and count(distinct substring(x.digit_run,13,2)) > 1
+                 then 'mixed — 逐行看（同 stamp 跨 base 且末两位多值）'
+            when count(distinct x.base) > 1 then 'shared_stamp (R-a 推断，非确证)'
+            when count(distinct substring(x.digit_run, 13, 2)) > 1 then 'inproc_seq (R-b)'
+            else 'ambiguous_14 (R-c 不删)' end                as verdict
+from (select u.user_id,
+             substring_index(u.login_email,'@',1) as local_part,
+             regexp_substr(substring_index(u.login_email,'@',1), '[0-9]{12,16}') as digit_run,
+             substring_index(substring(substring_index(u.login_email,'@',1),5),
+                     coalesce(regexp_substr(substring_index(u.login_email,'@',1), '[0-9]{12,16}'),' '), 1) as base
+      from sys_user u
+      where (u.user_name like 'qa1%' or u.login_email like 'qa1\_%')
+        and substring_index(u.login_email,'@',1) regexp '^qa1_[a-z0-9]+[0-9]{14}$') x
+group by stamp12
+order by rows_ desc, stamp12;
+
+-- ========== §Q3 归属与计数分列（阈值 100；三态归属） ==========
+select i.id                                                   as invocation_id,
+       i.user_id,
+       coalesce(substring_index(u.login_email,'@',1), '(NULL:login_email)') as account,
+       u.user_id is null                                       as user_row_missing,
+       u.login_email is null                                   as email_missing,
+       i.status, i.duration_ms, i.cost_points, i.cost_quota, i.refund_flag, i.total_tokens,
+       i.create_time,
+       (i.duration_ms >= 100 and i.status in ('1','2','3'))    as counts_as_live_v2,
+       (i.duration_ms >= 1000 and i.status in ('1','2','3'))   as counted_by_rejected_v1
+from portal_invocation i
+         left join sys_user u on u.user_id = i.user_id
+where i.id >= 1001
+order by i.id;
+-- 起账 9（1008 + 1011–1018）不受归属争议影响；受影响的是「谁的 9 次」。
+-- 三态归属：确证是 QA-1 = 1014/1015/1016/1018｜已排除 QA-1、未指向任何人 = 1013/1017 与 rnd4 族建号｜两说 = 1012。
+-- 门禁台账未受本批新号影响（她 §十 实测：portal_invocation 仍 18 行、max(id)=1018、max(create_time)=06:16:07 ✓）。
+
+-- ========== §Q4 归档＝§Q5 的输入（粒度已锁死为行级） ==========
+-- 1) §Q2 **行级输出**落 tsv（含 user_id, local_part, base, sig）→ qa1-fixture-inventory-<UTC>.tsv
+-- 2) §Q3 落 tsv → qa1-invocation-attribution-<UTC>.tsv
+-- 3) 两份 sha256sum 进台账
+-- 4) inventory 里对 rnd4 族 5 行逐行标注「归属/识别未结，禁止删除」（不是只钉当初那 1 行）
+-- **禁止用 §Q2b 自检 2 的聚合视图当归档件**：两个静默丢行机制都会让它残缺——
+--   E3 `group_concat` 跳过 NULL（唯一 email_null 行会整条消失）；
+--   E7 `@@session.group_concat_max_len` 默认 1024（她实测样本在 1024 字节处被拦腰截断，45 行只出 44 个）。
+--   残缺的「主键级冻结」文件比没有文件更危险，因为 §Q5 的删除集正是从它生成。
+
+-- ========== §Q5 写路径（本轮不执行；纳入必须 owner 签署的显式主键集，R-A） ==========
+-- 唯一合法输入：§Q4 行级归档件里、由账号归属人**逐枚签署**的 user_id 列表。
+-- 三条进集规则（不变）：R1 owner 确证；R2 未结案线索一律排除；R3 有 invocation 行的 user_id 必须先完成主键级冻结。
+-- 本轮**明确不进**（她 §八.3 已扩到 5 行）：
+--   rnd4_family 全族 = qa1_fx202701012224kze11 / qa1_reg…cog1 / qa1_dup…cog2 / qa1_lo…cog6 / qa1_c1a…cog7
+--   待查 2 枚（…22111 / …22121）、ambiguous_14 的 R-c 行、bare_12_noseq、unknown（qa1int/qa1low/qa1ops/qa1py06049500）
+-- 排除侧可以用模式（R-A 的不对称性），纳入侧不可以：
+--   and substring_index(login_email,'@',1) not regexp '^qa1_[a-z0-9_]+[0-9]{12}[a-z0-9]{4}[0-9]$'
+-- start transaction;
+--   -- 前置：§Q7 通过 + §Q6 返回 0 行
+--   delete from portal_credit_account where user_id in (<ids>);
+--   delete from portal_free_quota     where user_id in (<ids>);
+--   delete from sys_user_role         where user_id in (<ids>);
+--   delete from sys_user_post         where user_id in (<ids>);
+--   delete from sys_user              where user_id in (<ids>);
+-- commit;   -- 跑完第 1 条先核行数变化 == 预期
+-- 不删 portal_invocation / sys_logininfor / sys_oper_log（台账与审计是唯一权威口径）。
+-- 不进 PortalDemoAdminServiceImpl.reset()（生产包不得携带按命名习惯删用户的启发式）。
+
+-- ========== §Q6 删除前断言（名单已按 F6 扩到 rnd4 全族；期望 0 行） ==========
+select user_id, user_name, coalesce(login_email,'(NULL)') as login_email
+from sys_user
+where user_id in (<ids>)
+  and ( user_name in ('qa1int','qa1low','qa1ops')
+        or login_email in ('qa1low@local.test','qa1ops@local.test')
+        or substring_index(login_email,'@',1) regexp '^qa1_[a-z0-9_]+[0-9]{12}[a-z0-9]{4}[0-9]$'  -- rnd4 全族
+        or login_email like 'qa1py%'                                                              -- 未识别生成器物证
+        or login_email like 'qa1\_fx202701012211%' or login_email like 'qa1\_fx202701012212%' );  -- 待查 2 枚
+-- 断言的价值不在名单本身（名单会变），而在于删除集的正确性不依赖「命名恰好不撞」。
+-- 注意：本条用的是 §Q2 的 rnd4 结构式，所以**它跟着签名走**，不会再出现「v4 只挡住 5 行里的 1 行」。
+
+-- ========== §Q7 活库冻结前置（F4；本轮不通过） ==========
+select (select max(create_time) from sys_user
+         where user_name like 'qa1%' or login_email like 'qa1\_%')   as t_readmark_1;
+-- 做法：读一次 → 等一个观察窗（建议 ≥10 分钟，覆盖一轮套件时长）→ 再读一次。
+-- 判据：两次 max(create_time) 相等，且 §Q1b 的 still_creating 对每个 ns 都为 0，才允许进入 §Q6/§Q5。
+-- 本轮实测：qa1_ 侧 07:03:30 仍在建、qa2_ 侧 07:08:40→07:14:04 仍在建、183 侧 07:03 仍在登录该争议账号
+--   ⇒ **§Q7 不通过 → §Q5 本轮不执行**；台账请记「阻塞-并发写者」，不要记「通过」。
+-- 另给 PM 一条问询（她 §十）：06:24:36 / 07:01:23 / 07:03:10–30 三个时刻，183 侧谁的 Run 在跑门户注册与登录。

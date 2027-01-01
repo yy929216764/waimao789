@@ -53,12 +53,15 @@ test('TC-E02b 无关键词时不得渲染空态（列表正常出数据） @P2',
   await expect(page.locator(SEL.emptyState)).toHaveCount(0);
   // R1-02 面包屑 + R1-01 三列栅格留证（计算样式，不用目测）
   await expect(page.locator(SEL.navsCrumbs).first(), 'NavsView 应保留面包屑导航（R1-02）').toBeVisible({ timeout: 15_000 });
-  const cols = await page
-    .locator('.nav-grid')
-    .first()
+  // G5 判据（貂蝉 seq=283 §四）：navs 的 loading 容器 `:176 div.nav-grid` 与内容态同类名**同标签**，
+  // 黄飞鸿那套 `ul.` 限定在这里用不上 → 必须先自证"被测栅格不是骨架"再读列数，否则骨架态也能读出 3 列（假绿）。
+  const navGrid = page.locator('.nav-grid').first();
+  await expect(navGrid.locator('.skeleton'), 'G5：读数前骨架必须已退场').toHaveCount(0, { timeout: 20_000 });
+  await expect(navGrid.locator('> *'), 'G5：读数前栅格必须已有真实行').not.toHaveCount(0, { timeout: 20_000 });
+  const cols = await navGrid
     .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length)
     .catch(() => -1);
-  test.info().annotations.push({ type: '站点网格列数', description: `${cols} 列（R1-01 要求 3 列）` });
+  test.info().annotations.push({ type: '站点网格列数', description: `${cols} 列（R1-01 要求 3 列；G5 已先证非骨架）` });
 });
 
 // 601 停用分类由 TC-E03b 覆盖（e03-fail-states.spec.ts），此处不重复计例。
