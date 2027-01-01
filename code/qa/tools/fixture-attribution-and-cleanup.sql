@@ -1,3 +1,7 @@
+-- 【已被取代】本件为 v1：§1 的分类判式有两处缺陷（尾段 `[a-z0-9]+` 吃数字 → 旧式行同时命中 form_old_12 与 form_third；
+--   `[a-z]+` 不容 base 内数字/下划线 → `c1a`/`pb_a`/`poor2`/`_live`/`typ` 三段全 0），且 §2 的预算阈值 `duration_ms>=1000`
+--   会把 1018（666ms、status=2 取消退款样本）判成 0。现行有效件＝`fixture-attribution-and-cleanup-v2.sql`
+--   （乔峰 v2，§Q1–§Q5）与赵飞燕复核件 `fixture-form-classifier-verified.sql`（§A–§F）；本件仅留档，勿再执行。
 -- QA 夹具账号：指纹核真 + 归属分列 + 可选清理（草稿，需 QA-1 复核后才可执行）
 -- 作者：乔峰(BE-1)　日期：2027-01-02　状态：DRAFT，未经赵飞燕/PM 认可不得跑 §5
 -- 缘起：`sys_user.user_name` 的读数全部停在 24 字符，而仓库 DDL 写的是 varchar(30)
