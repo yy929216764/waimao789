@@ -112,8 +112,8 @@ watch(() => [route.query.ch, route.query.q], () => {
       <h1>跨境资讯</h1>
       <p class="contents-sub">行业动态与政策速递，免登录浏览；标注快照日期，来源外链仅供溯源。</p>
       <div class="contents-tools">
-        <nav class="ch-tabs" role="tablist" aria-label="资讯频道">
-          <button type="button" role="tab" class="ch-tab" :class="{ active: !activeCh }" :aria-selected="!activeCh" @click="navigate('')">
+        <nav class="channel-tabs" role="tablist" aria-label="资讯频道">
+          <button type="button" role="tab" class="channel-tab" :class="{ active: !activeCh }" :aria-selected="!activeCh" @click="navigate('')">
             全部 <span class="ch-count">{{ allCount }}</span>
           </button>
           <button
@@ -121,7 +121,7 @@ watch(() => [route.query.ch, route.query.q], () => {
             :key="c.id"
             type="button"
             role="tab"
-            class="ch-tab"
+            class="channel-tab"
             :class="{ active: activeCh === c.channelCode }"
             :aria-selected="activeCh === c.channelCode"
             @click="navigate(c.channelCode)"
@@ -158,7 +158,7 @@ watch(() => [route.query.ch, route.query.q], () => {
     <template v-else>
       <ul class="article-list">
         <li v-for="a in articles" :key="a.id">
-          <RouterLink :to="`/content/${a.id}`" class="article-card">
+          <RouterLink :to="`/content/${a.id}`" class="content-card">
             <span class="article-cover" :class="`ch-${a.channelCode}`" aria-hidden="true">
               <BaseIcon name="doc" :size="22" />
             </span>
@@ -217,12 +217,12 @@ watch(() => [route.query.ch, route.query.q], () => {
   gap: 14px;
   flex-wrap: wrap;
 }
-.ch-tabs {
+.channel-tabs {
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
 }
-.ch-tab {
+.channel-tab {
   border: none;
   background: transparent;
   color: var(--muted);
@@ -231,10 +231,10 @@ watch(() => [route.query.ch, route.query.q], () => {
   border-radius: 12px;
   cursor: pointer;
 }
-.ch-tab:hover {
+.channel-tab:hover {
   color: var(--brand);
 }
-.ch-tab.active {
+.channel-tab.active {
   background: #fff;
   color: var(--brand);
   font-weight: 650;
@@ -273,7 +273,7 @@ watch(() => [route.query.ch, route.query.q], () => {
   height: 118px;
   border-radius: 18px;
 }
-.article-card {
+.content-card {
   display: flex;
   gap: 16px;
   background: #fff;
@@ -284,7 +284,7 @@ watch(() => [route.query.ch, route.query.q], () => {
   color: inherit;
   transition: box-shadow 0.18s ease, transform 0.18s ease;
 }
-.article-card:hover {
+.content-card:hover {
   box-shadow: 0 10px 26px rgb(15 23 42 / 8%);
   transform: translateY(-2px);
 }
@@ -445,6 +445,19 @@ watch(() => [route.query.ch, route.query.q], () => {
   }
   .contents-tools {
     align-items: stretch;
+  }
+  /* docs/ui/03 §39：频道条 ≤640 单行横滚（勿换行撑高），同 G8 口径 */
+  .channel-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .channel-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .channel-tab {
+    flex: 0 0 auto;
+    white-space: nowrap;
   }
 }
 </style>

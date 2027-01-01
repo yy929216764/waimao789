@@ -69,6 +69,20 @@
 
 - `emptyState` / `failState` 为既有键，本笔起覆盖范围扩展至 `#/items`（:371/:462 与 :361/:452；空态文案按「有无筛选」分叉、含「清空筛选」回退；单 Tab 失败不影响另一 Tab）。
 - URL 参数口径：`?tab=` 默认 `agents` 不落 URL；`sort=popular` 为默认值不落 URL；关键词仅提交时入 URL。
+- **类名轨道备注**：`docs/ui/04` §7.2 行 4 裁定工具箱/AI 工具切换 canonical 为 `.ai-tool-tabs`/`.ai-tool-tab`（`client.css:929/1069`），但 `ItemsView`（FE-2 黄飞鸿 `e9a4c13`）落地用的是 `.items-tabs`/`.items-tab`。文件所有权归 FE-2，本契约按现名登记；FE-2 对齐改名当笔本表同步升版，此前 QA 按 `.items-tabs` 断言**不因轨道差异判缺陷**。
+
+## 2.7 v1.1.8 类名双轨收口（`docs/ui/04` §7.2 裁定 → FE-1 改名与契约同笔，§7.1 规则 3）
+
+改名 PR 即本笔：`ContentsView` / `ContentDetailView` 生产类名已切 canonical，**§7.3 的并集过渡锚点自本笔起作废，QA 删除旧名**（`.article-card`/`.ch-tabs`/`.ch-tab` 在门户域不再存在）。
+
+| fixture 键（建议） | 选择器 | 实码位置 | 备注 |
+|---|---|---|---|
+| `articleCard` | `.content-card` | `pages/ContentsView.vue:161`（样式 :276/:287） | 资讯列表卡，同名两义已消歧（UI-R1.1-04 关闭） |
+| `channelTabs` | `.channel-tabs[role="tablist"]` | `pages/ContentsView.vue:115` | 频道切换容器；≤640 单行横滚已补（:450–461，`03` §39） |
+| `channelTab` / `channelTabActive` | `.channel-tab` / `.channel-tab.active` | `pages/ContentsView.vue:116/:124`（样式 :225/:237） | `aria-selected` 随 `?channel=` |
+| `articleShell` | `article.article-shell` | `pages/ContentDetailView.vue:142`（样式 :249/:260/:555） | 正文壳，新登记键（§7.2 行 3） |
+
+- 「相关阅读」卡（`ContentDetailView.vue:185`，子结构 `.content-card-top` :186 / `.content-card-foot` :192）本就同名同概念，维持不动。
 
 ## 3. STORAGE / 请求头 —— 门户会话
 

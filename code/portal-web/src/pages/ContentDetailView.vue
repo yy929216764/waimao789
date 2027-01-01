@@ -139,7 +139,7 @@ watch(() => route.params.id, (id) => {
     </section>
 
     <template v-else-if="article">
-      <article class="article-card" :class="catClass()">
+      <article class="article-shell" :class="catClass()">
         <div class="article-head">
           <RouterLink class="content-channel" :to="`/contents?channel=${article.channelCode}`">
             <BaseIcon :name="channelIcon()" :size="13" /> {{ article.channelName }}
@@ -246,7 +246,7 @@ watch(() => route.params.id, (id) => {
 .article-skeleton .skeleton {
   height: 14px;
 }
-.article-card {
+.article-shell {
   position: relative;
   max-width: 880px;
   margin: 0 auto;
@@ -257,7 +257,7 @@ watch(() => route.params.id, (id) => {
   box-shadow: var(--shadow-sm);
   overflow: hidden;
 }
-.article-card::before {
+.article-shell::before {
   content: '';
   position: absolute;
   inset: 0 0 auto;
@@ -552,7 +552,7 @@ watch(() => route.params.id, (id) => {
   .article-page {
     padding: 16px 0 56px;
   }
-  .article-card {
+  .article-shell {
     padding: 28px 22px 22px;
     border-radius: 20px;
   }
