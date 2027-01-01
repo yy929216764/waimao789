@@ -1,6 +1,6 @@
 # API 契约 · 02 门户前台接口（public / auth / tool）
 
-> 版本：v1.0-draft（2027-01-01，WP-C01 草案，待 PM 评审后随 PR 合入 `develop` 冻结）
+> 版本：v1.0（2027-01-01，WP-C01 定稿；冻结生效时点 = PM 合并 PR #5 至 `develop`）
 > 来源与优先级：`docs/05` §3/§6/§7/§9 > `docs/02` §3–§4 与 `docs/ui/01`/`02` > 原型 `assets/js/app.js`/`store.js` 实测；字段名与类型以 `01-db-schema.md` 为准（数据库列 → 出参为同名驼峰）。
 > 范围：门户前台（游客 + C 端登录用户）使用的全部接口。管理后台接口见 `03-api-admin.md`。
 
@@ -135,7 +135,7 @@
       "level": "basic", "lessonCount": 8, "durationMinutes": 150, "tags": ["新手"] }
   ],
   "courseTotal": 6,
-  "hotKeywords": ["海外经销商", "报价单", "关税", "哈萨克斯坦", "TikTok", "利润测算"]
+  "hotKeywords": ["海外经销商", "报价", "关税", "哈萨克斯坦", "TikTok", "利润测算"]
 }
 ```
 
@@ -232,7 +232,7 @@
 |---|---|
 | 入参 | `q`（必填，trim 后 1–50 字符；空串返回 200 空结果）+ 可选 `type`（`all` 默认 / `sites` / `agents` / `toolbox` / `articles` / `courses`） |
 | 出参 `data` | `SearchResult`: `{ "q": "…", "total": 12, "groups": { "sites": {...}, "agents": {...}, "toolbox": {...}, "articles": {...}, "courses": {...} } }`，每组 = `{ "total": N, "items": [ …对应 Card ], "failed": false }`；`type≠all` 时仅返回该组 |
-| 条数上限 | `sites` 10、`agents` 6、`toolbox` 8、`articles` 6、`courses` 6（原型实测）；`total` = 各组命中总数之和 |
+| 条数上限 | `sites` 10、`agents` 6、`toolbox` 8、`articles` 6、`courses` 6；各组 `total` 为**全量命中数**，`items` 按上限截断展示（组头计数与「查看全部」用 `total`）；顶层 `total` = 各组命中总数之和。其中 `toolbox` 8 / `articles` 6 / `courses` 6 与原型一致，**`sites` 10 / `agents` 6 上限属契约新增约定**（原型为全量渲染，前端接受，`group.total` 保留全量数） |
 | 匹配范围 | 站点（site_name/summary/tags，仅上架且分类启用）、智能体（agentName/subtitle/summary/tags，仅在线）、工具箱（itemCode/itemName/summary + 环节名，仅上架）、文章（title/summary/tags，仅已发布）、课程（courseName/subTitle/lecturer/tags，仅上架）；MySQL `LIKE` |
 | 失败隔离 | 单组异常 → 该组 `{ "total": 0, "items": [], "failed": true }`，整体仍 200（`docs/ui/02` §2） |
 
@@ -383,10 +383,13 @@
 | 门户/后台令牌隔离 | §1.2；门户令牌调后台接口 401/403 |
 | 只读接口 P95 ≤ 300ms | 公开接口走缓存（`01-db-schema.md` §10 / `docs/06` §6） |
 
-## 8. 待评审确认项（本文件相关）
+## 8. 评审确认结论（v1.0 定稿，本文件相关）
 
-1. 首页固定位数量（`agents` 4 / `sites` 10 / `courses` 3）与 `hotKeywords` 6 词为常量口径，需与冻结原型实测核对（出入时只调常量，不改接口结构）。
-2. 搜索结果分组上限（10/6/8/6/6）与分组 `failed` 字段为新增约定，需前端 A 确认可落地。
-3. `requestNo` 重复且原记录为终态（失败/超时）时返回普通 JSON `R`（非 SSE），成功时重放 SSE，需前端 A 确认。
-4. 资讯正文统一按 Markdown 白名单渲染（无 `content_format` 列）、免责声明为前端固定文案；课程/智能体字段名已对齐数据库驼峰（`courseName`、`subTitle`、`lecturer`、`lessonCount`、`durationMinutes`），前端 A 需按本契约字段名对接。
-5. 智能体三态发布 `portal_agent_ext.publish_status`（`0 上架 / 1 草稿 / 2 下架`）为对 `docs/06` 的第 7 个增量列（因基线 `agent_info.status` 仅两态、`agent_show` 实为图标 URL），需 PM 评审确认后写入 `WP-01`。
+> 2027-01-01 定稿：以下各项均已确认，按结论落入本文件相应章节。
+
+1. 首页固定位数量（`agents` 4 / `sites` 10 / `courses` 3）与 `hotKeywords` 6 词为常量口径 —— **已确认**。PM 同意按常量；叶问对照冻结原型实测数量全部一致（agents 4 / sites 10 / courses 3 / hotKeywords 6）；1 处常量差异已修正：§3.1 示例 `hotKeywords` 第 2 词由「报价单」改为「报价」（原型首页 hero 与搜索页均为「报价」，其余 5 词一致）。
+2. 搜索结果分组上限（10/6/8/6/6）与分组 `failed` 字段 —— **已确认**。叶问确认可落地（单组 `failed=true` 仅渲染该组失败提示、不阻塞其他组）；§3.15 已注明 `group.total` 为全量命中数、`items` 按上限截断展示；站点 10 / 智能体 6 上限属契约新增约定，前端接受。
+3. `requestNo` 重复三分支（成功重放 SSE / 处理中普通 JSON / 终态普通 JSON）—— **已确认**。叶问确认按响应 `Content-Type` 分流（`text/event-stream` → SSE 解析；`application/json` → `R` 分支），三分支均可落地。
+4. 资讯正文统一按 Markdown 白名单渲染（无 `content_format` 列）、免责声明为前端固定文案；课程/智能体字段名已对齐数据库驼峰（`courseName`、`subTitle`、`lecturer`、`lessonCount`、`durationMinutes`、`publishStatus`）—— **已确认**。
+5. 智能体三态发布 `portal_agent_ext.publish_status`（`0 上架 / 1 草稿 / 2 下架`）为对 `docs/06` 的第 7 个增量列 —— **已确认**。PM 决策 P5/A5 同意，7 个增量列整体同意并写入 `WP-01` 种子 SQL（`V1.0.x`）。
+6. SSE 事件序列（`meta` / `content` / `done` / `error`，§5.2）、错误固定文案表（§1.3）、12 路由映射（§6）—— **已确认**，叶问确认可直接落地，无阻塞项（骨架 HTTP 级 401 兜底文案与契约略有差异，WP-08 一律优先后端 `msg`，契约口径以 `R.code` 分支为准，无冲突）。
