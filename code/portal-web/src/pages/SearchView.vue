@@ -370,7 +370,7 @@ watch(
 .item-badge {
   font-size: 12px;
   color: var(--brand);
-  background: rgb(20 80 242 / 8%);
+  background: rgb(4 92 242 / 8%);
   border-radius: 999px;
   padding: 2px 9px;
 }
@@ -407,7 +407,7 @@ watch(
   display: grid;
   place-items: center;
   color: var(--brand);
-  background: rgb(20 80 242 / 8%);
+  background: rgb(4 92 242 / 8%);
   margin-bottom: 14px;
 }
 .search-empty h2 {

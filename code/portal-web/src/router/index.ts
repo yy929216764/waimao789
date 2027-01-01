@@ -5,6 +5,8 @@ declare module 'vue-router' {
   interface RouteMeta {
     /** 页面标题（写入 document.title，同时作为占位页标题来源） */
     title?: string
+    /** 未登录即在当前页弹登录弹窗的门禁页（docs/ui/02 §1 P-游客引导） */
+    portalAuthGate?: boolean
   }
 }
 
@@ -84,13 +86,13 @@ export const routes: RouteRecordRaw[] = [
     path: '/me',
     name: 'me',
     component: () => import('@/pages/MeView.vue'),
-    meta: { title: '个人中心' },
+    meta: { title: '个人中心', portalAuthGate: true },
   },
   {
     path: '/me/points',
     name: 'me-points',
     component: () => import('@/pages/MePointsView.vue'),
-    meta: { title: '积分明细' },
+    meta: { title: '积分明细', portalAuthGate: true },
   },
   {
     path: '/me/records',

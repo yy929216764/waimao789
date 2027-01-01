@@ -339,8 +339,6 @@ watch(() => [route.query.cat, route.query.q], () => {
   border: 1px solid var(--line);
   border-radius: 18px;
   padding: 18px 14px;
-  position: sticky;
-  top: 92px;
 }
 .filter-group {
   padding: 0 4px;
@@ -501,6 +499,7 @@ watch(() => [route.query.cat, route.query.q], () => {
   font-size: 14px;
   letter-spacing: -0.03em;
   border: 1px solid rgb(255 255 255 / 80%);
+  box-shadow: inset 0 0 0 1px rgb(10 16 32 / 3%);
   line-height: 1;
 }
 .nav-card-main {

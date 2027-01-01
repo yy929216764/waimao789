@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | **v1.1.9**（v1.0=3f6cedc；v1.1=91d057b；v1.1.1=c62fdd5；v1.1.2=6d130bf；v1.1.3=a35ab22；v1.1.4=8f24c41；v1.1.5=1c58aa1 R1 收口；v1.1.6=详情两页 + Me 三页落地；v1.1.7=`#/items` 锚点登记（`e9a4c13` 实测行号）；v1.1.8=类名双轨收口（`.content-card`/`.channel-tabs`/`.channel-tab`/`.article-shell` 与改名同笔，§7.3 并集作废）；v1.1.9=`#/` HomeView 锚点补登记（UI-R1.2-02，seq=100 误报名以本表为准）+ UI-R1.2-01 修复同笔（`.hero-copy{min-width:0}`，390 溢出归零）） |
+| 版本 | **v1.1.9**（v1.0=3f6cedc；v1.1=91d057b；v1.1.1=c62fdd5；v1.1.2=6d130bf；v1.1.3=a35ab22；v1.1.4=8f24c41；v1.1.5=1c58aa1 R1 收口；v1.1.6=详情两页 + Me 三页落地（PENDING_PAGES 门户域全部解除暂缓，仅剩 ItemsView 归 FE-2）；v1.1.7=`#/items` 锚点登记（黄飞鸿 `e9a4c13` 实测行号，父基线 7cb365e）——ItemsView 自本笔起不再是 FE-2 例外；v1.1.8=类名双轨收口：`.content-card`/`.channel-tabs`/`.channel-tab`/`.article-shell` 与改名同笔登记（`docs/ui/04` §7.1 规则 3），§7.3 并集过渡锚点作废，QA 收敛删旧名；**v1.1.9=两笔同批合并登记**——(甲) `#/` HomeView 锚点按实码真名补登记（`portal-selectors.md` §2.8，UI-R1.2-02；seq=100 的 `announce-pill`/`news-panel`/`panel-zero` 为误报名，以 §2.8 为准）+ UI-R1.2-01 修复同笔（`.hero-copy{min-width:0}`，390 溢出归零）；(乙) UI-R1.1-03 升 P1 的登录弹窗随路由清理 QA 回归口径（`85b28f7`，分「非门禁路由 `.modal-panel` 恒 0」与「`meta.portalAuthGate` 门禁页由目标页自身重弹」两口径））** |
 | 基线 | GitHub `develop`（本提交父 SHA 见 `git log -1 --format=%P HEAD`，真仓库 40 位 SHA 以推送后 REST 读数为准） |
 | 起草 | 叶问（FE-1），锚点全部取自 develop 实码与已冻结文档，非推测 |
 | 消费 | 赵飞燕（QA-1，API 断言文案）、陈圆圆（QA-2，Playwright E2E） |

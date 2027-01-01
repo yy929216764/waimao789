@@ -330,7 +330,7 @@ watch(() => [route.query.lv, route.query.q], () => {
 .course-level {
   font-size: 11.5px;
   color: var(--brand);
-  background: rgb(20 80 242 / 8%);
+  background: rgb(4 92 242 / 8%);
   border-radius: 6px;
   padding: 1px 8px;
   font-weight: 600;
