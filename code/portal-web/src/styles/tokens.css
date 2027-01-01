@@ -1,0 +1,158 @@
+/* ============================================================================
+ * portal-web 设计变量单一来源（Design Tokens）
+ * 口径：docs/ui/01-design-tokens.md v1.0（2027-01-01 冻结，取自冻结原型实测）
+ * 约束：下列变量名与取值原样保留；组件样式 / 主题仅引用本文件变量，不得另起一套色值。
+ * ============================================================================ */
+
+:root {
+  /* ---- 1. 基础色板（Core） ---- */
+  --ink: #0a1020;
+  --ink-2: #1e293b;
+  --muted: #667085;
+  --muted-2: #98a2b3;
+  --canvas: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #fbfcfe;
+  --line: rgba(10, 16, 32, .08);
+  --line-strong: rgba(10, 16, 32, .14);
+  --brand: #045cf2;
+  --brand-strong: #0348c4;
+  --brand-soft: #edf3ff;
+  --brand-softer: #f5f8ff;
+  --violet: #6d5efc;
+  --success: #0f9960;
+  --success-soft: #e9f7f0;
+  --warning: #c77700;
+  --warning-soft: #fef4e5;
+  --danger: #d92d20;
+  --danger-soft: #fdecea;
+
+  /* ---- 1.1 补充取值（原型实测口径，docs/ui/01 §1） ---- */
+  --brand-grad: linear-gradient(145deg, #0b6bff 0%, #045cf2 46%, #3b3fe0 100%);
+  --brand-disabled: #b9c9e8;
+  --focus-ring: 0 0 0 4px rgba(4, 92, 242, .10);
+  --error-ring: 0 0 0 4px rgba(217, 45, 32, .08);
+  --mask: rgba(8, 13, 25, .48);
+  --mask-blur: blur(6px);
+  --toast-bg: rgba(10, 16, 32, .92);
+  --toast-success: #7ee2b8;
+  --toast-fail: #ff9a8f;
+  --nav-track-bg: rgba(10, 16, 32, .035);
+  --skeleton-from: #eef1f6;
+  --skeleton-to: #f6f8fb;
+
+  /* ---- 2. 分类色（8 套 .cat-* 的默认值，由 8 个 .cat-* 类覆盖） ---- */
+  --cat: #045cf2;
+  --cat-soft: #eaf1ff;
+  --cat-grad: linear-gradient(135deg, #eef4ff 0%, #dbe8ff 100%);
+
+  /* ---- 3. 频道色（资讯三子频道：news / policy / market） ---- */
+  --channel-news: #045cf2;
+  --channel-policy: #0f9960;
+  --channel-market: #d97706;
+
+  /* ---- 4. 工具箱类型色（5 类形态） ---- */
+  --type-ai: #6d5efc;
+  --type-calc: #0d9488;
+  --type-template: #045cf2;
+  --type-data: #4f46e5;
+  --type-nav: #d97706;
+
+  /* ---- 5. 圆角、阴影与字体 ---- */
+  --radius-sm: 10px;
+  --radius: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --shadow-xs: 0 1px 2px rgba(10, 16, 32, .04);
+  --shadow-sm: 0 2px 6px rgba(10, 16, 32, .035), 0 12px 28px -18px rgba(10, 16, 32, .18);
+  --shadow-md: 0 6px 16px rgba(10, 16, 32, .05), 0 28px 56px -28px rgba(10, 16, 32, .26);
+  --shadow-brand: 0 10px 28px -10px rgba(4, 92, 242, .45);
+  --font-sans: "Inter", "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", "PingFang SC",
+    "HarmonyOS Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --font-display: "Inter", "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", "PingFang SC",
+    "HarmonyOS Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --header-h: 72px;
+
+  /* ---- 5.1 组件固定尺寸（组件契约用，docs/ui/01 §5） ---- */
+  --btn-h: 42px;
+  --btn-h-sm: 34px;
+  --btn-h-lg: 52px;
+  --input-h: 44px;
+  --input-radius: 11px;
+  --modal-radius: 22px;
+  --pill-h: 24px;
+
+  /* ---- 6. 断点（媒体查询不能读取 CSS 变量，此处仅文档口径，样式内按数值书写） ----
+   * ≤1600px Hero 比例与搜索宽 ｜ ≤1320px 顶栏导航收紧 ｜ ≤1180px 卡片列数降级
+   * ≤980px 两栏→单栏、顶栏导航收起（移动端） ｜ ≤768px 页面边距缩小
+   * ≤640px 列表单列、频道切换横向滚动、容器边距 32px ｜ ≤560px 登录注册弹窗底部抽屉
+   * 容器：width: min(1600px, calc(100% - 64px))
+   */
+
+  /* ---- 7. 动效（docs/ui/01 §5 / §6） ---- */
+  --dur-toast: .32s;
+  --dur-modal: .28s;
+  --dur-shimmer: 1.4s;
+  --dur-header: .22s;
+  --ease-modal: cubic-bezier(.2, .9, .25, 1);
+}
+
+/* 8 套分类色（分类 → 颜色类绑定：market=blue / product=violet / marketing=rose / sales=cyan
+ * / logistics=amber / compliance=emerald / store=indigo / finance=teal；不得引入第 9 套色） */
+.cat-blue {
+  --cat: #045cf2;
+  --cat-soft: #eaf1ff;
+  --cat-grad: linear-gradient(135deg, #eef4ff 0%, #dbe8ff 100%);
+}
+
+.cat-violet {
+  --cat: #6d5efc;
+  --cat-soft: #f0edff;
+  --cat-grad: linear-gradient(135deg, #f3f0ff 0%, #e3ddff 100%);
+}
+
+.cat-rose {
+  --cat: #dd3f7c;
+  --cat-soft: #ffeef4;
+  --cat-grad: linear-gradient(135deg, #fff1f6 0%, #ffdfea 100%);
+}
+
+.cat-cyan {
+  --cat: #0891b2;
+  --cat-soft: #e6f7fb;
+  --cat-grad: linear-gradient(135deg, #eefbfe 0%, #d5f2f8 100%);
+}
+
+.cat-amber {
+  --cat: #d97706;
+  --cat-soft: #fef3e2;
+  --cat-grad: linear-gradient(135deg, #fff7ea 0%, #fde9c8 100%);
+}
+
+.cat-emerald {
+  --cat: #0f9960;
+  --cat-soft: #e7f7ef;
+  --cat-grad: linear-gradient(135deg, #effaf4 0%, #d3f1e0 100%);
+}
+
+.cat-indigo {
+  --cat: #4f46e5;
+  --cat-soft: #eef0ff;
+  --cat-grad: linear-gradient(135deg, #f2f3ff 0%, #e0e3ff 100%);
+}
+
+.cat-teal {
+  --cat: #0d9488;
+  --cat-soft: #e6f7f4;
+  --cat-grad: linear-gradient(135deg, #effbf9 0%, #d0f0eb 100%);
+}
+
+/* prefers-reduced-motion：全部动效降为 0.001ms（docs/ui/01 §6） */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-toast: 0.001ms;
+    --dur-modal: 0.001ms;
+    --dur-shimmer: 0.001ms;
+    --dur-header: 0.001ms;
+  }
+}
