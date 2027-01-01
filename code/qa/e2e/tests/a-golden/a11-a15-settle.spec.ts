@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { ensureLoggedUpAccount } from '../../fixtures/accounts';
 import { captureInvoke } from '../../fixtures/net';
-import { SEL, TXT } from '../../fixtures/selectors';
+import { SEL, STORAGE, TXT } from '../../fixtures/selectors';
 import { SEED } from '../../fixtures/seed';
 import { assertLedgerSum } from '../../helpers/assertions';
 
@@ -58,7 +58,7 @@ test('TC-A13 生成中取消：置失败并退回，重复取消被拒 @P1 @bloc
   const { frames } = await cap.collect(20_000).catch(() => ({ frames: [] as { event: string; data: unknown }[] }));
   const meta = frames[0]?.event === 'meta' ? (frames[0].data as { invocationId: string }) : undefined;
   test.skip(!meta, '未捕获 meta，改用结果页取消按钮路径（落地后二选一）');
-  const token = await page.evaluate(() => localStorage.getItem('token') ?? ''); // 键名按叶问落地校准
+  const token = await page.evaluate((k) => localStorage.getItem(k) ?? '', STORAGE.token);
   const base = process.env.QA_API_BASE ?? 'http://192.168.31.183:6039';
   const cancel1 = await request.post(`${base}/portal/tool/invocations/${meta!.invocationId}/cancel`, {
     headers: { Authorization: `Bearer ${token}` },

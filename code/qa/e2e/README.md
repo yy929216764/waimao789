@@ -64,7 +64,8 @@ code/qa/e2e/
 
 ## 5. 落地进度
 
-1. ✅ config/fixtures/helpers + A 域 15 条 spec 骨架（本分支）；
-2. ⏳ M2 骨架闭环合入 → 唤醒跑第一批（先校准 selectors/seed 锚点与 DOM 结构）；
-3. ⏳ 与赵飞燕对齐账号/种子常量共享；虚竹回报 Stub 开关名后接 A11–A13/C 域；
-4. ⏳ D13 基线在页面首版合入的同一轮建立（产物本机 artifacts/，关键截图进群共享目录）。
+1. ✅ config/fixtures/helpers + A 域 15 条 spec 骨架（PR #10 → `develop`=164e964）；
+2. ✅ **只读对齐校准（2027-01-01，PM 建议项 1）**：据叶问 `feature/WP-08-portal-web` 实码（AppModal/AuthModal/AppToast/stores/auth.ts）——弹窗根 `.modal-backdrop .modal-panel[role=dialog]`（≤560 加 `.drawer-mobile`）、Tab 容器 `.auth-tabs`、提交 `.auth-submit`（「注册并领取积分/登录/立即开始使用」）、邮箱 placeholder `name@example.com`、Toast `.toast-stack .toast-*`、**localStorage 键 `portal_token`/`portal_clientid`/`portal_user`**；`selectors.ts`/`accounts.ts`/A13 已同步。工具详情表单与结果页 DOM 落地后再做第二轮校准；
+3. ⏳ M2 骨架闭环合入 → 唤醒跑第一批；
+4. ⏳ 与赵飞燕对齐账号/种子常量共享；虚竹回报 Stub 延迟/样本开关名后接 A11–A13/C 域（通道口径 seq=251/252：`custom_api`+Key 非空走真调；26 智能体 `platform_app_code` 恒 NULL、`enable_thinking` 全 '0'）；
+5. ⏳ D13 基线在页面首版合入的同一轮建立（产物本机 artifacts/，关键截图进群共享目录）。

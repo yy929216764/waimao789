@@ -1,9 +1,16 @@
 /**
  * 契约/UI 派生选择器集中定义（docs/ui/02 状态类名 + docs/03 §5.1 文案锚点）。
  * 页面落地若类名有出入，只改本文件（对不上属缺陷，登记群内而非静默改）。
+ * 2027-01-01 只读对齐校准：叶问 feature/WP-08-portal-web（AppModal/AuthModal/AppToast 实码）。
  */
 export const SEL = {
-  authModal: '.auth-modal',
+  /** AuthModal 经 AppModal Teleport 渲染：backdrop + panel(role=dialog aria-modal)；移动端加 .drawer-mobile */
+  modalBackdrop: '.modal-backdrop',
+  authModal: '.modal-backdrop .modal-panel[role="dialog"]',
+  authTabs: '.auth-tabs',
+  authSubmit: '.auth-submit',
+  toastStack: '.toast-stack',
+  toast: '.toast',
   skeleton: '.skeleton',
   genSkeleton: '.gen-skeleton',
   emptyState: '.empty-state',
@@ -12,11 +19,20 @@ export const SEL = {
   refundNote: '.refund-note',
   sandboxLoading: '.sandbox-loading',
   resultFrame: 'iframe[sandbox]',
-  toast: '[class*="toast"]',
+} as const;
+
+/** 门户会话存储键（portal-web src/stores/auth.ts 实测，勿与后台混淆） */
+export const STORAGE = {
+  token: 'portal_token',
+  clientid: 'portal_clientid',
+  user: 'portal_user',
 } as const;
 
 export const TXT = {
   btnUse: /开始使用|立即使用/,
+  btnRegisterSubmit: '注册并领取积分', // AuthModal 注册 Tab 提交按钮（已对齐实码）
+  btnLoginSubmit: '登录',
+  btnStartNow: '立即开始使用', // 注册成功赠送页
   msgExpired: '登录状态已过期，请重新登录',
   msgEmailDup: '该邮箱已注册，请直接登录',
   msgBadCred: '邮箱或密码错误',
