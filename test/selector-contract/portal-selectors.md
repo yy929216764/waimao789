@@ -27,8 +27,8 @@
 
 | fixture 键 | 选择器 | 实码位置 | 备注 |
 |---|---|---|---|
-| `navsSearch` | `.navs-search` | `pages/NavsView.vue`（含 `role="search"` 表单） | 导航站内搜索框 |
-| `catBar` | `.cat-bar` | `pages/NavsView.vue`（`aria-label="场景分类"`） | 分类筛选条 |
+| `navsSearch` | `form[role="search"]`（class `.navs-search`，含 `input[aria-label="搜索导航站点"]`） | `pages/NavsView.vue`（v1.1.5 起位于 catalog-bar 右侧） | 导航站内搜索框 |
+| `catBar` | `nav[aria-label="场景分类"]`（v1.1.5 R1-02 重构后＝左侧 `.filter-panel`，≤980 转横滚条；与 QA fixture 选择器一致） | `pages/NavsView.vue` | 分类筛选面板 |
 | `searchIdle` | `.search-idle` | `pages/SearchView.vue` | 无关键词初始态（不发请求） |
 | `emptyLinks` | `.search-empty .empty-links` | `pages/SearchView.vue` | 空态四快捷入口容器 |
 | `resultGroup` | `.result-group` | `pages/SearchView.vue` | 分组区块（每组一个） |

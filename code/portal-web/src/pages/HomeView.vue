@@ -162,7 +162,7 @@ onMounted(load)
 
 <style scoped>
 .hero {
-  background: linear-gradient(135deg, #0f2a6b, #1450f2 58%, #2f7cf6);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--brand) 62%, var(--ink)), var(--brand) 58%, color-mix(in srgb, var(--brand) 72%, #fff));
   color: #fff;
   border-radius: 24px;
   padding: 34px 30px 26px;
@@ -198,7 +198,7 @@ onMounted(load)
   border-radius: 16px;
   padding: 8px 10px 8px 16px;
   max-width: 640px;
-  color: var(--muted, #6b7480);
+  color: var(--muted);
 }
 .hero-input {
   flex: 1;
@@ -252,7 +252,7 @@ onMounted(load)
 }
 .panel {
   background: #fff;
-  border: 1px solid var(--line, #e5e9f0);
+  border: 1px solid var(--line);
   border-radius: 18px;
   padding: 16px 18px;
 }
@@ -278,12 +278,12 @@ onMounted(load)
   display: inline-flex;
   align-items: center;
   font-size: 12.5px;
-  color: var(--brand, #1450f2);
+  color: var(--brand);
   text-decoration: none;
   white-space: nowrap;
 }
 .panel-zero {
-  color: var(--muted, #6b7480);
+  color: var(--muted);
   font-size: 13px;
   margin: 8px 0 2px;
 }
@@ -328,7 +328,7 @@ onMounted(load)
 }
 .news-meta {
   font-size: 12px;
-  color: var(--muted, #6b7480);
+  color: var(--muted);
 }
 .agent-row {
   display: flex;
@@ -349,7 +349,7 @@ onMounted(load)
   display: grid;
   place-items: center;
   background: rgb(20 80 242 / 8%);
-  color: var(--brand, #1450f2);
+  color: var(--brand);
   flex-shrink: 0;
 }
 .agent-body {
@@ -364,14 +364,14 @@ onMounted(load)
 }
 .agent-sub {
   font-size: 12px;
-  color: var(--muted, #6b7480);
+  color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .agent-pts {
   font-size: 11.5px;
-  color: var(--brand, #1450f2);
+  color: var(--brand);
   white-space: nowrap;
 }
 .site-chips {
@@ -384,7 +384,7 @@ onMounted(load)
   justify-content: center;
   gap: 5px;
   width: 100%;
-  border: 1px solid var(--line, #e5e9f0);
+  border: 1px solid var(--line);
   background: #fafbfd;
   border-radius: 12px;
   padding: 9px 8px;
@@ -393,8 +393,8 @@ onMounted(load)
   cursor: pointer;
 }
 .site-chip:hover {
-  border-color: var(--brand, #1450f2);
-  color: var(--brand, #1450f2);
+  border-color: var(--brand);
+  color: var(--brand);
 }
 .course-row {
   display: grid;
@@ -413,7 +413,7 @@ onMounted(load)
 }
 .course-meta {
   font-size: 12px;
-  color: var(--muted, #6b7480);
+  color: var(--muted);
 }
 .fail-state {
   display: flex;
@@ -432,7 +432,7 @@ onMounted(load)
   display: grid;
   place-items: center;
   background: #f1f4f9;
-  color: var(--muted, #6b7480);
+  color: var(--muted);
   margin-bottom: 14px;
 }
 .fail-state h2 {
@@ -441,7 +441,7 @@ onMounted(load)
   margin: 0 0 6px;
 }
 .fail-state p {
-  color: var(--muted, #6b7480);
+  color: var(--muted);
   margin: 0 0 20px;
 }
 .fail-actions {
