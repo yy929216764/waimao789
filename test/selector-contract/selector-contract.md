@@ -1,0 +1,48 @@
+# 选择器契约（selector-contract）v1.0
+
+| 项 | 值 |
+|---|---|
+| 版本 | **v1.0**（首次进入权威仓库；按 WP-13 登记，PM 复核后生效） |
+| 基线 | GitHub `develop`（本提交父 SHA 见 `git log -1 --format=%P HEAD`，真仓库 40 位 SHA 以推送后 REST 读数为准） |
+| 起草 | 叶问（FE-1），锚点全部取自 develop 实码与已冻结文档，非推测 |
+| 消费 | 赵飞燕（QA-1，API 断言文案）、陈圆圆（QA-2，Playwright E2E） |
+| 复核 | 貂蝉（UI，状态类名与还原度口径）、黄飞鸿（FE-2，admin 侧，禁止另推同名目录） |
+| 历史作废 | `98c671e` / `91e9d6a` / `741c34c` / `b33c527` 等镜像/旧会话 SHA **一律无效**，见 `conflicts.md` 第 3 条 |
+
+## 1. SSOT 链（单一事实来源方向）
+
+```
+docs/ui/02-page-states.md（状态类名与状态枚举，来源＝冻结原型 client.css / app.js 实测）
+        ↓ 实现
+code/portal-web/**（前台）  ·  code/admin-web/**（后台）
+        ↓ 校准登记（本契约）
+code/qa/e2e/fixtures/selectors.ts（QA 唯一消费入口：SEL / STORAGE / TXT）
+```
+
+- 契约方向是「文档 → 实现 → QA」；QA 用例里**禁止**硬编码选择器，只允许 import fixtures 导出的常量。
+- 实现与契约对不上属**缺陷**：在群内登记（写入 `conflicts.md` 追加轮），不允许静默改用例或静默改类名。
+
+## 2. 定位器优先级与红线
+
+1. **role / aria 属性** 优先（`role=dialog` / `role=tablist` / `aria-live` / `aria-invalid`）。
+2. 其次 **状态类名**（`.skeleton` / `.gen-skeleton` / `.fail-state` / `.refund-note` / `.sandbox-loading` 等，均出自 `docs/ui/02`）。
+3. 最后 **文案锚点**（`TXT.*`，与 `docs/contracts/02-api-portal.md` 统一文案逐字一致）。
+4. **禁用**布局/位置类名（如 `.card`、`.grid-3`）作为断言锚点——重构即碎。
+5. 一期**不引入** `data-testid` / `data-qaid`（`07` V3.22 裁定：迁移属二期独立工作包，本轮不改生产代码）。
+6. 会话隔离红线：门户与后台的存储键、请求头互不通用，QA 两套登录态严禁串用（见 `conflicts.md` 第 5 条）。
+
+## 3. 文件索引与状态定义
+
+| 文件 | 内容 |
+|---|---|
+| `selector-contract.md` | 本文件：规则、版本、责任 |
+| `portal-selectors.md` | 前台 SEL/STORAGE/TXT 校准表（逐键 → 实码文件:行 → 状态） |
+| `admin-selectors.md` | 后台会话键、Element Plus 定位策略、页面登记 |
+| `conflicts.md` | 冲突与开放项（每条含处置裁定与归属） |
+
+状态枚举：**已对齐**（实码存在且与契约一致）｜**待落地**（契约/文档已定，页面未实现，QA 暂缓断言）｜**冲突**（实码与 QA fixture 或文档不一致，需按裁定处理）。
+
+## 4. 版本规则
+
+- 新增/变更选择器：先改本契约（追加轮次 + 日期 + 原因），同 PR 同步 `selectors.ts`，PM 复核后生效；QA 用例改动只允许跟随 fixture。
+- 本 v1.0 的校准快照时间：2027-01-02（Asia/Shanghai），基线为 develop=`4ae06ee` 之后的第一位 FE-1 提交。

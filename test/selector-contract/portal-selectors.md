@@ -1,0 +1,55 @@
+# 前台选择器校准表（portal-web）
+
+消费入口：`code/qa/e2e/fixtures/selectors.ts`（SEL / STORAGE / TXT）。本表逐键登记实码锚点，行号以基线 develop 为准。
+
+## 1. SEL — 状态类名选择器
+
+| SEL 键 | 选择器 | 实码位置（文件:行/标识） | 文档锚点 | 状态 |
+|---|---|---|---|---|
+| `modalBackdrop` | `.modal-backdrop` | `src/components/base/AppModal.vue`（backdrop + Teleport） | `docs/ui/02` §2 | 已对齐 |
+| `authModal` | `.modal-backdrop .modal-panel[role="dialog"]` | `AppModal.vue:82–83`（`role="dialog"` + `aria-modal="true"`） | `docs/ui/03` 弹窗 | 已对齐 |
+| （移动抽屉） | `.modal-panel.drawer-mobile` | `AppModal.vue:80`（`drawerOnMobile`）/ `:174` 样式 | `docs/ui/02` ≤980 收纳 | 已对齐 |
+| `authTabs` | `.auth-tabs` | `src/components/auth/AuthModal.vue:158`（`role="tablist" aria-label="登录或注册"`，双 Tab 按钮「登录/注册」） | `docs/ui/03` AuthModal | 已对齐 |
+| `authSubmit` | `.auth-submit` | `AuthModal.vue:143`（成功页「立即开始使用」）+ 表单提交按钮同键名 | `docs/ui/03` | 已对齐 |
+| `toastStack` | `.toast-stack` | `src/components/base/AppToast.vue:10`（`aria-live="polite"`） | `docs/ui/03` Toast | 已对齐 |
+| `toast` | `.toast`（`toast-{kind}` 变体，`role="status"`） | `AppToast.vue:12` | `docs/ui/03` | 已对齐 |
+| `skeleton` | `.skeleton` | `LegalModal.vue`、`placeholder/PagePlaceholder.vue`、`pages/ItemDetailView.vue`、`pages/ResultView.vue` | `docs/ui/02` L-骨架 | 已对齐（覆盖页面为已实现集，占位页见 conflicts 1） |
+| `genSkeleton` | `.gen-skeleton` | `pages/ResultView.vue`（生成中 5 行骨架） | `docs/ui/02` §结果页 | 已对齐 |
+| `emptyState` | `.empty-state` | **无实码**（Home/Navs/Contents/Courses 等仍为占位页） | `docs/ui/02` E-列表空态（client.css:413） | 待落地 |
+| `searchEmpty` | `.search-empty` | **无实码**（`pages/SearchView.vue` 占位，7 行） | `docs/ui/02` §搜索 | 待落地 |
+| `failState` | `.fail-state` | `ItemDetailView.vue`、`ResultView.vue`、`ToolDetailView.vue` | `docs/ui/02` X-失败态 | 已对齐 |
+| `refundNote` | `.refund-note` | `ResultView.vue`（绿色胶囊「本次消耗积分已退回」） | `docs/ui/02` X-调用失败 | 已对齐 |
+| `sandboxLoading` | `.sandbox-loading` | `components/tool/SandboxFrame.vue` | `docs/ui/02` §结果页 | 已对齐 |
+| `resultFrame` | `iframe[sandbox]` | `SandboxFrame.vue:127–128`（`sandbox="allow-scripts"` 不含 `allow-same-origin`；`referrerpolicy="no-referrer"`） | `05` §6 沙箱四条 | 已对齐 |
+
+## 2. STORAGE / 请求头 —— 门户会话
+
+| 键 | 值 | 实码位置 | 备注 |
+|---|---|---|---|
+| token | `portal_token` | `src/stores/auth.ts:8` | 与后台 `admin-web.token` 严格隔离 |
+| clientid | `portal_clientid` | `stores/auth.ts:9` | 注入 `clientid` 请求头 |
+| 用户快照 | `portal_user` | `stores/auth.ts:10` | 仅展示缓存，不作登录判据 |
+| 请求头 | `Authorization: Bearer <token>` + `clientid` | `src/api/http.ts`（store 注入） | **token 绝不入 URL**（安全红线） |
+| 401 行为 | `onUnauthorized` → 当前页弹 AuthModal + 记录 `redirect` 回跳，**不整页跳转** | `api/http.ts` + `docs/ui/02` §2 | 契约文案「登录状态已过期，请重新登录」 |
+
+## 3. TXT — 文案锚点（与契约逐字一致）
+
+| TXT 键 | 文案 | 契约出处（`docs/contracts/02-api-portal.md`） |
+|---|---|---|
+| `msgExpired` | 登录状态已过期，请重新登录 | :43（401） |
+| `msgNoPerm` | 无权查看该结果 | :44（403） |
+| `msgEmailDup` | 该邮箱已注册，请直接登录 | :45（**500**，弹窗切「登录」Tab 保留邮箱；勿与 D-2 的 400 混淆，见 conflicts 5） |
+| `msgAgentGone` | 该工具已下架或不存在 | :50（601） |
+| `msgProcessing` | 该请求正在处理中，请稍候 | :59（幂等重放在途，500+`data.invocationId`） |
+| `msgBadCred` | 邮箱或密码错误 | 契约 400 统一文案 |
+| `msgReqUsed` | 请求号已被使用 | 契约幂等节 |
+| `msgRefundModel/Timeout/Empty/Cancel` | 模型调用失败/响应超时/返回为空/已取消调用，本次消耗已退回 | 契约退款节 + `docs/ui/02` X-调用失败 |
+| `btnRegisterSubmit` | 注册并领取积分 | AuthModal 注册 Tab 实码（已校准） |
+| `btnLoginSubmit` | 登录 | AuthModal 登录 Tab 实码 |
+| `btnStartNow` | 立即开始使用 | `AuthModal.vue:143` |
+| `btnUse` | `/开始使用\|立即使用/` | **待修**：实码为「开始使用/登录后使用」（`ItemDetailView.vue:249`）与「去使用」（`ToolDetailView.vue:121`），见 conflicts 2 |
+
+## 4. 已实现 / 占位页面快照（校准范围声明）
+
+- 已实现（本表锚点有效）：`ToolDetailView` / `ItemDetailView` / `ResultView` + AuthModal/AppModal/AppToast/SandboxFrame/LegalModal。
+- 占位（契约文本先行，QA 断言**暂缓**）：`HomeView` / `NavsView` / `ContentsView` / `CoursesView` / `SearchView` / `MeView` 系列 / `LoginView` / `RegisterView`（登录以 AuthModal 为准）。

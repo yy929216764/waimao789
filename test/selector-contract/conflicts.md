@@ -1,0 +1,48 @@
+# 冲突与开放项清单
+
+每条含：现象 → 证据 → 处置裁定 → 归属。解除一条更新一条，不删历史行。
+
+## 1. 死选择器：`.empty-state` / `.search-empty` 无实码
+
+- 现象：`fixtures/selectors.ts` 已定义，`code/portal-web/src` 全量 grep 零命中。
+- 证据：占位页清单——`SearchView.vue` 仅 7 行；`HomeView` / `NavsView` / `ContentsView` / `CoursesView` / `MeView*` 均无业务 class。
+- 裁定：**待落地**，非缺陷。类名以 `docs/ui/02`（E-列表空态 / §搜索）为最终口径；页面实现（WP-08 步骤 5–7）落地当轮，叶问按实码复核并升契约小版，QA-2 之前不得启用这两条断言、也不得删（保留为验收位）。
+- 归属：叶问（复核）/ 陈圆圆（暂缓断言）。
+
+## 2. `TXT.btnUse` 与实码 CTA 文案不符
+
+- 现象：fixture 为 `/开始使用|立即使用/`；实码 `ItemDetailView.vue:249`＝「开始使用 / 登录后使用（未登录）/ 生成中…（提交中）」，`ToolDetailView.vue:121`＝「去使用」。
+- 裁定：契约以实码+`docs/ui/03` 为准，建议正则扩为 `/开始使用|去使用|登录后使用/` 并按状态拆分键（`btnUseGuest` / `btnUseAuthed` / `btnGenerating`）。**本轮不改 fixtures**（QA 生产断言变更走 QA PR），登记为待校准项。
+- 归属：陈圆圆下轮同步 `selectors.ts`，叶问契约 v1.1 复核。
+
+## 3. 历史契约 SHA 全部作废（通道事故遗留）
+
+- 现象：旧会话回报的 `98c671e` / `91e9d6a` / `741c34c` / `b33c527` 在真 GitHub 与 114 四本仓库均查无对象（`07` V3.11/V3.15/V3.22 三度实证），仅存在于 183 镜像或已丢失。
+- 裁定：本目录（`test/selector-contract/` 4 文件，直进 develop 首笔）为**唯一有效契约**；PM 按 WP-13 记 v1.0。任何人不得再推镜像分叉或同名目录——**黄飞鸿禁止推 `test/selector-contract`**（V3.22 ④）。
+- 归属：全员。
+
+## 4. `data-testid` 体系与状态类名体系的口径差
+
+- 现象：早期「貂蝉契约三件套」按 `data-testid` 清单起草（`07` V3.10 ③）；入仓实码采用**状态类名 + role/aria + 文案锚点**，无任何 `data-testid`。
+- 裁定：一期以本契约为准（不改生产代码）；貂蝉 WP-10b 视觉走查时同步复核类名还原度；`data-qaid` 统一迁移立为**二期独立工作包**。
+- 归属：貂蝉（复核）/ 叶问（契约维护）。
+
+## 5. 注册域两条 400/500 用例不得混同（D-2 相关）
+
+- 契约 `02-api-portal.md:45`：**邮箱已注册** → 业务码 **500** + 文案「该邮箱已注册，请直接登录」→ 弹窗自动切「登录」Tab 并保留邮箱。
+- D-2 派单口径：**email 缺失 / 空串 / 非法格式** → HTTP **400**，文案按契约原样（必填/格式两条），且要求入仓后重跑（`07` V3.11 ④）。
+- 裁定：两类入参、两条断言路径，QA-1 的 register 边界用例必须分开计数；D-2（虚竹）入仓前该用例保持失败计数不放宽。
+- 归属：赵飞燕（用例）/ 虚竹（修复）。
+
+## 6. E2E 登录态：storageState 未配置
+
+- 现象：`playwright.config.ts` 三个 project 无 `storageState`；登录靠 UI 流（`registerViaUi` 已对齐 AuthModal 实码）。
+- 裁定：本轮维持 UI 登录流（同时验证登录链路）；后端联调稳定后可加 `apiLogin` helper 预置 `portal_token`，属 QA 内部提速，不改生产代码。
+- 归属：陈圆圆。
+
+## 7. 跨端会话键（防串用红线）
+
+- 门户：`portal_token` / `portal_clientid` / `portal_user`（`portal-web/src/stores/auth.ts:8–10`）。
+- 后台：`admin-web.token` / `admin-web.clientid`（`admin-web/src/stores/auth.ts:10–11`）。
+- 裁定：两端请求头同为 `Authorization: Bearer` + `clientid`，但存储键与账号体系互不通用；QA 任何用例不得以一侧登录态访问另一侧接口来「造数」，跨 token 数据隔离用例（QA-1）以门户令牌为准。
+- 归属：赵飞燕 / 陈圆圆。
