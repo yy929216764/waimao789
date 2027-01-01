@@ -1,0 +1,54 @@
+# 构建产物
+target/
+build/
+dist/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+
+# 依赖与缓存
+node_modules/
+.flattened-pom.xml
+.gradle
+
+# 本地配置与凭据（严禁提交真实口令 / Key / Token）
+.env
+.env.*
+!.env.example
+application-local.yml
+application-dev-local.yml
+*.sql.bak
+*.bak
+*.zip
+
+# 日志与运行时数据
+*.log
+*.log.gz
+logs/
+upload/
+tmp/
+/data/
+
+# IDE 与 OS
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+.settings/
+.project
+.classpath
+.DS_Store
+Thumbs.db
+
+# 群协作 / 运行时目录
+.qoder/
+.qoder-collab-runtime/
+.qoder-sop-runtime/
+.qoder-*-runtime/
+.codex-runtime/
+.claude/
+
+# 参考材料（不入库）
+易运盈*源码与部署包/
+老板ai对话记录.txt
