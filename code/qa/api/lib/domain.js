@@ -16,7 +16,13 @@ function strongPassword() {
 }
 
 async function registerUser(email, password) {
-  const r = await http.post('/auth/portal/register', { email, password });
+  // M4 实证 DEF-REG-01：后端 register 强制 passwordConfirm（PortalAccountServiceImpl.java:82-85），
+  // 与冻结契约 02 §4.1 入参口径不符，且 portal-web/src/api/auth.ts:10 不提交该字段。
+  // 默认仍按契约形态发（缺陷保持可见）；QA1_REGISTER_CONFIRM=1 只用于让后续用例能建档，
+  // 契约形态由 70-m4-regressions.js REG-01 持续断言，不在其它用例里放宽。
+  const body = { email, password };
+  if (process.env.QA1_REGISTER_CONFIRM === '1') body.passwordConfirm = password;
+  const r = await http.post('/auth/portal/register', body);
   return r;
 }
 
@@ -33,6 +39,10 @@ async function adminLogin() {
     clientId: cfg.admin.clientId,
     grantType: 'password',
   };
+  // M4 实证 DEF-ADM-01：基线 /auth/login 不带 tenantId 返回 500「请求处理失败」，
+  // 而契约 02 §1.1 反向锚定行的 PasswordLoginBody 清单未列 tenantId。
+  // QA1_ADMIN_TENANT 仅用于让后台用例能建会话；口径差由 ADM-90 断言留痕。
+  if (process.env.QA1_ADMIN_TENANT) body.tenantId = process.env.QA1_ADMIN_TENANT;
   const r = await http.post('/auth/login', body, { clientid: cfg.admin.clientId });
   return r;
 }
