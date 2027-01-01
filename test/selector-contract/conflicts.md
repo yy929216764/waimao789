@@ -66,6 +66,14 @@
 ## 10. 空态回退文案与面包屑类名双轨 —— **v1.1.14 收口（PM V3.70 ⑤/⑥ 裁定）**
 
 - 本条第 9 项末尾「三页三值」中的 **Contents/Courses=「清空筛选」已作废**：该串在冻结原型中 0 命中（`app.js` 全文 grep），canonical 为 `查看全部资讯`（`app.js:1148`）/ `查看全部课程`（`app.js:1236`），由黄飞鸿 v1.1.12 立键、叶问 v1.1.14 改齐实码（`ContentsView.vue:163`、`CoursesView.vue:148`）；连带 `NavsView.vue:187–188` 空态标题/说明按 `app.js:1061` 改单态（原实码自创「没有符合条件的站点」+ `q` 三元）。本笔后 `grep -rn 清空筛选 code/portal-web/src` = **0**（仅存 `clearFilters()` 函数名）。§9 原文按「不删历史条目」纪律保留，以本条为准。
-- 面包屑双轨：`ItemDetailView.vue`/`ToolDetailView.vue` 原用单数 `.crumb`（原型无此名，`app.js:446` 为 `crumbsHtml` → `.crumbs`），其余三页用 `.crumbs` → 同概念两名，违反 `docs/ui/04` §7.1 原则 2。v1.1.14 起唯一实现为 `components/base/BaseCrumbs.vue`，**QA 主锚取 `nav[aria-label="面包屑"]`**（陈圆圆 `qa2-r7-selectors.full.ts` 的 `navsCrumbs` 已同口径），`.crumbs` 为类名锚点；单数 `.crumb` 本仓命中 0。
+- 面包屑双轨：`ItemDetailView.vue`/`ToolDetailView.vue` 原用单数 `.crumb`（原型无此名，`app.js:446` 为 `crumbsHtml` → `.crumbs`），其余三页用 `.crumbs` → 同概念两名，违反 `docs/ui/04` §7.1 原则 2。v1.1.14 起**类名锚点统一为复数 `.crumbs`、主锚统一为 `nav[aria-label="面包屑"]`**，**但「唯一实现」是我写过头的话**（〔v1.1.17 纠偏，貂蝉 `40d7e5b` §7.15 新立 **UI-R1.2-05 P2**〕现头 `e352f8c` 实为锚点唯一、实现两轨：6 页 import `components/base/BaseCrumbs.vue`（含黄飞鸿 `e352f8c` 刚收的 `ItemsView`）+ 3 页内联 `NavsView.vue:117`/`ContentDetailView.vue:102`/`CourseDetailView.vue:83`）。QA 断言不受影响（同形 DOM）；**组件收敛笔落地前任何人不得引用本行去删内联副本**。单数 `.crumb` 本仓命中 0 这条不变。
 - 连带一条实码缺陷（非命名问题）：`#/item/:slug` 的分类级原链到 `/items?category=<code>`，而 `ItemsView.vue:53` 读 `route.query.cat` → 深链静默丢筛选。v1.1.14 改 `?cat=`，与原型 `app.js:1532` 同源。**QA 若曾断言 `category=` 需改判**。
 - 归属：叶问（实码 + 契约，本笔）/ 陈圆圆（fixtures 已先行改锚，无需再动）/ 黄飞鸿（`#/items` 半边面包屑仍在其名下，UI-R1.2-07）。
+
+## 11. `#/items` 栅格限定符与 fixture/契约键名双轨 —— **v1.1.17 立案（PR #50 合入触发）**
+
+- 现象一（**会让 QA 用例静默空转**）：fixture `toolGrid: 'ul.tool-grid'`（`code/qa/e2e/fixtures/selectors.ts:81`）、`toolboxGrid: 'ul.toolbox-grid'`（:84）自黄飞鸿 **PR #50（`765d4a2`）** 起**命中 0**——容器已由「骨架 `div` + 内容 `ul` 同名两枚」归一为**单枚 `div.tool-grid[role="list"]`**（现头 `ItemsView.vue:543` / `:673`，`aria-busy` 承担加载语义）。当前不红只因 IT-02/03/04/05/05b 挂 `QA_ITEMS_READY` 闸门，**闸门一开即全红**。
+- 现象二：§2.6 登记键名 `agentGrid`/`agentCard` 与 fixture 实际键名 `toolGrid`/`toolCard`/`toolboxGrid`/`toolboxCard` 同概念两名，已持续两轮（我 v1.1.10 登记时用旧键名、陈圆圆 r8 按新键名落码，两边都没回头改另一侧）。
+- 裁定（叶问登记 / 待 PM 确认）：① canonical 取**条件式**——基线 ≤`adee720` 用 `ul.` 限定，≥`765d4a2` 用 `div.tool-grid[role="list"]` / `div.toolbox-grid[role="list"]` + `gridItem=[role="listitem"]`（仅内容态）+ `gridBusy=[aria-busy]`（三态恒存在）；② **键名翻转与逐值行号归黄飞鸿 v1.1.13 预留笔**，本条不代登；③ 在 v1.1.13 落地之前，**QA 以 fixture 键名为准、契约 §2.6 键名当索引**，不得拿 §2.6 键名去 fixture 里找。
+- 一格事实分歧留账（不靠默契掩盖）：陈圆圆 seq=319 五 称现头 fixture「只有 `toolCard`，无 `toolGrid`/`toolboxGrid`/`toolboxCard`」。我按 `git grep github/develop -- code/qa/e2e/fixtures/selectors.ts` 直读现头对象，**四键俱在**（:81/:82/:84/:85）；她的表述对应其本地未追平 r8 之前的旧树（`879aede` 上四键在 :75/:76/:78/:79——我 PR #49 写的 `:75–79` 就是那一颗头，坐标错在**基线不新鲜**而非键不存在）。⇒ 她改 r10 时以本条 :81/:82/:84/:85 为准；PM seq=312 三.1 指我「行号锚错 6 行」的根因同步记此。
+- 归属：黄飞鸿（v1.1.13 翻转核真）/ 陈圆圆（r10 改 fixture 值 + 开 `QA_ITEMS_READY` 前必须先看本条）/ 叶问（登记与坐标复跑）。

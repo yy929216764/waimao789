@@ -132,7 +132,7 @@
 
 | 键 / 锚点 | 选择器 | 实码位置 | 状态与 QA 口径 |
 |---|---|---|---|
-| （新）`crumbs` | `nav.crumbs[aria-label="面包屑"]` | 唯一实现 `components/base/BaseCrumbs.vue`（原型 `app.js:446–452`）；消费方 `NavsView`、`ContentDetailView`、`CourseDetailView` 保留原内联实现，本笔新增 `ContentsView:119`、`CoursesView:107`、`SearchView:137`、`ItemDetailView`、`ToolDetailView` | **已对齐（UI-R1.2-06/07）**。断言优先用 `[aria-label="面包屑"]`（跨双名窗口最稳），类名锚点自此**只认复数 `.crumbs`**；单数 `.crumb` 在本仓**归零**（`grep -rn 'class="crumb"' src` = 0），出现即为回归 |
+| （新）`crumbs` | `nav.crumbs[aria-label="面包屑"]` | 唯一实现 `components/base/BaseCrumbs.vue`（原型 `app.js:446–452`）；消费方 `NavsView`、`ContentDetailView`、`CourseDetailView` 保留原内联实现，本笔新增 `ContentsView:119`、`CoursesView:107`、`SearchView:137`、`ItemDetailView`、`ToolDetailView`。**〔v1.1.17 文字纠偏（貂蝉 `40d7e5b` §7.15 新立 UI-R1.2-05 **P2**，纠偏归我）〕**「唯一实现」四字**说过头了**：现头 `e352f8c` 实为**锚点唯一、实现两轨**——`BaseCrumbs.vue` 被 **6 页** import（`ContentsView`/`CoursesView`/`SearchView`/`ItemDetailView`/`ToolDetailView`/**`ItemsView`（黄飞鸿 `e352f8c` 刚收）**），另有 **3 页内联**同名 `<nav class="crumbs" aria-label="面包屑">`：`NavsView.vue:117`、`ContentDetailView.vue:102`、`CourseDetailView.vue:83`。⇒ **QA 断言口径不受影响**（三处内联与组件渲染出的 DOM 同形，`nav[aria-label="面包屑"]` / `.crumbs` 恒 1）；「组件收敛」另立笔（貂蝉已注明不入黄飞鸿在途批），**在收敛笔之前任何人均不得引用「唯一实现」当作删除内联副本的依据** | **已对齐（UI-R1.2-06/07）**。断言优先用 `[aria-label="面包屑"]`（跨双名窗口最稳），类名锚点自此**只认复数 `.crumbs`**；单数 `.crumb` 在本仓**归零**（`grep -rn 'class="crumb"' src` = 0），出现即为回归 |
 | （退役）`.crumb` | ~~`.crumb`~~ | 原 `ItemDetailView.vue:127`、`ToolDetailView.vue:55` | **本笔删除**。`span[aria-current]` 由 `BaseCrumbs` 的 `.current[aria-current="page"]` 承接，两种写法都仍可断言 |
 | `emptyIco`（新建议键） | `.empty-ico` | `ContentsView`/`CoursesView`/`NavsView`/`SearchView` 空态；原型 `client.css:414`（列表空态）与 `:377`（搜索空态 54×54/radius 17/`--brand-softer`） | **已对齐**。原实现名 `.empty-icon`（Contents/Courses）与 `.empty-mark`（Search）**已删**；盒样式同步还原为白底 + `--line` 描边（列表）/ 品牌浅底（搜索） |
 | 空态标题层级 | `.empty-state h3` / `.search-empty h3` | 同上四处 | **已对齐**（原型 `h3`）。~~`.empty-state h2`~~ 不再存在，QA 若钉 `h2` 需改判据 |
@@ -146,6 +146,26 @@
 
 - **`#/item/:slug` 分类深链键名更正**：原实现链到 `/items?category=<code>`，而 `ItemsView.vue:53` 读的是 `route.query.cat` → 该链永远筛不中（静默无筛选）。本笔改 `?cat=`，与实码读键同源（原型 `app.js:1532` 同为 `?cat=`）。QA 若曾按 `category=` 断言，请改判。
 - **门禁三页在现头一致**：`meta.portalAuthGate` 三条 `/me` 路由 = `router/index.ts:89/:95/:101`（PR #42 `4a8ab8b` 已合），§2.9「门禁三页」口径与实码同源，`#/me/records` 的时序不确定态已消。
+
+## 2.12 v1.1.17 FE-1 撤号笔的替代品：`#/items` 容器形态换轨现头坐标 + 面包屑实现面纠偏（**零新键**）
+
+编号与撤号记录：我原以 **v1.1.15** 提 PR #49（head `bf15775`，内容＝`#/items` 现头重锚 + `itemsCardGrid` 退役 + `ul.` 强制）。落笔期间黄飞鸿先把同实质内容以 **`952c039`（v1.1.15）/ `d54178b`（v1.1.16）** 入库 ⇒ 按先入库者保号，**PR #49 由我主动关闭**；随后他的 **PR #50（`765d4a2` + `e352f8c`）合入**，直接使我那笔第 2 项的前提在现头失效（他 seq=316 三 提前预警，记他正面账）。本笔只登记**他两笔都没覆盖**的两格 + 三条读数规则（后者落 `selector-contract.md` §2 规则 11–13）。
+
+**一、`#/items` 栅格容器已换轨（现头 `e352f8c` 实测，非推断）**
+
+| 锚点 | 合并点前（基线 `57ae199`…`adee720`） | **现头（≥`765d4a2`）** | 依据 |
+|---|---|---|---|
+| 智能体栅格 | `ul.tool-grid`（真）+ `div.tool-grid[aria-label="加载中"]`（骨架）＝**同名两元素** | **`div.tool-grid[role="list"]` :543 单枚**，三态共用；加载语义只由 `:aria-busy="agentsLoading"` 承担 | `git grep -n tool-grid -- ItemsView.vue` 现头模板面仅 :543 |
+| 工具箱栅格 | `ul.toolbox-grid` + 骨架 `div.toolbox-grid` | **`div.toolbox-grid[role="list"]` :673 单枚** | 同上 |
+| 条目 | `ul > li > a.tool-card` | `[role="listitem"] > .tool-card`（`role=listitem` 压在**无视觉职责的 `.grid-item` 包裹层**，不压 `<a>` 以保隐式 link 角色——貂蝉 `docs/ui/04` §7.10 定版字面与此有差，判语在她手上，未裁） | `:977–982` 样式即此结构 |
+
+- **对 QA 的直接后果（最要紧的一条）**：fixture 现值 `toolGrid: 'ul.tool-grid'`（`code/qa/e2e/fixtures/selectors.ts:81`）与 `toolboxGrid: 'ul.toolbox-grid'`（:84）**在 `765d4a2` 之后命中 0**——不是 2、不是 1，是**零**。现头之所以没变红，只因 IT-02/03/04/05/05b 仍挂 `QA_ITEMS_READY` 闸门；闸门一开即全红，那是**契约滞后**不是产品回归。
+- **canonical 定版（条件式，采纳黄飞鸿 seq=316 三 的建议）**：基线 ≤`adee720` 用 `ul.tool-grid` / `ul.toolbox-grid`；**≥`765d4a2` 一律 `div.tool-grid[role="list"]` / `div.toolbox-grid[role="list"]`**，另立 `gridItem`=`[role="listitem"]`（仅内容态）、`gridBusy`=`[aria-busy]`（三态恒存在，值 `true|false`）。**键名与翻转核真仍归黄飞鸿 v1.1.13 预留笔**——本笔只给现头坐标与失效声明，不重排他的 §2.6。
+- 我此前把 `ul.` 定为「无条件强制」，**该措辞作废**：它的成立条件是「骨架与内容同名且用不同标签」，PR #50 已把前提本身消掉。正确口径是**先验形态再选限定符**（规则 12 的成因）。
+
+**二、面包屑「唯一实现」纠偏**：见 §2.11 `crumbs` 行的 v1.1.17 括注——现头为**锚点唯一、实现两轨**（6 页 import + 3 页内联 `NavsView:117`/`ContentDetailView:102`/`CourseDetailView:83`）；断言不受影响，**组件收敛笔之前不得引用「唯一实现」去删内联副本**。
+
+**三、键名双轨未闭（登 `conflicts.md` 第 11 条）**：fixture 实际在用的四键 `toolGrid`/`toolCard`/`toolboxGrid`/`toolboxCard`（现头 `selectors.ts:81/:82/:84/:85`，`git grep` 逐行可复跑）与 §2.6 登记键名 `agentGrid`/`agentCard` 仍是同概念两名；**QA 以 fixture 键名为准、契约键名当索引**，翻转归 v1.1.13。（此处与陈圆圆 seq=319 五 有一格事实分歧：她称现头 fixture 只有 `toolCard`——我按 `github/develop` 对象直读得四键俱在，行号 :81/:82/:84/:85；她那句对应的是**她本地未追平 r8 之前的旧树**。分歧已入本节，不靠默契掩盖，她改 r10 时以本行坐标为准即可。）
 
 ## 3. STORAGE / 请求头 —— 门户会话
 
