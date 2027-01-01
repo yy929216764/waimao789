@@ -13,12 +13,12 @@
 | `authSubmit` | `.auth-submit` | `AuthModal.vue:143`（成功页「立即开始使用」）+ 表单提交按钮同键名 | `docs/ui/03` | 已对齐 |
 | `toastStack` | `.toast-stack` | `src/components/base/AppToast.vue:10`（`aria-live="polite"`） | `docs/ui/03` Toast | 已对齐 |
 | `toast` | `.toast`（`toast-{kind}` 变体，`role="status"`） | `AppToast.vue:12` | `docs/ui/03` | 已对齐 |
-| `skeleton` | `.skeleton` | `LegalModal.vue`、`placeholder/PagePlaceholder.vue`、`pages/ItemDetailView.vue`、`pages/ResultView.vue` | `docs/ui/02` L-骨架 | 已对齐（覆盖页面为已实现集，占位页见 conflicts 1） |
+| `skeleton` | `.skeleton` | `LegalModal.vue`、`pages/ItemDetailView.vue`、`pages/ResultView.vue`（`placeholder/PagePlaceholder.vue` 已随 UI-R1.2-05 删除，404 不再产骨架） | `docs/ui/02` L-骨架 | 已对齐（覆盖页面为已实现集，占位页见 conflicts 1） |
 | `genSkeleton` | `.gen-skeleton` | `pages/ResultView.vue`（生成中 5 行骨架） | `docs/ui/02` §结果页 | 已对齐 |
 | `emptyState` | `.empty-state` | `pages/NavsView.vue`（v1.1.2 落地：筛选 0 条 + 回退按钮**「浏览全部站点」**（:190，v1.1.10 改判，非「清空筛选」）；`ItemsView`/`ContentsView`/`CoursesView` 空态同键） | `docs/ui/02` E-列表空态（client.css:413） | 已落地（各页回退按钮文案三页三值，见 §4 TXT） |
 | `searchEmpty` | `.search-empty` | `pages/SearchView.vue`（已落地：空结果文案 + 资源导航/AI 工具/资讯/公开课程四快捷入口） | `docs/ui/02` §搜索 | 已落地（v1.1.1） |
 | （组内失败） | `.group-failed` | `pages/SearchView.vue`（单组 `failed=true` 仅该组提示，其他组不受影响） | `contracts/02` §3.15 失败隔离 | 新登记，建议 fixture 键 `groupFailed` |
-| `failState` | `.fail-state` | `ItemDetailView.vue`、`ResultView.vue`、`ToolDetailView.vue` | `docs/ui/02` X-失败态 | 已对齐 |
+| `failState` | `.fail-state` | `ItemDetailView.vue`、`ResultView.vue`、`ToolDetailView.vue`、`NotFoundView.vue`（v1.1.14：404 由占位改真失败态） | `docs/ui/02` X-失败态 | 已对齐 |
 | `refundNote` | `.refund-note` | `ResultView.vue`（绿色胶囊「本次消耗积分已退回」） | `docs/ui/02` X-调用失败 | 已对齐 |
 | `sandboxLoading` | `.sandbox-loading` | `components/tool/SandboxFrame.vue` | `docs/ui/02` §结果页 | 已对齐 |
 | `resultFrame` | `iframe[sandbox]` | `SandboxFrame.vue:127–128`（`sandbox="allow-scripts"` 不含 `allow-same-origin`；`referrerpolicy="no-referrer"`） | `05` §6 沙箱四条 | 已对齐 |
@@ -122,6 +122,27 @@
   - 关闭只置 `open=false` → `authModal.redirect` 与已填邮箱保留，可断言「重开后邮箱草稿仍在 + 登录成功后回跳原 redirect」。
 - **dev 态自证口径采纳貂蝉 seq=163 的更正**：模块响应字节数不是树指纹（`?v=`/`?t=` query 漂移），须归一化 query 后比 sha256，或直接给「测量时刻」的 `git rev-parse HEAD`。本 PR 的运行时自证以 `App.vue` 是否含 `portalAuthGate` 判定为准（见 PR 评论的行为指纹）。
 
+## 2.11 v1.1.14 面包屑唯一实现 + 空态形态收口 + 404 终态 + `authGuide`/`fieldInput` 落册
+
+编号：v1.1.11＝PR #40 的 §2.9（PM 并解入库）、v1.1.12＝黄飞鸿 `6efe3a0` 的 TXT 三键、**v1.1.13 由预留人使用**（黄飞鸿在本表 §2.6 尾行写明「待序笔落地后键名/行号随 v1.1.13 实码核验」，该号自此为其 §2.6 核验笔预留）→ 本笔让号续 **v1.1.14**（同我 v1.1.10 让号口径，不占别人的预留号）。缺陷号对应：**UI-R1.2-04**（空态，PM 保号裁定）、**UI-R1.2-05**（404，PM 升 **P1**）、**UI-R1.2-06**（`.crumb` 单数名）、**UI-R1.2-07**（列表页缺面包屑，PM 新立；`#/items` 半边归黄飞鸿）。
+
+| 键 / 锚点 | 选择器 | 实码位置 | 状态与 QA 口径 |
+|---|---|---|---|
+| （新）`crumbs` | `nav.crumbs[aria-label="面包屑"]` | 唯一实现 `components/base/BaseCrumbs.vue`（原型 `app.js:446–452`）；消费方 `NavsView`、`ContentDetailView`、`CourseDetailView` 保留原内联实现，本笔新增 `ContentsView:119`、`CoursesView:107`、`SearchView:137`、`ItemDetailView`、`ToolDetailView` | **已对齐（UI-R1.2-06/07）**。断言优先用 `[aria-label="面包屑"]`（跨双名窗口最稳），类名锚点自此**只认复数 `.crumbs`**；单数 `.crumb` 在本仓**归零**（`grep -rn 'class="crumb"' src` = 0），出现即为回归 |
+| （退役）`.crumb` | ~~`.crumb`~~ | 原 `ItemDetailView.vue:127`、`ToolDetailView.vue:55` | **本笔删除**。`span[aria-current]` 由 `BaseCrumbs` 的 `.current[aria-current="page"]` 承接，两种写法都仍可断言 |
+| `emptyIco`（新建议键） | `.empty-ico` | `ContentsView`/`CoursesView`/`NavsView`/`SearchView` 空态；原型 `client.css:414`（列表空态）与 `:377`（搜索空态 54×54/radius 17/`--brand-softer`） | **已对齐**。原实现名 `.empty-icon`（Contents/Courses）与 `.empty-mark`（Search）**已删**；盒样式同步还原为白底 + `--line` 描边（列表）/ 品牌浅底（搜索） |
+| 空态标题层级 | `.empty-state h3` / `.search-empty h3` | 同上四处 | **已对齐**（原型 `h3`）。~~`.empty-state h2`~~ 不再存在，QA 若钉 `h2` 需改判据 |
+| 空态主按钮 | `.empty-state .btn.btn-ghost.btn-sm` | `ContentsView:163`、`CoursesView:148`、`NavsView:190` | **已对齐**（原型逐字 `btn btn-ghost btn-sm`，非 `btn-primary`） |
+| 空态两态文案 | 见 §4 TXT 逐字 | `ContentsView:161–162`、`CoursesView:146–147` | **已补齐**：v1.1.12 挂的 `btnContentsViewAll`/`btnCoursesViewAll` 由「待落地」转**已落地**；`h3`/`p` 按 `q` 分两态（原型 `app.js:1148/1236` 的三元作用在标题与说明，按钮恒一枚） |
+| （新）404 | `.not-found .fail-state`、`.fail-ico`、`.fail-actions` | `pages/NotFoundView.vue`（原型 `app.js:3049`） | **UI-R1.2-05 修复**：`.fail-state`=1、`.page-placeholder`=**0**、`.skeleton`=**0**，页面文案不含 `WP-08`/`#/404`；出行动作两枚见 §4 |
+| `authGuide` | `.auth-guide`（`role="status"`） | `MeView.vue:78`、`MePointsView.vue:113`、`MeRecordsView.vue:112`（三页均 `v-if="!canView"`） | **补登（此前只在 `selectors.ts:52` 有值、本表零登记）**。游客态判据是**组合**：`.auth-guide`=1 **且** 弹窗=1、`.fail-state`=0，别只断言其一 |
+| `fieldInput` | `input[id^="field-"], textarea[id^="field-"]` | `components/tool/AgentForm.vue:91`（textarea）、`:116`（input）；label `:84` | **收窄是有意的**（`selectors.ts:46`）：宽口径 `[id^="field-"]` 会命中 `:103` 的 `<select>`，把选项值当文本填 → 假 FAIL |
+| （缺口）`fieldSelect` | `select[id^="field-"]` | `AgentForm.vue:101–112`（含 `<option value="" disabled>` 占位） | **新登记契约缺口**：select 型动态字段不在 `fieldInput` 覆盖内，QA 要填 select 必须用此键。当前无对应用例，**不定级缺陷，登记为待补断言** |
+| （遮罩阻断） | `.modal-backdrop` | `AppModal.vue`（backdrop + Teleport） | **一手功能阻断证据**（陈圆圆 TC-A05C @ `18b0f96`）：残留弹窗的 backdrop 会让公开页顶栏登录 CTA `locator.click` 20 s 不可动作——UI-R1.1-03 因此含真实阻断，不只视觉残留（PM V3.65 ⑤ 已收） |
+
+- **`#/item/:slug` 分类深链键名更正**：原实现链到 `/items?category=<code>`，而 `ItemsView.vue:53` 读的是 `route.query.cat` → 该链永远筛不中（静默无筛选）。本笔改 `?cat=`，与实码读键同源（原型 `app.js:1532` 同为 `?cat=`）。QA 若曾按 `category=` 断言，请改判。
+- **门禁三页在现头一致**：`meta.portalAuthGate` 三条 `/me` 路由 = `router/index.ts:89/:95/:101`（PR #42 `4a8ab8b` 已合），§2.9「门禁三页」口径与实码同源，`#/me/records` 的时序不确定态已消。
+
 ## 3. STORAGE / 请求头 —— 门户会话
 
 | 键 | 值 | 实码位置 | 备注 |
@@ -148,14 +169,16 @@
 | `btnLoginSubmit` | 登录 | AuthModal 登录 Tab 实码 |
 | `btnStartNow` | 立即开始使用 | `AuthModal.vue:143` |
 | `btnNavViewAll`（v1.1.10 新） | 浏览全部站点 | `NavsView.vue:190` ↔ 原型 `app.js:1061`；Navs 空态回退唯一值 |
-| `btnClearFilters`（**v1.1.12 废弃**） | ~~清空筛选~~ | 原型 0 命中（貂蝉 seq=245 §三.2）；现网 `ContentsView.vue:155`/`CoursesView.vue:148` 偏离挂账 **UI-R1.2-04**，改齐笔前 QA 按现文断言记待账 |
-| `btnContentsViewAll`（v1.1.12 新，待落地） | 查看全部资讯 | canonical＝原型 `app.js:1148`；实码待 FE-1 改齐笔，落地当契约步升版并翻转断言 |
-| `btnCoursesViewAll`（v1.1.12 新，待落地） | 查看全部课程 | canonical＝原型 `app.js:1236`；同上 |
+| `btnClearFilters`（**v1.1.12 废弃**） | ~~清空筛选~~ | 原型 0 命中（貂蝉 seq=245 §三.2）；**v1.1.14 已归零**——`ContentsView`/`CoursesView` 改齐 `app.js:1148/1236`，本仓 `grep 清空筛选` 仅剩 `NavsView` 的 `clearFilters()` 函数名与搜索提示语，非按钮文案 |
+| `btnContentsViewAll`（v1.1.12 新，**v1.1.14 已落地**） | 查看全部资讯 | canonical＝原型 `app.js:1148`；实码 `ContentsView.vue:163`（`RouterLink` → `/contents`，同笔清 `?ch=&q=`） |
+| `btnCoursesViewAll`（v1.1.12 新，**v1.1.14 已落地**） | 查看全部课程 | canonical＝原型 `app.js:1236`；实码 `CoursesView.vue:148`（同上，清 `?lv=&q=`） |
+| `txtNotFound`（v1.1.14 新） | 页面不存在 | `NotFoundView.vue` ↔ 原型 `app.js:3049` + 路由 `meta.title`「页面不存在」；**禁**再出现 `WP-08`、`#/404`、「骨架占位」字样 |
+| `btnNotFoundHome` / `btnNotFoundNavs`（v1.1.14 新） | 返回首页 / 逛逛资源导航 | `NotFoundView.vue`（`.fail-actions` 内两枚，原型 `app.js:3049`）；404 必带出行动作＝UI-R1.2-05 的 P1 判据之一 |
 | `btnItemsClearAll`（v1.1.10 新，v1.1.12 限态） | 清除全部筛选 | `ItemsView.vue:403/:504` ↔ 原型 `app.js:887/973`；**只在有筛选分支断言** |
 | `msgItemsEmptyAgent/Tool`（v1.1.10 新，有筛选态） | 没有找到匹配的 AI 工具 / 没有找到匹配的工具 | `ItemsView.vue:401/:502`；无筛选零结果为 FE-2 自创句（见 §2.6 注记），两态分开断 |
 | `btnUse`（**v1.1 已拆分**） | `btnUseGuest`=登录后使用 · `btnUseAuthed`=开始使用 · `btnGenerating`=生成中… | `ItemDetailView.vue:249` 实码三态；工具详情页 CTA 另有「去使用」（`ToolDetailView.vue:121`，登记为 `btnGoUse`）。fixtures 替换键名走 QA PR |
 
 ## 5. 已实现 / 占位页面快照（校准范围声明）
 
-- 已实现（本表锚点有效）：`HomeView` / `NavsView` / `ContentsView` / `CoursesView` / `SearchView` / `ToolDetailView` / `ItemDetailView` / `ResultView` / `ContentDetailView` / `CourseDetailView` / `MeView` / `MePointsView` / `MeRecordsView`（v1.1.6 起，详情与 Me 三页自 在途分支移植并双绿复验） / `ItemsView`（v1.1.7 首登于 `e9a4c13`；**锚点以 v1.1.10 重写版为准，断言基线 ≥`57ae199`**） + AuthModal/AppModal/AppToast/SandboxFrame/LegalModal + AccountSide/useRequirePortalLogin（登录守卫组合式，未登录访问 Me 域走弹窗引导非 fail-state）。
+- 已实现（本表锚点有效）：`HomeView` / `NavsView` / `ContentsView` / `CoursesView` / `SearchView` / `ToolDetailView` / `ItemDetailView` / `ResultView` / `ContentDetailView` / `CourseDetailView` / `MeView` / `MePointsView` / `MeRecordsView`（v1.1.6 起，详情与 Me 三页自 在途分支移植并双绿复验） / `ItemsView`（v1.1.7 首登于 `e9a4c13`；**锚点以 v1.1.10 重写版为准，断言基线 ≥`57ae199`**） + AuthModal/AppModal/AppToast/SandboxFrame/LegalModal + AccountSide/useRequirePortalLogin（登录守卫组合式，未登录访问 Me 域走弹窗引导非 fail-state）+ `NotFoundView`（v1.1.14 起为真 `.fail-state` 终态页，非占位）。
 - 占位（QA 断言暂缓）：`LoginView` / `RegisterView`（登录以 AuthModal 为准，路由为兜底重定向页）。门户七页至此全部落地，「占位清零」自 `e9a4c13` 起成立（`41c0f09` 提交信息口径纠偏见 `conflicts.md` v1.1.7 轮）。

@@ -12,10 +12,14 @@ import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/api/http'
 import { fetchSearch } from '@/api/public'
 import type { SearchGroup, SearchGroupKey, SearchResult } from '@/api/types'
+import BaseCrumbs from '@/components/base/BaseCrumbs.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
 import { domainOf, safeExternalUrl } from '@/utils/format'
 
 type TypeFilter = 'all' | SearchGroupKey
+
+/** 面包屑按原型 app.js:1388（首页 › 搜索） */
+const crumbs = [{ label: '首页', to: '/' }, { label: '搜索' }]
 
 const route = useRoute()
 const router = useRouter()
@@ -130,6 +134,7 @@ watch(
 <template>
   <div class="container search-page">
     <header class="search-head">
+      <BaseCrumbs :items="crumbs" />
       <h1>全站搜索</h1>
       <form class="search-bar" role="search" @submit.prevent="applyInput">
         <BaseIcon name="search" :size="17" />
@@ -188,8 +193,8 @@ watch(
     </section>
 
     <section v-else-if="isEmpty" class="search-empty">
-      <span class="empty-mark" aria-hidden="true"><BaseIcon name="search" :size="26" /></span>
-      <h2>没有找到「{{ query.trim() }}」相关内容</h2>
+      <span class="empty-ico" aria-hidden="true"><BaseIcon name="search" :size="26" /></span>
+      <h3>没有找到「{{ query.trim() }}」相关内容</h3>
       <p>换个关键词试试，或直接进入以下内容板块：</p>
       <div class="empty-links">
         <RouterLink v-for="l in QUICK_LINKS" :key="l.to" :to="l.to" class="empty-link">
@@ -400,31 +405,34 @@ watch(
   text-align: center;
   padding: 56px 0 40px;
 }
-.empty-mark {
-  width: 56px;
-  height: 56px;
-  border-radius: 18px;
+.empty-ico {
+  width: 54px;
+  height: 54px;
+  border-radius: 17px;
   display: grid;
   place-items: center;
   color: var(--brand);
-  background: rgb(4 92 242 / 8%);
-  margin-bottom: 14px;
+  background: var(--brand-softer);
+  margin: 0 auto 14px;
 }
-.search-empty h2 {
-  font-size: 16px;
-  font-weight: 680;
+.search-empty h3 {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink);
   margin: 0 0 6px;
 }
 .search-empty p {
   color: var(--muted);
   font-size: 13.5px;
-  margin: 0 0 18px;
+  margin: 0;
 }
 .empty-links {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   justify-content: center;
+  margin-top: 18px;
 }
 .empty-link {
   display: inline-flex;
