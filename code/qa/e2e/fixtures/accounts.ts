@@ -1,5 +1,5 @@
-import type { Page, APIRequestContext } from '@playwright/test';
-import { SEL } from './selectors';
+import { expect, type Page, type APIRequestContext } from '@playwright/test';
+import { SEL, TXT } from './selectors';
 
 /** 口令红线：种子账号凭据只从环境变量读；动态账号口令为一次性随机值仅存 worker 内存，不落日志/文件 */
 
@@ -24,29 +24,31 @@ export function oneTimePassword(): string {
   return /[a-zA-Z]/.test(p) && /[0-9]/.test(p) ? p : p.slice(0, 10) + '7x';
 }
 
-/** UI 注册（弹窗双 Tab；字段名以叶问落地为准，入口集中于此） */
+/** UI 注册（AuthModal 双 Tab 已对齐实码：tablist 按钮「注册」、提交「注册并领取积分」） */
 export async function registerViaUi(page: Page, email: string, password: string) {
-  await page.locator(SEL.authModal).getByRole('button', { name: /注册/ }).click();
-  await page.getByLabel(/邮箱/).fill(email);
-  await page.getByLabel(/密码/).fill(password);
-  await page.getByRole('button', { name: /注册|完成注册|立即注册/ }).click();
+  await page.locator(SEL.authTabs).getByRole('button', { name: '注册' }).click();
+  await page.getByPlaceholder('name@example.com').fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole('button', { name: TXT.btnRegisterSubmit }).click();
 }
 
 /** UI 登录（当前页弹窗口径，docs/ui/02 §2.1） */
 export async function loginViaUi(page: Page, email: string, password: string) {
-  await page.getByLabel(/邮箱/).fill(email);
-  await page.getByLabel(/密码/).fill(password);
-  await page.getByRole('button', { name: /登录/ }).click();
+  await page.getByPlaceholder('name@example.com').fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole('button', { name: TXT.btnLoginSubmit }).click();
 }
 
-/** 确保登录态：goto 首页，若出现弹窗则注册新账号；返回凭据（内存对象，勿打印 password） */
+/** 确保登录态：goto 首页弹窗注册新账号；返回凭据（内存对象，勿打印 password） */
 export async function ensureLoggedUpAccount(page: Page) {
   const email = newQaEmail();
   const password = oneTimePassword();
   await page.goto('/#/');
-  await page.getByRole('button', { name: /登录|注册|我的/ }).first().click().catch(() => {});
+  await page.getByRole('button', { name: /登录|注册|我的/ }).first().click();
   await registerViaUi(page, email, password);
-  await page.waitForFunction(() => !document.querySelector('.auth-modal'), undefined, { timeout: 20_000 });
+  // 注册成功赠送页需点「立即开始使用」或自动关闭
+  await page.getByRole('button', { name: TXT.btnStartNow }).click().catch(() => {});
+  await expect(page.locator(SEL.authModal)).toBeHidden({ timeout: 20_000 });
   return { email, password };
 }
 
