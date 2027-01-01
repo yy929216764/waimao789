@@ -38,7 +38,7 @@ class ShortDramaVisualAssetVersioningTest {
         prop.setImageUrl("https://example.com/approved.jpg"); prop.setPredictionId("original-task");
         prop.setReferenceImages("{\"shotNumbers\":[78,51,68],\"referenceImageUrl\":\"https://example.com/source.jpg\"}");
         when(assets.selectList(any())).thenReturn(java.util.List.of(prop));
-        var view = (ShortDramaVisualAssetService.AssetView) ((java.util.List<?>) service.status(7L, 1L).get("assets")).getFirst();
+        var view = (ShortDramaVisualAssetService.AssetView) ((java.util.List<?>) service.status(7L, 1L).get("assets")).get(0);
         assertEquals(java.util.List.of(51,68,78), view.shotNumbers());
         assertEquals(prop.getImageUrl(), view.imageUrl()); assertEquals("original-task", view.predictionId());
         var shot = new org.ruoyi.chat.domain.ShortDramaStoryboard();

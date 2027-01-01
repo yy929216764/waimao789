@@ -34,10 +34,10 @@ class AgentSkillServiceTest {
         var names = List.of("service-status", "missing", "service-status");
         var initial = service.resolveSkills(names);
         assertEquals(1, initial.size());
-        assertEquals("旧版指令", initial.getFirst().content());
+        assertEquals("旧版指令", initial.get(0).content());
 
         var updated = service.resolveSkills(names);
-        assertEquals("新版指令", updated.getFirst().content());
+        assertEquals("新版指令", updated.get(0).content());
         String catalog = Skills.from(updated).formatAvailableSkills();
         assertTrue(catalog.contains("service-status"));
         assertFalse(catalog.contains("missing"));
