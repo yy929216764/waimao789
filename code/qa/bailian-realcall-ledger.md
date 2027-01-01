@@ -15,6 +15,9 @@
 | 3 | 2027-01-02 06:03 | 赵飞燕(QA-1) | INV-01 补抓（同用例重跑，同 6041） | `POST /portal/tool/invoke`（SSE） | **PASS：`meta → content → done`**，100 159 ms，keepalive 6，`invocationId=1013`，`done.status=1`，`costPoints/costQuota` 均为数值 → **M2「注册→报价→真调→渲染」实跑通，第 2 行的一次性超时不代表链路不通** | 1 | 2 | **3 / 100** |
 | 4 | 2027-01-02 06:0x | 乔峰(BE-1) | 超时定因 CALL1·生产形态（非流式、`max_tokens=8192`、冷连接） | `POST /chat/completions`（真实网关，授权计时探针） | 200，**39.07 s**，3 411 tokens（≈88 tok/s）；**非流式在生成完前不发响应头 → TTFB==total**，即链路上「120 s 全静默只有 keepalive」的成因 | 1 | 1 | **4 / 100** |
 | 5 | 2027-01-02 06:0x | 乔峰(BE-1) | 超时定因 CALL2·同连接复用 + `stream=true` | 同上 | 响应头 **0.52 s**、首块 **1.03 s**、`[DONE]` **5.04 s**，311 tokens（≈60 tok/s）→ 连接复用成立、流式下首字节秒级 | 1 | 2 | **5 / 100** |
+| 6 | 2027-01-02 06:0x | 虚竹(BE-2) | 超时定位·最小探针（`max_tokens=1`） | 真实网关 `/chat/completions` | HTTP 200，1.27 s | 1 | 1 | **6 / 100** |
+| 7 | 2027-01-02 06:0x | 虚竹(BE-2) | 超时定位·生产形态复刻（非流式、`max_tokens=8192`、真实关税 prompt、**不带** `enable_thinking`） | 同上 | **读超时 ≥135 s，未拿到响应** | 1 | 2 | **7 / 100** |
+| 8 | 2027-01-02 06:0x | 虚竹(BE-2) | 超时定位·同 prompt **加 `enable_thinking=false`**（唯一变量） | 同上 | HTTP 200，**33.89 s**，content 5 221 字，`completion_tokens=3016`，`reasoning_content` 长度 0 | 1 | 3 | **8 / 100** |
 
 ## 受控真调窗口（PM 批准，`docs/07` V3.38 ⑧ + V3.39 ⑦）
 
