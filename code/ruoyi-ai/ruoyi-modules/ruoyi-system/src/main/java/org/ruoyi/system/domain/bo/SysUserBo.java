@@ -73,6 +73,13 @@ public class SysUserBo extends BaseEntity {
     private String email;
 
     /**
+     * 门户登录邮箱（仅门户账号使用，唯一）
+     */
+    @Email(message = "邮箱格式不正确")
+    @Size(min = 0, max = 100, message = "门户登录邮箱长度不能超过{max}个字符")
+    private String loginEmail;
+
+    /**
      * 手机号码
      */
     private String phonenumber;
