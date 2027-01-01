@@ -2,9 +2,17 @@
 /**
  * AI 工具页（WP-08 / FE-2，docs/ui/02 §#/items + §#/items?tab=toolbox，contracts/02 §3.10–§3.13）：
  * - 双 Tab：AI 智能体（?tab=agents，默认）/ 工具箱（?tab=toolbox），Tab 与筛选全部写进 URL，可分享可回退。
- * - 智能体：分类 / 费用 / 排序 / 关键词筛选，pageSize 12「加载更多」。
- * - 工具箱：筛选面来自 facets（含计数），环节 / 形态 / 优先级 + 关键词；一期仅目录展示，不发起调用，P0 标「后续接入」。
+ * - 智能体：业务场景 / 费用 / 输出格式 三组筛选（左栏 filter-panel）+ 原生排序下拉 + 关键词，pageSize 12「加载更多」。
+ * - 工具箱：筛选面来自 facets（含计数），环节 / 类型 / 优先级 + 关键词；一期仅目录展示，不发起调用，P0 标「后续接入」。
  * - 三态齐备：骨架 / 失败 .fail-state+重试 / 无结果 .empty-state+清除全部筛选；单 Tab 失败不影响另一 Tab。
+ *   三态共用同一个 `div.tool-grid[role="list"]`（骨架行与空态不带 role="listitem"，加载语义只由恒存在的
+ *   `aria-busy="true|false"` 承担）——docs/ui/04 §7.10／§7.12 定版。
+ * - 筛选取数一律以 URL 为唯一真源（DEF-ITEMS-01）：列表关键词读 `route.query.q`，输入框 ref 只是未提交态；
+ *   重取由「含 tab 的原始值签名」watcher 触发，任何 query 变更都不会再带旧关键词重发。
+ * - 结构按 docs/ui/04 §7.7 裁定 1 采原型同壳：`.catalog-layout` → `aside.filter-panel`（`.filter-group`/
+ *   `.filter-options`/`.filter-opt`/`.count`）+ `section.catalog-main`（`.catalog-bar`/`.catalog-count`/
+ *   `.sort-select`/`.active-filters`）。`.container` 只在页根出现一次，避免二次内缩。
+ * - 智能体侧 `.filter-opt` 不出 `.count`：PM V3.65 ⑧ 一期定版（§3.13 无 facet 计数端点），整只不渲染、不留空壳。
  * - 类名与列数按 docs/ui/04 §7.4 裁定对齐冻结原型：`.ai-tool-tabs`+`.ai-tool-tab`、智能体 `.tool-grid`/`.tool-card`
  *   （3→≤980 2→≤768 1）、工具箱 `.toolbox-grid`/`.toolbox-card`（3→≤980 2→≤640 1）；首页 `.ai-grid`/`.ai-card` 不在此页。
  * - Tab 的 `id`（`items-tab-agents`/`items-tab-toolbox`）不随类名改：它们是 `code/qa/e2e/tests/items/items-view.spec.ts`
@@ -26,15 +34,22 @@ import { formatPoints } from '@/utils/format'
 type TabKey = 'agents' | 'toolbox'
 
 const PAGE_SIZE = 12
+/* 选项文案取原型逐字（app.js:844-858 三组筛选项、app.js:880-884 sortOptions），
+   受控契约：docs/contracts/02 §3.13 cost=free|points、outputFormat="0"|"1"、sort=popular|rating|priceAsc */
 const COSTS = [
   { code: '', name: '全部' },
-  { code: 'free', name: '免费额度' },
-  { code: 'points', name: '需积分' },
+  { code: 'free', name: '含免费额度' },
+  { code: 'points', name: '按次消耗积分' },
+] as const
+const FORMATS = [
+  { code: '', name: '全部' },
+  { code: '0', name: 'Markdown 报告' },
+  { code: '1', name: 'HTML 看板' },
 ] as const
 const SORTS = [
-  { code: 'popular', name: '最热门' },
+  { code: 'popular', name: '最受欢迎' },
   { code: 'rating', name: '评分最高' },
-  { code: 'priceAsc', name: '积分最低' },
+  { code: 'priceAsc', name: '积分从低到高' },
 ] as const
 
 const route = useRoute()
@@ -54,7 +69,10 @@ let agentsSeq = 0
 
 const activeCategory = computed(() => String(route.query.cat ?? ''))
 const activeCost = computed(() => String(route.query.cost ?? ''))
+const activeFormat = computed(() => String(route.query.fmt ?? ''))
 const activeSort = computed(() => String(route.query.sort ?? 'popular'))
+/* DEF-ITEMS-01：URL 的 q 是唯一真源，下面两个 ref 只服务输入框（本地未提交态），不参与取数 */
+const urlKeyword = computed(() => String(route.query.q ?? '').trim())
 const agentKeyword = ref(String(route.query.q ?? ''))
 
 /* 面包屑层级按原型 app.js:874-876（agents）/ :977（toolbox）：无下级时「AI 工具」即 current，有下级时它是链接 */
@@ -80,16 +98,17 @@ async function loadAgents(reset: boolean): Promise<void> {
       pageSize: PAGE_SIZE,
       ...(activeCategory.value ? { categoryCode: activeCategory.value } : {}),
       ...(activeCost.value ? { cost: activeCost.value as 'free' | 'points' } : {}),
+      ...(activeFormat.value ? { outputFormat: activeFormat.value as '0' | '1' } : {}),
       ...(activeSort.value && activeSort.value !== 'popular'
         ? { sort: activeSort.value as 'popular' | 'rating' | 'priceAsc' }
         : {}),
-      ...(agentKeyword.value.trim() ? { q: agentKeyword.value.trim() } : {}),
+      ...(urlKeyword.value ? { q: urlKeyword.value } : {}),
     })
     if (seq !== agentsSeq) return
     agents.value = reset ? data.rows : [...agents.value, ...data.rows]
     agentTotal.value = data.total
     // 无条件查询时的 total 就是「在线数」，直接喂给 Tab 徽标，省一次探测
-    if (!activeCategory.value && !activeCost.value && !agentKeyword.value.trim()) {
+    if (!activeCategory.value && !activeCost.value && !urlKeyword.value) {
       agentsOnline.value = data.total
     }
   } catch (error) {
@@ -144,7 +163,7 @@ async function loadTools(reset: boolean): Promise<void> {
       ...(activeStage.value ? { stage: activeStage.value } : {}),
       ...(activeForm.value ? { form: activeForm.value } : {}),
       ...(activePriority.value ? { priority: activePriority.value } : {}),
-      ...(toolKeyword.value.trim() ? { q: toolKeyword.value.trim() } : {}),
+      ...(urlKeyword.value ? { q: urlKeyword.value } : {}),
     })
     if (seq !== toolsSeq) return
     tools.value = reset ? data.rows : [...tools.value, ...data.rows]
@@ -193,8 +212,8 @@ const toolboxTabCount = computed(() => facets.value?.total || toolTotal.value)
 function buildQuery(tab: TabKey, overrides: Partial<Record<string, string>> = {}): Record<string, string> {
   const isAgents = tab === 'agents'
   const base: Record<string, string> = isAgents
-    ? { cat: activeCategory.value, cost: activeCost.value, sort: activeSort.value, q: agentKeyword.value.trim() }
-    : { stage: activeStage.value, form: activeForm.value, prio: activePriority.value, q: toolKeyword.value.trim() }
+    ? { cat: activeCategory.value, cost: activeCost.value, fmt: activeFormat.value, sort: activeSort.value, q: urlKeyword.value }
+    : { stage: activeStage.value, form: activeForm.value, prio: activePriority.value, q: urlKeyword.value }
   const merged: Record<string, string> = { ...base }
   for (const [key, value] of Object.entries(overrides)) {
     if (value !== undefined) merged[key] = value
@@ -210,21 +229,63 @@ function go(patch: Partial<Record<string, string>>, tab: TabKey = activeTab.valu
   void router.push({ path: '/items', query: buildQuery(tab, patch) })
 }
 
+/* 原型筛选项与已选回显都是 `<a href>`（app.js:836-838 / :871），这里用 RouterLink 保同样的可分享语义 */
+function agentQuery(patch: Partial<Record<string, string>> = {}): Record<string, string> {
+  return buildQuery('agents', patch)
+}
+
+function toolQuery(patch: Partial<Record<string, string>> = {}): Record<string, string> {
+  return buildQuery('toolbox', patch)
+}
+
+/* #4 裁定：排序改回原型原生控件 `<select>`（app.js:904 data-action="catalog-sort"），不用 chip 组 */
+function onSortChange(event: Event): void {
+  const value = (event.target as HTMLSelectElement).value
+  go({ sort: value }, 'agents')
+}
+
 function switchTab(tab: TabKey): void {
   if (tab === activeTab.value) return
   void router.push({ path: '/items', query: { tab } })
 }
 
-function clearFilters(): void {
-  if (activeTab.value === 'agents') agentKeyword.value = ''
-  else toolKeyword.value = ''
-  void router.push({ path: '/items', query: { tab: activeTab.value } })
-}
-
-const anyAgentFilter = computed(() => Boolean(activeCategory.value || activeCost.value || agentKeyword.value.trim()))
-const anyToolFilter = computed(
-  () => Boolean(activeStage.value || activeForm.value || activePriority.value || toolKeyword.value.trim()),
+/* 工具箱计数句里的已选口径（原型 app.js:988 把 stage/type 直接拼进 .catalog-count） */
+const activeStageName = computed(
+  () => facets.value?.stages.find((s) => s.code === activeStage.value)?.name ?? '',
 )
+const activeFormName = computed(
+  () => facets.value?.forms.find((f) => f.code === activeForm.value)?.name ?? '',
+)
+
+const anyAgentFilter = computed(
+  () => Boolean(activeCategory.value || activeCost.value || activeFormat.value || urlKeyword.value),
+)
+const anyToolFilter = computed(
+  () => Boolean(activeStage.value || activeForm.value || activePriority.value || urlKeyword.value),
+)
+
+/* 已选筛选回显（原型 app.js:861-875 active-filters，逐项可单独摘掉） */
+interface ActiveFilter {
+  key: string
+  label: string
+}
+const activeAgentFilters = computed<ActiveFilter[]>(() => {
+  const out: ActiveFilter[] = []
+  const cat = categories.value.find((c) => c.categoryCode === activeCategory.value)
+  if (cat) out.push({ key: 'cat', label: cat.categoryName })
+  const cost = COSTS.find((c) => c.code === activeCost.value)
+  if (cost && cost.code) out.push({ key: 'cost', label: cost.name })
+  const fmt = FORMATS.find((f) => f.code === activeFormat.value)
+  if (fmt && fmt.code) out.push({ key: 'fmt', label: fmt.name })
+  if (activeSort.value && activeSort.value !== 'popular') {
+    const sort = SORTS.find((s) => s.code === activeSort.value)
+    if (sort) out.push({ key: 'sort', label: `排序：${sort.name}` })
+  }
+  if (urlKeyword.value) out.push({ key: 'q', label: `关键词：${urlKeyword.value}` })
+  return out
+})
+/* 工具箱侧不做 .active-filters 回显：原型 toolboxPageHtml 把已选口径直接拼进 .catalog-count
+   （app.js:988 `共 N 项工具 · stage · type`），两 Tab 的这条差异是原型自带的，不是遗漏 */
 
 function loadMore(): void {
   if (activeTab.value === 'agents') {
@@ -270,34 +331,35 @@ function toolDesc(t: ToolboxCard): string {
 onMounted(() => {
   void loadCategories()
   // 带筛选进页时列表 total ≠ 在线数，需补一次无条件计数喂徽标
-  if (activeCategory.value || activeCost.value || agentKeyword.value.trim()) void loadAgentsOnline()
+  if (activeCategory.value || activeCost.value || activeFormat.value || urlKeyword.value) void loadAgentsOnline()
 })
 
 watch(
   activeTab,
   (tab) => {
-    if (tab === 'toolbox') {
-      void loadFacets()
-      void loadTools(true)
-    } else {
-      void loadAgents(true)
-    }
+    if (tab === 'toolbox') void loadFacets()
+  },
+  { immediate: true },
+)
+
+/* DEF-ITEMS-01 修复核心：
+   取数触发器改成**原始值签名**（而不是返回数组的 getter——Vue 3 对单 getter 返回数组用
+   Object.is 比较，每次 route 变更都判为"变了"，于是任何 query 改动都会带旧关键词重发一次列表请求）。
+   签名含 tab，故切 Tab 只会触发"新 Tab 那一个" watcher，两个列表不会双取。 */
+watch(
+  () => `${activeTab.value}|${activeCategory.value}|${activeCost.value}|${activeFormat.value}|${activeSort.value}|${urlKeyword.value}`,
+  () => {
+    if (activeTab.value === 'agents') void loadAgents(true)
   },
   { immediate: true },
 )
 
 watch(
-  () => [route.query.cat, route.query.cost, route.query.sort],
-  () => {
-    if (activeTab.value === 'agents') void loadAgents(true)
-  },
-)
-
-watch(
-  () => [route.query.stage, route.query.form, route.query.prio],
+  () => `${activeTab.value}|${activeStage.value}|${activeForm.value}|${activePriority.value}|${urlKeyword.value}`,
   () => {
     if (activeTab.value === 'toolbox') void loadTools(true)
   },
+  { immediate: true },
 )
 
 // 关键词是本地输入态，提交时才写 URL；同 Tab 内 URL 的 q 变化（如从搜索页跳转带入）需回填
@@ -314,6 +376,21 @@ function submitActive(): void {
   if (activeTab.value === 'agents') go({ q: agentKeyword.value.trim() })
   else go({ q: toolKeyword.value.trim() })
 }
+
+/* 搜索框按原型在 page-head-row 右侧（app.js:892/:977），两 Tab 共用一个可视位、各自保留未提交输入 */
+const activeKeywordInput = computed({
+  get: () => (activeTab.value === 'agents' ? agentKeyword.value : toolKeyword.value),
+  set: (value: string) => {
+    if (activeTab.value === 'agents') agentKeyword.value = value
+    else toolKeyword.value = value
+  },
+})
+const searchPlaceholder = computed(() =>
+  activeTab.value === 'agents' ? '在 AI 工具中搜索…' : '在工具箱中搜索…',
+)
+const searchAriaLabel = computed(() =>
+  activeTab.value === 'agents' ? '搜索 AI 智能体' : '搜索工具箱',
+)
 </script>
 
 <template>
@@ -326,228 +403,314 @@ function submitActive(): void {
         <span v-if="crumbCurrent" class="sep" aria-hidden="true"><BaseIcon name="chevron-right" :size="13" /></span>
         <span class="current">{{ crumbCurrent || 'AI 工具' }}</span>
       </nav>
-      <h1>AI 工具</h1>
-      <p class="items-sub">跨境电商 AI 智能体与工具目录，免登录即可浏览；发起调用时才需要登录。</p>
-      <nav class="ai-tool-tabs" role="tablist" aria-label="AI 工具视图">
-        <button
-          type="button"
-          role="tab"
-          id="items-tab-agents"
-          class="ai-tool-tab"
-          :class="{ active: activeTab === 'agents' }"
-          :aria-selected="activeTab === 'agents'"
-          aria-controls="items-panel"
-          @click="switchTab('agents')"
-        >
-          <BaseIcon name="sparkles" :size="15" /> AI 智能体<span>{{ agentsTabCount }}</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id="items-tab-toolbox"
-          class="ai-tool-tab"
-          :class="{ active: activeTab === 'toolbox' }"
-          :aria-selected="activeTab === 'toolbox'"
-          aria-controls="items-panel"
-          @click="switchTab('toolbox')"
-        >
-          <BaseIcon name="box" :size="15" /> 工具箱<span>{{ toolboxTabCount }}</span>
-        </button>
-      </nav>
+      <div class="page-head-row">
+        <div class="page-head-main">
+          <h1>AI 工具</h1>
+          <p class="items-sub">跨境电商 AI 智能体与工具目录，免登录即可浏览；发起调用时才需要登录。</p>
+          <nav class="ai-tool-tabs" role="tablist" aria-label="AI 工具视图">
+            <button
+              type="button"
+              role="tab"
+              id="items-tab-agents"
+              class="ai-tool-tab"
+              :class="{ active: activeTab === 'agents' }"
+              :aria-selected="activeTab === 'agents'"
+              aria-controls="items-panel"
+              @click="switchTab('agents')"
+            >
+              <BaseIcon name="sparkles" :size="15" /> AI 智能体<span>{{ agentsTabCount }}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="items-tab-toolbox"
+              class="ai-tool-tab"
+              :class="{ active: activeTab === 'toolbox' }"
+              :aria-selected="activeTab === 'toolbox'"
+              aria-controls="items-panel"
+              @click="switchTab('toolbox')"
+            >
+              <BaseIcon name="box" :size="15" /> 工具箱<span>{{ toolboxTabCount }}</span>
+            </button>
+          </nav>
+        </div>
+        <form class="search-box" role="search" @submit.prevent="submitActive">
+          <BaseIcon name="search" :size="15" />
+          <input
+            v-model="activeKeywordInput"
+            class="input search-input"
+            type="search"
+            :placeholder="searchPlaceholder"
+            :aria-label="searchAriaLabel"
+          />
+        </form>
+      </div>
     </header>
 
     <div id="items-panel" role="tabpanel" :aria-labelledby="activeTab === 'agents' ? 'items-tab-agents' : 'items-tab-toolbox'">
       <!-- ---------- AI 智能体 ---------- -->
       <template v-if="activeTab === 'agents'">
-        <div class="filters">
-          <div class="filter-row" role="group" aria-label="按分类筛选">
-            <button type="button" class="chip" :class="{ on: !activeCategory }" @click="go({ cat: '' })">全部分类</button>
-            <button
-              v-for="c in categories"
-              :key="c.categoryCode"
-              type="button"
-              class="chip"
-              :class="{ on: activeCategory === c.categoryCode }"
-              @click="go({ cat: activeCategory === c.categoryCode ? '' : c.categoryCode })"
-            >{{ c.categoryName }}</button>
-          </div>
-          <div class="filter-row filter-row-sub">
-            <div class="chip-group" role="group" aria-label="按费用筛选">
-              <button
-                v-for="opt in COSTS"
-                :key="opt.code"
-                type="button"
-                class="chip chip-quiet"
-                :class="{ on: activeCost === opt.code }"
-                @click="go({ cost: opt.code })"
-              >{{ opt.name }}</button>
+        <div class="catalog-layout">
+          <!-- #1 同壳：aside.filter-panel（client.css:432）+ section.catalog-main（:442）。
+               .container 只在页面根出现一次，故这里不带 .container——嵌套 .container 会二次内缩 32px。 -->
+          <aside class="filter-panel" aria-label="筛选">
+            <div class="filter-group">
+              <h4>业务场景</h4>
+              <div class="filter-options">
+                <RouterLink class="filter-opt" :class="{ active: !activeCategory }" :to="{ path: '/items', query: agentQuery({ cat: '' }) }">
+                  <span>全部场景</span>
+                </RouterLink>
+                <RouterLink
+                  v-for="c in categories"
+                  :key="c.categoryCode"
+                  class="filter-opt"
+                  :class="{ active: activeCategory === c.categoryCode }"
+                  :to="{ path: '/items', query: agentQuery({ cat: activeCategory === c.categoryCode ? '' : c.categoryCode }) }"
+                >
+                  <span>{{ c.categoryName }}</span>
+                </RouterLink>
+              </div>
             </div>
-            <div class="chip-group" role="group" aria-label="排序方式">
-              <button
-                v-for="opt in SORTS"
-                :key="opt.code"
-                type="button"
-                class="chip chip-quiet"
-                :class="{ on: activeSort === opt.code }"
-                @click="go({ sort: opt.code })"
-              >{{ opt.name }}</button>
+            <div class="filter-group">
+              <h4>费用</h4>
+              <div class="filter-options">
+                <RouterLink
+                  v-for="opt in COSTS"
+                  :key="opt.code"
+                  class="filter-opt"
+                  :class="{ active: activeCost === opt.code }"
+                  :to="{ path: '/items', query: agentQuery({ cost: opt.code }) }"
+                >
+                  <span>{{ opt.name }}</span>
+                </RouterLink>
+              </div>
             </div>
-            <form class="search-box" role="search" @submit.prevent="submitActive">
-              <BaseIcon name="search" :size="15" />
-              <input v-model="agentKeyword" class="input search-input" type="search" placeholder="搜工具名、简介、标签" aria-label="搜索 AI 智能体" />
-            </form>
-          </div>
-        </div>
+            <div class="filter-group">
+              <h4>输出格式</h4>
+              <div class="filter-options">
+                <RouterLink
+                  v-for="opt in FORMATS"
+                  :key="opt.code"
+                  class="filter-opt"
+                  :class="{ active: activeFormat === opt.code }"
+                  :to="{ path: '/items', query: agentQuery({ fmt: opt.code }) }"
+                >
+                  <span>{{ opt.name }}</span>
+                </RouterLink>
+              </div>
+            </div>
+          </aside>
 
-        <div v-if="agentsLoading" class="tool-grid" aria-label="加载中">
-          <div v-for="n in 8" :key="n" class="skeleton tool-skeleton" />
-        </div>
+          <section class="catalog-main">
+            <div class="catalog-bar">
+              <div class="catalog-count">共 <b>{{ agentTotal }}</b> 个 AI 智能体</div>
+              <div class="catalog-bar-right">
+                <select class="sort-select" aria-label="排序方式" :value="activeSort" @change="onSortChange">
+                  <option v-for="opt in SORTS" :key="opt.code" :value="opt.code">{{ opt.name }}</option>
+                </select>
+              </div>
+            </div>
 
-        <section v-else-if="agentsFailed && !agents.length" class="fail-state">
-          <span class="state-icon" aria-hidden="true"><BaseIcon name="alert" :size="30" /></span>
-          <h2>{{ agentsFailed }}</h2>
-          <p>AI 智能体列表加载失败，可重试或返回首页。</p>
-          <div class="fail-actions">
-            <button type="button" class="btn btn-primary" @click="retry">重试</button>
-            <RouterLink to="/" class="btn btn-ghost">返回首页</RouterLink>
-          </div>
-        </section>
-
-        <section v-else-if="!agents.length" class="empty-state">
-          <span class="state-icon" aria-hidden="true"><BaseIcon name="sparkles" :size="24" /></span>
-          <h2>没有找到匹配的 AI 工具</h2>
-          <p>{{ anyAgentFilter ? '换个分类、费用或关键词试试。' : '暂未上线可展示的智能体。' }}</p>
-          <button v-if="anyAgentFilter" type="button" class="btn btn-primary" @click="clearFilters">清除全部筛选</button>
-        </section>
-
-        <template v-else>
-          <ul class="tool-grid">
-            <li v-for="a in agents" :key="a.id">
-              <RouterLink :to="agentTo(a)" class="tool-card" :class="categoryColorClass(a.categoryCode)">
-                <span class="tool-card-top">
-                  <span class="tool-icon" aria-hidden="true"><BaseIcon :name="a.icon || 'sparkles'" :size="24" /></span>
-                  <span v-if="a.rating > 0" class="tool-badge" :class="{ new: a.homeFlag }">{{ a.rating.toFixed(1) }} 分</span>
-                </span>
-                <h3>{{ a.agentName }}</h3>
-                <p class="tool-sub">{{ a.subtitle || a.summary }}</p>
-                <span class="tool-card-meta">
-                  <span class="mini-tag">{{ a.categoryName }}</span>
-                  <span v-for="t in a.tags.slice(0, 2)" :key="t" class="mini-tag">{{ t }}</span>
-                  <span class="mini-tag format">
-                    <BaseIcon :name="a.outputFormat === '1' ? 'grid' : 'doc'" :size="12" />
-                    {{ a.outputFormat === '1' ? 'HTML 看板' : 'Markdown' }}
-                  </span>
-                </span>
-                <span class="tool-card-foot">
-                  <span class="tool-price">
-                    <span class="p-main" :class="{ free: a.isFree }">{{ agentCostText(a) }}</span>
-                    <span class="p-sub">热度 {{ a.heatScore }}</span>
-                  </span>
-                  <span class="tool-arrow" aria-hidden="true"><BaseIcon name="arrow-up-right" :size="16" /></span>
-                </span>
+            <!-- 智能体侧不渲染 .count：PM V3.65 ⑧ 一期定版（§3.13 无 facet 计数端点），整只不出、不留空壳 -->
+            <div v-if="activeAgentFilters.length" class="active-filters">
+              <RouterLink
+                v-for="f in activeAgentFilters"
+                :key="f.key"
+                class="active-filter"
+                :to="{ path: '/items', query: agentQuery({ [f.key]: '' }) }"
+              >{{ f.label }} <BaseIcon name="close" :size="12" /></RouterLink>
+              <RouterLink class="active-filter active-filter-reset" :to="{ path: '/items', query: { tab: 'agents' } }">
+                清除全部筛选 <BaseIcon name="close" :size="12" />
               </RouterLink>
-            </li>
-          </ul>
-          <div class="list-foot">
-            <p class="foot-count">已加载 {{ agents.length }} / {{ agentTotal }}</p>
-            <button v-if="agentsHasMore" type="button" class="btn btn-ghost" :disabled="agentsMore" @click="loadMore">
-              {{ agentsMore ? '加载中…' : '加载更多' }}
-            </button>
-          </div>
-        </template>
+            </div>
+
+            <section v-if="agentsFailed && !agents.length" class="fail-state">
+              <span class="state-icon" aria-hidden="true"><BaseIcon name="alert" :size="30" /></span>
+              <h2>{{ agentsFailed }}</h2>
+              <p>AI 智能体列表加载失败，可重试或返回首页。</p>
+              <div class="fail-actions">
+                <button type="button" class="btn btn-primary" @click="retry">重试</button>
+                <RouterLink to="/" class="btn btn-ghost">返回首页</RouterLink>
+              </div>
+            </section>
+
+            <!-- #5 三态归一：骨架 / 空态 / 内容共用同一个 role="list" 容器，
+                 骨架行与空态都不带 role="listitem"（貂蝉 seq=327 §三），加载语义只由 aria-busy 承担 -->
+            <div v-else class="tool-grid" role="list" :aria-busy="agentsLoading">
+              <template v-if="agentsLoading">
+                <div v-for="n in 8" :key="`agent-sk-${n}`" class="skeleton tool-skeleton" />
+              </template>
+
+              <div v-else-if="!agents.length" class="empty-state">
+                <span class="empty-ico" aria-hidden="true"><BaseIcon name="search" :size="24" /></span>
+                <h3>{{ anyAgentFilter ? '没有找到匹配的 AI 工具' : '暂未上线可展示的智能体' }}</h3>
+                <p>{{ anyAgentFilter ? '试试更换关键词，或清除部分筛选条件看看。' : '目录里还没有可公开的智能体条目。' }}</p>
+                <RouterLink
+                  v-if="anyAgentFilter"
+                  class="btn btn-ghost btn-sm"
+                  :to="{ path: '/items', query: { tab: 'agents' } }"
+                >清除全部筛选</RouterLink>
+              </div>
+
+              <template v-else>
+                <div v-for="a in agents" :key="a.id" role="listitem">
+                  <RouterLink :to="agentTo(a)" class="tool-card" :class="categoryColorClass(a.categoryCode)">
+                    <span class="tool-card-top">
+                      <span class="tool-icon" aria-hidden="true"><BaseIcon :name="a.icon || 'sparkles'" :size="24" /></span>
+                      <span v-if="a.rating > 0" class="tool-badge" :class="{ new: a.homeFlag }">{{ a.rating.toFixed(1) }} 分</span>
+                    </span>
+                    <h3>{{ a.agentName }}</h3>
+                    <p class="tool-sub">{{ a.subtitle || a.summary }}</p>
+                    <span class="tool-card-meta">
+                      <span class="mini-tag">{{ a.categoryName }}</span>
+                      <span v-for="t in a.tags.slice(0, 2)" :key="t" class="mini-tag">{{ t }}</span>
+                      <span class="mini-tag format">
+                        <BaseIcon :name="a.outputFormat === '1' ? 'grid' : 'doc'" :size="12" />
+                        {{ a.outputFormat === '1' ? 'HTML 看板' : 'Markdown' }}
+                      </span>
+                    </span>
+                    <span class="tool-card-foot">
+                      <span class="tool-price">
+                        <span class="p-main" :class="{ free: a.isFree }">{{ agentCostText(a) }}</span>
+                        <span class="p-sub">热度 {{ a.heatScore }}</span>
+                      </span>
+                      <span class="tool-arrow" aria-hidden="true"><BaseIcon name="arrow-up-right" :size="16" /></span>
+                    </span>
+                  </RouterLink>
+                </div>
+              </template>
+            </div>
+
+            <div v-if="!agentsLoading && agents.length" class="list-foot">
+              <p class="foot-count">已加载 {{ agents.length }} / {{ agentTotal }}</p>
+              <button v-if="agentsHasMore" type="button" class="btn btn-ghost" :disabled="agentsMore" @click="loadMore">
+                {{ agentsMore ? '加载中…' : '加载更多' }}
+              </button>
+            </div>
+          </section>
+        </div>
       </template>
 
       <!-- ---------- 工具箱 ---------- -->
       <template v-else>
-        <div class="filters">
-          <div v-if="facets?.stages.length" class="filter-row" role="group" aria-label="按环节筛选">
-            <button type="button" class="chip" :class="{ on: !activeStage }" @click="go({ stage: '' })">全部环节</button>
-            <button
-              v-for="s in facets.stages"
-              :key="s.code"
-              type="button"
-              class="chip"
-              :class="{ on: activeStage === s.code }"
-              @click="go({ stage: activeStage === s.code ? '' : s.code })"
-            >{{ s.name }} <em>{{ s.count }}</em></button>
-          </div>
-          <div class="filter-row filter-row-sub">
-            <div v-if="facets?.forms.length" class="chip-group" role="group" aria-label="按形态筛选">
-              <button type="button" class="chip chip-quiet" :class="{ on: !activeForm }" @click="go({ form: '' })">全部形态</button>
-              <button
-                v-for="f in facets.forms"
-                :key="f.code"
-                type="button"
-                class="chip chip-quiet"
-                :class="{ on: activeForm === f.code }"
-                @click="go({ form: activeForm === f.code ? '' : f.code })"
-              >{{ f.name }}</button>
+        <div class="catalog-layout">
+          <aside class="filter-panel" aria-label="工具箱筛选">
+            <div v-if="facets?.stages.length" class="filter-group">
+              <h4>业务环节</h4>
+              <div class="filter-options">
+                <RouterLink class="filter-opt" :class="{ active: !activeStage }" :to="{ path: '/items', query: toolQuery({ stage: '' }) }">
+                  <span>全部环节</span><span class="count">{{ facets.total }}</span>
+                </RouterLink>
+                <RouterLink
+                  v-for="s in facets.stages"
+                  :key="s.code"
+                  class="filter-opt"
+                  :class="{ active: activeStage === s.code }"
+                  :to="{ path: '/items', query: toolQuery({ stage: activeStage === s.code ? '' : s.code }) }"
+                >
+                  <span>{{ s.name }}</span><span class="count">{{ s.count }}</span>
+                </RouterLink>
+              </div>
             </div>
-            <div v-if="facets?.priorities.length" class="chip-group" role="group" aria-label="按优先级筛选">
-              <button
-                v-for="p in facets.priorities"
-                :key="p.code"
-                type="button"
-                class="chip chip-quiet"
-                :class="{ on: activePriority === p.code }"
-                @click="go({ prio: activePriority === p.code ? '' : p.code })"
-              >{{ p.name }}</button>
+            <div v-if="facets?.forms.length" class="filter-group">
+              <h4>工具类型</h4>
+              <div class="filter-options">
+                <RouterLink class="filter-opt" :class="{ active: !activeForm }" :to="{ path: '/items', query: toolQuery({ form: '' }) }">
+                  <span>全部类型</span>
+                </RouterLink>
+                <RouterLink
+                  v-for="f in facets.forms"
+                  :key="f.code"
+                  class="filter-opt"
+                  :class="{ active: activeForm === f.code }"
+                  :to="{ path: '/items', query: toolQuery({ form: activeForm === f.code ? '' : f.code }) }"
+                >
+                  <span>{{ f.name }}</span><span class="count">{{ f.count }}</span>
+                </RouterLink>
+              </div>
             </div>
-            <form class="search-box" role="search" @submit.prevent="submitActive">
-              <BaseIcon name="search" :size="15" />
-              <input v-model="toolKeyword" class="input search-input" type="search" placeholder="搜工具名、用途、环节" aria-label="搜索工具箱" />
-            </form>
-          </div>
+            <div v-if="facets?.priorities.length" class="filter-group">
+              <h4>上线优先级</h4>
+              <div class="filter-options">
+                <RouterLink
+                  v-for="p in facets.priorities"
+                  :key="p.code"
+                  class="filter-opt"
+                  :class="{ active: activePriority === p.code }"
+                  :to="{ path: '/items', query: toolQuery({ prio: activePriority === p.code ? '' : p.code }) }"
+                >
+                  <span>{{ p.name }}</span><span class="count">{{ p.count }}</span>
+                </RouterLink>
+              </div>
+            </div>
+          </aside>
+
+          <section class="catalog-main">
+            <!-- 工具箱无排序参数（contracts/02 §3.11 无 sort），故不出 .sort-select；已选口径按原型并入计数句 -->
+            <div class="catalog-bar">
+              <div class="catalog-count">
+                共 <b>{{ tools.length }}</b> 项工具<template v-if="activeStageName"> · {{ activeStageName }}</template><template v-if="activeFormName"> · {{ activeFormName }}</template>
+              </div>
+              <div v-if="facets" class="catalog-bar-right catalog-bar-note">
+                <BaseIcon name="grid" :size="14" /> {{ facets.stages.length }} 个环节 · {{ facets.forms.length }} 类形态
+              </div>
+            </div>
+
+            <section v-if="toolsFailed && !tools.length" class="fail-state">
+              <span class="state-icon" aria-hidden="true"><BaseIcon name="alert" :size="30" /></span>
+              <h2>{{ toolsFailed }}</h2>
+              <p>工具箱目录加载失败，可重试或返回 AI 智能体。</p>
+              <div class="fail-actions">
+                <button type="button" class="btn btn-primary" @click="retry">重试</button>
+                <button type="button" class="btn btn-ghost" @click="switchTab('agents')">看 AI 智能体</button>
+              </div>
+            </section>
+
+            <div v-else class="toolbox-grid" role="list" :aria-busy="toolsLoading">
+              <template v-if="toolsLoading">
+                <div v-for="n in 8" :key="`tool-sk-${n}`" class="skeleton toolbox-skeleton" />
+              </template>
+
+              <div v-else-if="!tools.length" class="empty-state">
+                <span class="empty-ico" aria-hidden="true"><BaseIcon name="search" :size="24" /></span>
+                <h3>{{ anyToolFilter ? '没有找到匹配的工具' : '工具箱暂未收录' }}</h3>
+                <p>{{ anyToolFilter ? '试试更换关键词，或清除部分筛选条件看看。' : '目录里还没有可公开的工具条目。' }}</p>
+                <RouterLink
+                  v-if="anyToolFilter"
+                  class="btn btn-ghost btn-sm"
+                  :to="{ path: '/items', query: { tab: 'toolbox' } }"
+                >清除全部筛选</RouterLink>
+              </div>
+
+              <template v-else>
+                <div v-for="t in tools" :key="t.id" role="listitem">
+                  <RouterLink :to="toolTo(t)" class="toolbox-card">
+                    <span class="toolbox-icon" aria-hidden="true" :style="{ color: formColorVar(t.formCode) }">
+                      <BaseIcon :name="formIcon(t.formCode)" :size="18" />
+                    </span>
+                    <span class="toolbox-main">
+                      <span class="toolbox-name">{{ t.itemName }}</span>
+                      <span class="toolbox-sub">{{ toolDesc(t) }}</span>
+                      <span class="toolbox-meta">
+                        <span class="pill pill-neutral">{{ t.stageName }}</span>
+                        <span class="pill pill-success">{{ t.formName }}</span>
+                        <span v-if="t.isP0" class="pill pill-violet">P0 · 后续接入</span>
+                      </span>
+                    </span>
+                    <span class="toolbox-arrow" aria-hidden="true"><BaseIcon name="chevron-right" :size="14" /></span>
+                  </RouterLink>
+                </div>
+              </template>
+            </div>
+
+            <div v-if="!toolsLoading && tools.length" class="list-foot">
+              <p class="foot-count">已加载 {{ tools.length }} / {{ currentTotal }}<template v-if="facets?.total"> · 目录共 {{ facets.total }} 项</template></p>
+              <button v-if="currentHasMore" type="button" class="btn btn-ghost" :disabled="toolsMore" @click="loadMore">
+                {{ toolsMore ? '加载中…' : '加载更多' }}
+              </button>
+            </div>
+          </section>
         </div>
-
-        <div v-if="toolsLoading" class="toolbox-grid" aria-label="加载中">
-          <div v-for="n in 8" :key="n" class="skeleton toolbox-skeleton" />
-        </div>
-
-        <section v-else-if="toolsFailed && !tools.length" class="fail-state">
-          <span class="state-icon" aria-hidden="true"><BaseIcon name="alert" :size="30" /></span>
-          <h2>{{ toolsFailed }}</h2>
-          <p>工具箱目录加载失败，可重试或返回 AI 智能体。</p>
-          <div class="fail-actions">
-            <button type="button" class="btn btn-primary" @click="retry">重试</button>
-            <button type="button" class="btn btn-ghost" @click="switchTab('agents')">看 AI 智能体</button>
-          </div>
-        </section>
-
-        <section v-else-if="!tools.length" class="empty-state">
-          <span class="state-icon" aria-hidden="true"><BaseIcon name="box" :size="24" /></span>
-          <h2>没有找到匹配的工具</h2>
-          <p>{{ anyToolFilter ? '换个环节、形态、优先级或关键词试试。' : '工具箱暂未收录。' }}</p>
-          <button v-if="anyToolFilter" type="button" class="btn btn-primary" @click="clearFilters">清除全部筛选</button>
-        </section>
-
-        <template v-else>
-          <ul class="toolbox-grid">
-            <li v-for="t in tools" :key="t.id">
-              <RouterLink :to="toolTo(t)" class="toolbox-card">
-                <span class="toolbox-icon" aria-hidden="true" :style="{ color: formColorVar(t.formCode) }">
-                  <BaseIcon :name="formIcon(t.formCode)" :size="18" />
-                </span>
-                <span class="toolbox-main">
-                  <span class="toolbox-name">{{ t.itemName }}</span>
-                  <span class="toolbox-sub">{{ toolDesc(t) }}</span>
-                  <span class="toolbox-meta">
-                    <span class="pill pill-neutral">{{ t.stageName }}</span>
-                    <span class="pill pill-success">{{ t.formName }}</span>
-                    <span v-if="t.isP0" class="pill pill-violet">P0 · 后续接入</span>
-                  </span>
-                </span>
-                <span class="toolbox-arrow" aria-hidden="true"><BaseIcon name="chevron-right" :size="14" /></span>
-              </RouterLink>
-            </li>
-          </ul>
-          <div class="list-foot">
-            <p class="foot-count">已加载 {{ tools.length }} / {{ currentTotal }}<template v-if="facets?.total"> · 目录共 {{ facets.total }} 项</template></p>
-            <button v-if="currentHasMore" type="button" class="btn btn-ghost" :disabled="toolsMore" @click="loadMore">
-              {{ toolsMore ? '加载中…' : '加载更多' }}
-            </button>
-          </div>
-        </template>
       </template>
 
       <p v-if="!currentLoading && currentCount" class="browse-note" aria-live="polite">
@@ -646,71 +809,163 @@ function submitActive(): void {
   background: var(--brand-soft);
   color: var(--brand);
 }
-.filters {
-  margin-top: 18px;
+/* 页头按原型 .page-head-row：左侧 标题+分区切换，右侧搜索（app.js:890-892 / :977-979） */
+.page-head-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.page-head-main {
+  min-width: 0;
+}
+/* ---------- #1 catalog-layout 同壳（逐值取自 client.css:431-450，与已过 R1 走查的 NavsView:330-389 同源） ---------- */
+.catalog-layout {
   display: grid;
-  gap: 10px;
+  grid-template-columns: 232px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+  padding: 26px 0 72px;
 }
-.filter-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-}
-.filter-row-sub {
-  gap: 14px;
-}
-.chip-group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-}
-.chip {
+.filter-panel {
+  background: var(--surface);
   border: 1px solid var(--line);
-  background: #fff;
-  color: #47506b;
-  font-size: 13px;
-  padding: 5px 13px;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+  border-radius: 18px;
+  padding: 18px 14px;
 }
-.chip em {
-  font-style: normal;
-  margin-left: 4px;
+.filter-group {
+  padding: 0 4px;
+}
+.filter-group + .filter-group {
+  margin-top: 18px;
+}
+.filter-group h4 {
+  font-size: 11px;
+  font-weight: 700;
   color: var(--muted-2);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  padding: 0 8px 8px;
+  margin: 0;
+}
+.filter-options {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.filter-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  color: var(--ink-2);
+  text-align: left;
+  text-decoration: none;
+  width: 100%;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.filter-opt:hover {
+  background: var(--surface-2);
+}
+.filter-opt.active {
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-weight: 650;
+}
+.filter-opt .count {
   font-size: 11.5px;
+  color: var(--muted-2);
+  font-variant-numeric: tabular-nums;
 }
-.chip:hover {
+.filter-opt.active .count {
   color: var(--brand);
-  border-color: rgb(4 92 242 / 40%);
 }
-.chip.on {
-  background: var(--brand);
-  border-color: var(--brand);
-  color: #fff;
-  font-weight: 620;
+.catalog-main {
+  min-width: 0;
 }
-.chip.on em {
-  color: rgb(255 255 255 / 78%);
+.catalog-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
 }
-.chip-quiet.on {
-  background: var(--cat-soft);
-  border-color: rgb(4 92 242 / 35%);
+.catalog-count {
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.catalog-count b {
+  color: var(--ink);
+  font-weight: 700;
+}
+.catalog-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.catalog-bar-note {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.sort-select {
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background-color: var(--surface);
+  padding: 0 32px 0 12px;
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--ink-2);
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23667085' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  cursor: pointer;
+}
+.active-filters {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.active-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--brand-soft);
   color: var(--brand);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.active-filter svg {
+  width: 12px;
+  height: 12px;
+}
+.active-filter-reset {
+  background: var(--surface-2);
+  color: var(--ink-2);
 }
 .search-box {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 4px 12px;
   color: var(--muted);
-  margin-left: auto;
-  min-width: 210px;
+  min-width: 240px;
 }
 .search-input {
   border: none;
@@ -720,18 +975,32 @@ function submitActive(): void {
 }
 .tool-grid,
 .toolbox-grid {
-  list-style: none;
-  margin: 16px 0 0;
-  padding: 0;
+  margin: 0;
   display: grid;
   /* docs/ui/04 §7.4 裁定：两个 Tab 桌面均 3 列，4→2→1 只属于首页 .ai-grid */
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
+/* 原 `<ul>` 时代的 list-style/padding 随标签一并删除：全站 reset.css:37-42 已置 `ul, ol { list-style: none }`，
+   此处从不带列表标签的 div 栅格上再写一遍属重复声明；删除它不代表不需要 list 语义——
+   正因为 reset 的 list-style:none 会让 Safari/VoiceOver 丢掉隐式 list 角色，才显式补 role="list"（§7.10/§7.12）。 */
 .tool-grid {
   gap: 16px;
 }
 .toolbox-grid {
   gap: 14px;
+}
+/* 三态同容器：空态占满整行（client.css:413 grid-column:1/-1），内容行撑满格高 */
+.tool-grid > .empty-state,
+.toolbox-grid > .empty-state {
+  grid-column: 1 / -1;
+}
+.tool-grid > [role="listitem"],
+.toolbox-grid > [role="listitem"] {
+  display: flex;
+}
+.tool-grid > [role="listitem"] > .tool-card,
+.toolbox-grid > [role="listitem"] > .toolbox-card {
+  flex: 1;
 }
 .tool-skeleton {
   height: 218px;
@@ -965,33 +1234,46 @@ function submitActive(): void {
   text-align: center;
   margin: 10px 0 0;
 }
-.empty-state,
+/* #5 空态采原型部件（client.css:413-414）：图标类 .empty-ico、标题 h3、按钮 btn-ghost btn-sm */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 64px 20px;
+  color: var(--muted);
+}
 .fail-state {
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: 56px 20px 52px;
-}
-.fail-state {
   background: var(--surface);
   border-radius: 22px;
-  margin-top: 16px;
   padding: 48px 28px;
 }
+.empty-ico,
 .state-icon {
   width: 56px;
   height: 56px;
   border-radius: 18px;
   display: grid;
   place-items: center;
+  margin: 0 auto 14px;
+}
+.empty-ico {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--muted-2);
+}
+.state-icon {
   background: var(--skeleton-from);
   color: var(--muted);
-  margin-bottom: 14px;
 }
-.empty-state h2 {
+.empty-state h3 {
   font-size: 16px;
   font-weight: 680;
+  color: var(--ink);
   margin: 0 0 6px;
 }
 .fail-state h2 {
@@ -1010,6 +1292,44 @@ function submitActive(): void {
   gap: 10px;
 }
 @media (max-width: 980px) {
+  /* 原型 ≤980：布局塌成单列，筛选栏转横滚药丸（client.css:794-799） */
+  .catalog-layout {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding-top: 18px;
+  }
+  .filter-panel {
+    display: flex;
+    gap: 16px;
+    overflow-x: auto;
+    padding: 10px 12px;
+    border-radius: 14px;
+    scrollbar-width: none;
+  }
+  .filter-panel::-webkit-scrollbar {
+    display: none;
+  }
+  .filter-group,
+  .filter-group + .filter-group {
+    margin: 0;
+    padding: 0;
+    flex: none;
+  }
+  .filter-group h4 {
+    display: none;
+  }
+  .filter-options {
+    flex-direction: row;
+    gap: 5px;
+  }
+  .filter-opt {
+    width: auto;
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
   .tool-grid,
   .toolbox-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1029,11 +1349,14 @@ function submitActive(): void {
     gap: 12px;
   }
   .search-box {
-    margin-left: 0;
+    min-width: 0;
     width: 100%;
   }
-  .filter-row-sub {
-    gap: 10px;
+  .page-head-row {
+    align-items: stretch;
+  }
+  .page-head-row > .search-box {
+    flex: none;
   }
   .ai-tool-tabs {
     display: flex;
@@ -1053,7 +1376,7 @@ function submitActive(): void {
 @media (prefers-reduced-motion: reduce) {
   .tool-card,
   .toolbox-card,
-  .chip {
+  .filter-opt {
     transition: none;
   }
   .tool-card:hover,
