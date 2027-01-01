@@ -147,11 +147,13 @@ test('TC-IT03 筛选无结果 → 空态 + 「清空筛选」可回退；默认�
 });
 
 /**
- * TC-IT03b **DEF-ITEMS-01 证据例**（组件已挂载后，URL 的 `?q=` 变化只回填输入框、不重新取数）。
- * 实码定位（`57ae199` 只读）：`:295 watch(() => route.query.q)` 回调仅 `agentKeyword.value = next`，
- * 无 `loadAgents(true)`；对比正常搜索路径 `:304 submitActive()` 会带上 q 重取。
- * 触发条件我钉到最小（`tools/probe-items-coldurl.cjs` A/B/C/F 四例首帧导航均正常 → 分享链接本身没坏）：
- * 只有「已停在 `#/items`，再把 hash 改成带 `q`」这一条路径复现。
+ * TC-IT03b **DEF-ITEMS-01 证据例**（组件已挂载后，URL 的 `?q=` 变化 → 列表用**旧关键词**重取，新值只回填输入框）。
+ * 机制已由黄飞鸿 seq=324 修正、并被我在 `tools/probe-items-q2.cjs` 判死（原文）：
+ *   阶段1 提交 `q=关税` → 请求 `pageSize=12` 后 `pageSize=12&q=关税`
+ *   阶段2 hash 改 `q=不存在的qa关键字zzz` → 请求发的是 **`q=关税`（旧值）**，卡片数仍 1、空态数 0
+ * ⇒ 不是「不重取」，是「带旧值重取」：根因是同一个 `q` 有**两个真源**（`route.query.q` 与 `agentKeyword.value`），
+ * `:225 loadAgents` 读后者，而 `:276` 的数组 getter watcher 先于 `:295` 的回填 watcher 触发。
+ * 触发面我钉到最小：`tools/probe-items-coldurl.cjs` 四态冷启动（含 `?q=` 首帧）全部带上正确 q → **分享链路没坏**。
  */
 test('TC-IT03b 已挂载后 URL ?q= 变化必须重新取数（DEF-ITEMS-01 回归锁） @P1 @items @defect', async ({ page }) => {
   await openItems(page);
@@ -169,13 +171,15 @@ test('TC-IT03b 已挂载后 URL ?q= 变化必须重新取数（DEF-ITEMS-01 回�
     .toBe('不存在的qa关键字zzz'); // 回填这一步是通的——所以界面看起来「已经筛过了」
 
   const after = await grid.locator('a').count();
-  const sentQ = reqs.some((u) => /[?&]q=/.test(u));
+  const lastReq = reqs[reqs.length - 1] ?? '';
+  // 判据必须是「带**新** q」而不是「带了 q」——实测它会带着旧值重发，宽判据会放它过（我第一版就写宽了）
+  const sentNewQ = /[?&]q=%E4%B8%8D%E5%AD%98%E5%9C%A8/.test(lastReq);
   test.info().annotations.push({
     type: 'DEF-ITEMS-01',
-    description: `hash 改 q 后：请求串=${JSON.stringify(reqs.map((u) => u.split('?')[1]))} 带q=${sentQ} 卡片数 ${before}→${after} 空态数=${await page.locator(SEL.emptyState).count()}`,
+    description: `hash 改 q 后：末次请求=${lastReq.split('?')[1] ?? '（无新请求）'} 带新q=${sentNewQ} 卡片数 ${before}→${after} 空态数=${await page.locator(SEL.emptyState).count()}`,
   });
-  expect(sentQ, 'DEF-ITEMS-01：URL 已带 q 且输入框已回填，但首屏请求没带 q → 列表与可见筛选态不一致').toBe(true);
-  expect(after, 'DEF-ITEMS-01：列表未按新关键词重取，仍留全量').toBe(0);
+  expect(sentNewQ, 'DEF-ITEMS-01：改 q 后必须以**新关键词**重取（实测发的是旧值，或根本不发）').toBe(true);
+  expect(after, 'DEF-ITEMS-01：列表未按新关键词重取，仍是旧关键词的结果集').toBe(0);
 });
 
 

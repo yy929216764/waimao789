@@ -44,6 +44,12 @@ export const SEL = {
   navsCrumbs: 'nav.crumbs, nav[aria-label="面包屑"]',
   /** 智能体动态字段输入框（ItemDetailView 实码 `id="field-<code>"`，label 文案含单位与 * ） */
   fieldInput: '[id^="field-"]',
+  /** 未登录引导态（TC-A01B 判点，`tests/a-golden/a01-a05-basics.spec.ts:222` 消费）。
+   *  本键曾在我代推 QA-2 `v4.2`（`e85fc387…`）时被整块删掉 ⇒ develop 侧 `tsc --noEmit` 报
+   *  `Property 'authGuide' does not exist`。QA-2 已在 seq=339 撤回 v4.2 并改出 v4.3（`90b77128…`），
+   *  此处按 `63379b1` 的权威形态恢复；纪律见 `docs/07` V3.81：**代推前必须逐行看 `grep "^-"`，
+   *  `git apply --check` 只证能落、不证不删**。 */
+  authGuide: '.auth-guide',
   failState: '.fail-state',
   refundNote: '.refund-note',
   sandboxLoading: '.sandbox-loading',
