@@ -108,13 +108,7 @@ test('TC-A15 个人中心三页账目一致 @P0', async ({ page }) => {
   await page.goto('/#/me/records');
   const recordsText = await page.locator('body').innerText();
   expect(recordsText, 'records 页渲染为空').not.toHaveLength(0); // 页面可达性仍为硬断言
-  // PENDING_PAGES: emptyState @ /#/me/records（MeView 系列未落地）→ 本页暂缓；该键已随 NavsView(v1.1.2) 启用，代码不删
-  if (process.env.QA_ASSERT_PENDING_PAGES === '1') {
-    await expect(page.locator(SEL.emptyState).first()).toBeVisible({ timeout: 15_000 });
-  } else {
-    test.info().annotations.push({
-      type: 'pending-assert',
-      description: 'emptyState @ /#/me/records 在 PENDING_PAGES 内，暂缓；MeView 落地删该行或置 QA_ASSERT_PENDING_PAGES=1 恢复',
-    });
-  }
+  // PENDING_PAGES 已解除：MeRecordsView.vue:160 实码 `.empty-state`（41c0f09，契约 v1.1.6）→ 断言启用
+  await expect(page.locator(SEL.emptyState).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator(SEL.emptyState).first()).toContainText('暂无调用记录');
 });

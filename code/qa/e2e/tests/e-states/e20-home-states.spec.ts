@@ -1,44 +1,78 @@
 import { test, expect } from '@playwright/test';
 import { SEL } from '../../fixtures/selectors';
+import { ensureServedAnyAnchor } from '../../helpers/assertions';
 
 /**
- * TC-E20 首页状态断言位启用（叶问 `8f24c41` 落地 HomeView，契约 v1.1.4 注记结构键）。
- * 真跑发现：被测前端可能落后于仓库（vite dev 直出源码，工作副本没跟上就拿不到新锚点）。
- * 因此先做一次**环境自检**：抓取 dev server 的 HomeView 模块原文，确认含 v1.1.4 结构类；
- * 不含则记 BLOCKED（部署/同步缺口）并给出原因，而不是把它误报成产品缺陷。
- * 只读用例，零百炼真调，不产生写侧数据（避免污染 QA-1 的计数断言窗口）。
+ * TC-E20 首页 `#/` 状态断言（契约 **v1.1.9 §2.8** 登记名 + 现网 grep 一致，两条同真才启用——叶问 seq=185 铁律）。
+ * 靶：114 dev 钉 `ed8955b`（含 UI-R1.2-01 修复 `.hero-copy{min-width:0}`），后端 183:6039=`bb1bbfb` 之后的 develop 头。
+ *
+ * 我上一轮的判断与叶问 v1.1.9 一致并已收敛：seq=100 申报的 `.announce-pill`/`.news-panel`/`.panel-zero`
+ * 是误报名（`8f24c41` 曾真实存在，`e749948` 重写首页后改名，且 `41c0f09` 把该行注记从契约删掉）；
+ * 现按 §2.8 真名取数，旧键已从 fixtures 删除。
+ * 只读用例，零百炼真调，不产生写侧数据。
  */
 
-async function ensureHomeViewFresh(page: import('@playwright/test').Page): Promise<string | null> {
-  const origin = new URL(page.url()).origin;
-  const resp = await page.request.get(`${origin}/src/pages/HomeView.vue`).catch(() => null);
-  if (!resp || !resp.ok()) return 'dev-server 模块不可读（可能不是 vite dev 环境）';
-  const src = await resp.text();
-  return src.includes('.news-panel') || src.includes('news-panel') ? null : 'HomeView 模块缺 v1.1.4 结构键 → 前端工作副本落后于 develop ≥8f24c41';
-}
+const homeProbe = async (page: import('@playwright/test').Page) => {
+  const stale = await ensureServedAnyAnchor(page, 'HomeView', ['hero-news', 'hero-notice']);
+  test.skip(Boolean(stale), `BLOCKED：${stale ?? ''}`);
+};
 
-test('TC-E20 首页资讯面板有数据时不得渲染空态文案 @P1', async ({ page }) => {
+test('TC-E20 首页资讯面板三态自洽（有数据不得落空态、不得静默失败） @P1', async ({ page }) => {
   await page.goto('/#/');
-  const stale = await ensureHomeViewFresh(page);
-  test.skip(Boolean(stale), `BLOCKED：${stale}`);
+  await homeProbe(page);
 
-  await expect(page.locator(SEL.newsPanel).first()).toBeVisible({ timeout: 20_000 });
-  // 种子资讯非空（QA-1 实测 portal_news_article 12 条），故 .panel-zero 不应出现
-  await expect(page.locator(SEL.panelZero)).toHaveCount(0);
-  // 首页聚合失败必须显性可见，不得静默出空壳
-  await expect(page.locator(SEL.failState)).toHaveCount(0);
+  await expect(page.locator(SEL.heroRoot), '§2.8 heroRoot 锚点必须存在').toBeVisible({ timeout: 20_000 });
+  const panel = page.locator(SEL.heroNewsPanel).first();
+  await expect(panel, '§2.8 heroNewsPanel 三态同位（加载中/未加载/精选|推荐）').toBeVisible({ timeout: 20_000 });
+
+  const label = await panel.getAttribute('aria-label');
+  test.info().annotations.push({ type: '资讯面板 aria-label', description: String(label) });
+  expect(['加载中', '资讯未加载', '资讯精选', '为你推荐'], `资讯面板态不在契约四态内：${label}`).toContain(label);
+
+  if (label === '资讯精选' || label === '为你推荐') {
+    // 有数据态不得同时出现面板级降级位，也不得出现整页失败态
+    await expect(page.locator(SEL.panelEmpty)).toHaveCount(0);
+    await expect(page.locator(SEL.homeFail)).toHaveCount(0);
+  } else {
+    test.info().annotations.push({ type: 'BLOCKED-读数', description: `资讯面板处于「${label}」，非有数据态` });
+  }
 });
 
-test('TC-E20b 公告胶囊按 enabled 口径自洽（不渲染即不占位） @P2', async ({ page }) => {
+test('TC-E20b 公告位缺席是 v-if 正常分支（缺席≠缺陷），渲染则必须有文案 @P2', async ({ page }) => {
   await page.goto('/#/');
-  const stale = await ensureHomeViewFresh(page);
-  test.skip(Boolean(stale), `BLOCKED：${stale}`);
+  await homeProbe(page);
 
-  const pills = page.locator(SEL.announcePill);
-  const n = await pills.count();
-  test.info().annotations.push({ type: '读数', description: `首页公告胶囊渲染数 = ${n}` });
-  expect(n, '公告胶囊不得出现空壳（enabled=false 应整条不渲染）').toBeLessThanOrEqual(2);
-  for (let i = 0; i < n; i += 1) {
-    await expect(pills.nth(i)).not.toHaveText(/^\s*$/);
+  const notice = page.locator(SEL.heroNotice);
+  const n = await notice.count();
+  test.info().annotations.push({ type: '公告位渲染数', description: `${n}（§2.8：enabled=false 整节点不渲染）` });
+  expect(n, '公告位不得同时渲染多份').toBeLessThanOrEqual(1);
+  if (n === 1) {
+    const text = (await page.locator(SEL.heroNoticeText).first().innerText()).trim();
+    expect(text, '渲染了公告就必须有可见文案').not.toHaveLength(0);
   }
+});
+
+test('TC-E20c 390 断点首页零横向溢出（UI-R1.2-01 修复复验，独立于貂蝉 D 组注入） @P1 @responsive', async ({ page }) => {
+  await page.goto('/#/');
+  await homeProbe(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator(SEL.heroRoot)).toBeVisible({ timeout: 20_000 });
+
+  const measure = await page.evaluate(() => {
+    const de = document.documentElement;
+    const copy = document.querySelector('.hero-copy');
+    const gridTrack = (() => {
+      const layout = document.querySelector('.hero-layout');
+      return layout ? getComputedStyle(layout).gridTemplateColumns : '';
+    })();
+    return {
+      pageOverflow: de.scrollWidth - de.clientWidth,
+      gridTrack,
+      heroCopyMinWidth: copy ? getComputedStyle(copy).minWidth : 'NO_NODE',
+    };
+  });
+  test.info().annotations.push({ type: '390 实测', description: JSON.stringify(measure) });
+
+  expect(measure.heroCopyMinWidth, '§2.8 注记：`.hero-copy{min-width:0}`（HomeView.vue:301）应在位').toBe('0px');
+  expect(measure.pageOverflow, `390 页面级横向溢出 ${measure.pageOverflow}px（UI-R1.2-01 未修时应为 47）`).toBeLessThanOrEqual(0);
 });

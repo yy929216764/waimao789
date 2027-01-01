@@ -80,3 +80,55 @@ export async function portalTokenViaApi(request: APIRequestContext, email: strin
   if (body.code !== 200) throw new Error(`门户登录失败 code=${body.code}`);
   return body.data.access_token as string;
 }
+
+/**
+ * PM V3.47 授权的 **apiLogin 旁路**（`test/selector-contract/conflicts.md` §6 已允许 `portalTokenViaApi` 预置 `portal_token`）。
+ * 边界（PM 钉死）：**只绕登录 UI，不绕任何被测渲染路径**——沙箱 iframe、状态机、页面数据仍走真实前端与真实后端读数。
+ * 用法：接口注册（已存在则登录）→ 取 PortalLoginVo → `addInitScript` 写 localStorage（`stores/auth.ts:8–10` 三键）。
+ * 报告必须写明「身份经 apiLogin 注入」，不得把它记成「注册链路已通过」。
+ */
+export async function portalSessionViaApi(
+  request: APIRequestContext,
+  email: string,
+  password: string,
+): Promise<Record<string, unknown>> {
+  const base = process.env.QA_API_BASE ?? 'http://192.168.31.183:6039';
+  let body = await (await request.post(`${base}/auth/portal/register`, { data: { email, password } })).json();
+  if (body?.code !== 200) {
+    body = await (await request.post(`${base}/auth/portal/login`, { data: { email, password } })).json();
+  }
+  if (body?.code !== 200) throw new Error(`apiLogin 失败 code=${body.code} msg=${body.msg ?? ''}`); // 不含凭据
+  return body.data as Record<string, unknown>;
+}
+
+let apiSession: Record<string, unknown> | null = null;
+let apiPwd = ''; // 一次性口令仅存 worker 内存
+
+/** apiLogin 旁路的「确保登录态」：worker 内复用同一账号（注册限流 10 次/分钟，纪律同赵飞燕） */
+export async function ensureLoggedUpAccountApi(page: Page, request: APIRequestContext) {
+  if (!apiSession) {
+    const email = newQaEmail();
+    apiPwd = oneTimePassword();
+    apiSession = await portalSessionViaApi(request, email, apiPwd);
+  }
+  const vo = apiSession;
+  await page.addInitScript((data) => {
+    try {
+      window.localStorage.setItem('portal_token', String(data.access_token ?? ''));
+      if (data.client_id) window.localStorage.setItem('portal_clientid', String(data.client_id));
+      window.localStorage.setItem(
+        'portal_user',
+        JSON.stringify({
+          userId: String(data.userId ?? ''),
+          email: String(data.email ?? ''),
+          nickname: String(data.nickname ?? ''),
+          avatar: String(data.avatar ?? ''),
+          points: Number(data.points) || 0,
+        }),
+      );
+    } catch {
+      /* 隐私模式下内存态兜底，由用例自检判 BLOCKED */
+    }
+  }, vo);
+  return { email: String(vo.email ?? ''), password: apiPwd, apiInjected: true };
+}
