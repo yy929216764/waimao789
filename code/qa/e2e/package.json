@@ -1,0 +1,17 @@
+{
+  "name": "ez-portal-e2e",
+  "version": "0.1.0",
+  "private": true,
+  "description": "易运盈跨境服务门户一期 E2E（WP-12 测试B，陈圆圆）— Playwright 脚本；依赖装本机，node_modules 与 artifacts 不入库",
+  "scripts": {
+    "test": "playwright test",
+    "test:p0": "playwright test --grep @P0",
+    "list": "playwright test --list",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.1",
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2"
+  }
+}

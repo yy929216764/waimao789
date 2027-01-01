@@ -1,0 +1,31 @@
+/**
+ * 契约/UI 派生选择器集中定义（docs/ui/02 状态类名 + docs/03 §5.1 文案锚点）。
+ * 页面落地若类名有出入，只改本文件（对不上属缺陷，登记群内而非静默改）。
+ */
+export const SEL = {
+  authModal: '.auth-modal',
+  skeleton: '.skeleton',
+  genSkeleton: '.gen-skeleton',
+  emptyState: '.empty-state',
+  searchEmpty: '.search-empty',
+  failState: '.fail-state',
+  refundNote: '.refund-note',
+  sandboxLoading: '.sandbox-loading',
+  resultFrame: 'iframe[sandbox]',
+  toast: '[class*="toast"]',
+} as const;
+
+export const TXT = {
+  btnUse: /开始使用|立即使用/,
+  msgExpired: '登录状态已过期，请重新登录',
+  msgEmailDup: '该邮箱已注册，请直接登录',
+  msgBadCred: '邮箱或密码错误',
+  msgNoPerm: '无权查看该结果',
+  msgRefundModel: '模型调用失败，本次消耗已退回',
+  msgRefundTimeout: '模型响应超时，本次消耗已退回',
+  msgRefundEmpty: '模型返回为空，本次消耗已退回',
+  msgRefundCancel: '已取消调用，本次消耗已退回',
+  msgProcessing: '该请求正在处理中，请稍候',
+  msgReqUsed: '请求号已被使用',
+  msgAgentGone: '该工具已下架或不存在',
+} as const;

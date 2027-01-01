@@ -1,6 +1,8 @@
-# WP-12｜E2E 自动化脚手架方案（提案稿，未装依赖）
+# WP-12｜E2E 自动化脚手架（v1.1 已按 PM 拍板落地）
 
-> 状态：**待独孤求败确认工具选型后**再落地 `package.json` 与依赖安装。本 README 仅定义结构与约定，保证确认后可即插即用。
+> 状态：**Playwright（@playwright/test + TS）已定版并落地**（PM 拍板 #1，2027-01-01）。浏览器复用系统 Edge（`channel: 'msedge'`，回退 `QA_CHANNEL=chrome`），**不下载 Playwright 浏览器二进制**。依赖装本机：`npm install`（npmmirror 实测可达，6 packages / 8s）；`node_modules/`、`artifacts/`、`.env.local` 已 `.gitignore` 不入库。
+> 验证证据：`tsc --noEmit` 0 error；`npx playwright test --list` = **15 tests in 3 files**（portal project，A01–A15）。运行：`npm run test:p0`（--grep @P0）；页面就绪前会因环境断言失败/skip，属预期。
+
 
 ## 1. 工具选型建议
 
@@ -60,9 +62,9 @@ code/qa/e2e/
 | 视觉还原度逐页走查表 | 貂蝉 WP-10b `docs/ui/04` | 复用其判定标准；D 域为其做自动化预筛与回归 diff |
 | 缺陷登记 | 群消息 + 本目录 `runs/` 索引 | 不改契约、不改他人代码；修复后同路径复测闭环 |
 
-## 5. 落地步骤（待确认后执行）
+## 5. 落地进度
 
-1. `npm init -y` + 安装 `@playwright/test`（registry 可达性预检，失败上报）；
-2. 先实现 `fixtures/net.ts` + A 域第一批 spec（可跑通即交 PR 增量）；
-3. 与赵飞燕对齐账号/种子常量共享；与虚竹确认桩故障注入/恶意样本开关命名；
-4. D13 基线在页面首版合入的同一轮建立，之后的 diff 才算视觉回归。
+1. ✅ config/fixtures/helpers + A 域 15 条 spec 骨架（本分支）；
+2. ⏳ M2 骨架闭环合入 → 唤醒跑第一批（先校准 selectors/seed 锚点与 DOM 结构）；
+3. ⏳ 与赵飞燕对齐账号/种子常量共享；虚竹回报 Stub 开关名后接 A11–A13/C 域；
+4. ⏳ D13 基线在页面首版合入的同一轮建立（产物本机 artifacts/，关键截图进群共享目录）。
