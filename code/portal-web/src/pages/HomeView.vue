@@ -331,10 +331,6 @@ onMounted(load)
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* 原型 client.css:134——1fr 轨道下 min-width:auto 会被 nowrap 公告撑破，390 页面级溢出 47px（UI-R1.2-01） */
-.hero-copy {
-  min-width: 0;
-}
 .hero-copy h1 {
   font-size: clamp(34px, 3.5vw, 54px);
   font-weight: 800;
