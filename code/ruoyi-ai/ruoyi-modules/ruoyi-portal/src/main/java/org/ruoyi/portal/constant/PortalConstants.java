@@ -31,6 +31,43 @@ public final class PortalConstants {
     /** 与基线 GlobalExceptionHandler 的兜底文案一致，用于服务端内部错误（不向前端泄漏细节） */
     public static final String MSG_INTERNAL = "请求处理失败";
 
+    // ---------------- 调用域固定文案（02 §5.2 error 事件 / §5.6 / §3.14） ----------------
+
+    public static final String MSG_TOOL_OFFLINE = "该工具已下架或不存在";
+    public static final String MSG_MODEL_FAIL = "模型调用失败，本次消耗已退回";
+    public static final String MSG_MODEL_TIMEOUT = "模型响应超时，本次消耗已退回";
+    public static final String MSG_MODEL_EMPTY = "模型返回为空，本次消耗已退回";
+    public static final String MSG_INVOKE_CANCELLED = "已取消调用，本次消耗已退回";
+    public static final String MSG_NOT_CANCELLABLE = "当前状态不可取消";
+    /** fail_reason 落库口径（02 §5.3/§5.6） */
+    public static final String FAIL_REASON_CANCELLED = "已取消调用";
+    public static final String FAIL_REASON_COMPENSATED = "调用超时补偿";
+    public static final String FAIL_REASON_TIMEOUT = "模型响应超时";
+    public static final String FAIL_REASON_EMPTY = "模型返回为空";
+    public static final String FAIL_REASON_MODEL = "模型调用失败";
+
+    // ---------------- 后台用户与计费固定文案（03 §6.2/§6.3） ----------------
+
+    /** 03 §6.3：reason 为空 */
+    public static final String MSG_ADJUST_REASON_REQUIRED = "调整原因不能为空";
+    /** 03 §6.3：扣减后余额为负 */
+    public static final String MSG_ADJUST_NEGATIVE = "调账后余额不能为负";
+    /** 03 §6.3：导出无异常数据 */
+    public static final String MSG_NO_ANOMALY = "无异常数据";
+    /** 03 §6.3：points 非 0 整数或越界 */
+    public static final String MSG_ADJUST_POINTS_RULE = "调整积分需为 -100000~100000 且不为 0 的整数";
+    /** 03 §6.3：reason 长度 2-100 字 */
+    public static final String MSG_ADJUST_REASON_RULE = "调整原因长度需 2-100 个字符";
+    /** 03 §6.2：积分取值 0-100000 */
+    public static final String MSG_RULE_POINTS_RULE = "积分需为 0-100000 的整数";
+    /** 03 §6.2 / 01 §7：公告文案 ≤120 字 */
+    public static final String MSG_RULE_ANNOUNCEMENT_RULE = "公告文案不能超过 120 个字符";
+
+    public static final String CHANGE_TYPE_ADMIN_ADJUST = "admin_adjust";
+
+    /** 03 §6.4 详情未命中（契约未给固定文案，登记为契约缺口） */
+    public static final String MSG_INVOCATION_NOT_FOUND = "调用记录不存在或已删除";
+
     // ---------------- 字典标签（02 §2.1 / §2.2，01 §6） ----------------
 
     public static final Map<String, String> CHANGE_TYPE_LABELS = Map.of(
@@ -89,6 +126,9 @@ public final class PortalConstants {
     public static final String CFG_INVOKE_MAX_RESULT_LENGTH = "portal.invoke.maxResultLength";
     public static final String CFG_RATE_USER_PER_MINUTE = "portal.rate.user.perMinute";
     public static final String CFG_RATE_GLOBAL_PER_MINUTE = "portal.rate.global.perMinute";
+    /** 03 §6.2 公告参数（种子未内置，保存时按需 upsert） */
+    public static final String CFG_ANNOUNCEMENT_ENABLED = "portal.announcement.enabled";
+    public static final String CFG_ANNOUNCEMENT_TEXT = "portal.announcement.text";
 
     // ---------------- Redis 键（docs/06 §6 + 02 §4.2 自定键） ----------------
 

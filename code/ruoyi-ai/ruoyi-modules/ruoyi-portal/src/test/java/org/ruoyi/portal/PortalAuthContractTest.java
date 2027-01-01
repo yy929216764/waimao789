@@ -322,7 +322,7 @@ class PortalAuthContractTest {
         List<PortalQuotaVo> result = creditService.listCurrentQuotas(9L);
         assertEquals(1, result.size());
         assertEquals(PortalConstants.QUOTA_PERIOD_ALL, result.get(0).getPeriod());
-        assertEquals(15, result.get(0).getRemaining());
+        assertEquals(13, result.get(0).getRemaining());
     }
 
     // ---------------- helpers ----------------

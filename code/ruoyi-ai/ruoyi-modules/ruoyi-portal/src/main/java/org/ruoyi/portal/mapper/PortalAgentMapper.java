@@ -1,0 +1,37 @@
+package org.ruoyi.portal.mapper;
+
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
+import org.ruoyi.portal.domain.PortalAgentContext;
+import org.ruoyi.portal.domain.PortalAgentFieldDef;
+
+import java.util.List;
+
+/**
+ * 调用侧智能体配置读取（agent_info 不含 del_flag，删除口径为 ext.del_flag='2' + agent_info.status='1'）
+ */
+public interface PortalAgentMapper {
+
+    @Select("""
+        select a.id as agent_id, a.agent_name, a.status as agent_status,
+               e.slug, e.category_code, e.publish_status, e.del_flag as ext_del_flag,
+               e.output_format, e.points_per_call, e.quota_type, e.quota_count,
+               case when e.category_code is null or e.category_code = '' then '0'
+                    else ifnull((select c.status from portal_nav_category c
+                                 where c.category_code = e.category_code and c.del_flag = '0' limit 1), '1')
+                   end as category_status
+        from agent_info a
+        join portal_agent_ext e on e.agent_id = a.id and e.del_flag = '0'
+        where a.id = #{agentId}
+        limit 1
+        """)
+    PortalAgentContext selectAgentContext(@Param("agentId") Long agentId);
+
+    @Select("""
+        select field_key, field_label, field_type, required, options_json, min_value, max_value, sort_order
+        from portal_agent_field
+        where agent_id = #{agentId} and del_flag = '0'
+        order by sort_order, id
+        """)
+    List<PortalAgentFieldDef> selectFieldDefs(@Param("agentId") Long agentId);
+}
