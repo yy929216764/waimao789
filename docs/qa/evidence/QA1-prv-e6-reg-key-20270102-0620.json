@@ -1,0 +1,170 @@
+{
+  "counts": {
+    "PASS": 18,
+    "FAIL": 1,
+    "SKIP": 0,
+    "BLOCKED": 1
+  },
+  "results": [
+    {
+      "id": "REG-01",
+      "title": "DEF-REG-01 锁死：契约 02 §4.1 形态（仅 email+password）注册应成功",
+      "trace": "contracts/02 §4.1 · PM V3.27 冲突 B（虚竹待改）",
+      "status": "PASS",
+      "detail": "",
+      "ms": 1010
+    },
+    {
+      "id": "REG-02",
+      "title": "D-2·参数缺失计数：缺 email → 200/500「email不能为空」",
+      "trace": "contracts/02 §1.3 参数缺失行 · 04 契约 v1.1",
+      "status": "PASS",
+      "detail": "",
+      "ms": 119
+    },
+    {
+      "id": "REG-03",
+      "title": "D-2·参数缺失计数：空白 email → 200/500「email不能为空」（与缺字段同文案）",
+      "trace": "contracts/02 §1.3/§4.1",
+      "status": "PASS",
+      "detail": "",
+      "ms": 95
+    },
+    {
+      "id": "REG-04",
+      "title": "D-2·格式不符计数：非法格式 → 200/500「请输入正确的邮箱地址」（与缺失文案可区分）",
+      "trace": "contracts/02 §4.1",
+      "status": "PASS",
+      "detail": "",
+      "ms": 407
+    },
+    {
+      "id": "REG-05",
+      "title": "D-2·重复注册计数：已注册邮箱（大小写不敏感）→ 200/500「该邮箱已注册，请直接登录」",
+      "trace": "contracts/02 §4.1 · 与缺失/格式分列计数",
+      "status": "PASS",
+      "detail": "",
+      "ms": 865
+    },
+    {
+      "id": "REG-06",
+      "title": "计数口径核验：三条 D-2 分支互不串文案（分列计数的依据）",
+      "trace": "PM V3.27 冲突 A",
+      "status": "BLOCKED",
+      "detail": "命中 register IP 限流（缺失 分支未取到样本）——同 IP 60s 内注册调用超阈值所致",
+      "ms": 54
+    },
+    {
+      "id": "E6-01",
+      "title": "基线读数：`portal.*` 是否存在同租户重复行（脏数据核查，不放宽断言）",
+      "trace": "docs/06 §5 第 8 条 · V1.0.6",
+      "status": "PASS",
+      "detail": "portal.* 键 11 个、无重复行",
+      "ms": 720
+    },
+    {
+      "id": "E6-02",
+      "title": "E6 收紧：同租户新增同名 config_key → 应返回唯一键冲突（预期收紧，非缺陷）",
+      "trace": "PM V3.25/V3.27 · 契约 01 v1.1 E6",
+      "status": "PASS",
+      "detail": "重复键被拒：code=500 msg=新增参数'QA1 E6 重复'失败，参数键名已存在",
+      "ms": 179
+    },
+    {
+      "id": "E6-03",
+      "title": "清理 E6 探针参数行并回读确认",
+      "trace": "测试副作用隔离",
+      "status": "PASS",
+      "detail": "已删 1 行",
+      "ms": 256
+    },
+    {
+      "id": "ADM-90",
+      "title": "DEF-ADM-01 锁死：契约 02 §1.1 反向锚定形态（无 tenantId）后台登录应可用",
+      "trace": "contracts/02 §1.1 · PasswordLoginBody",
+      "status": "FAIL",
+      "detail": "DEF-ADM-01 未修：不带 tenantId 的基线形态登录返回 code=400 msg=「租户ID不能为空」（契约未列该字段，QA 侧靠 QA1_ADMIN_TENANT 绕过）",
+      "ms": 3
+    },
+    {
+      "id": "KEY-01",
+      "title": "模型列表出参含 apiKeyConfigured 布尔位（PM V3.26 裁定 A，乔峰待补）",
+      "trace": "contracts/03 §4.2/§10 v1.1",
+      "status": "PASS",
+      "detail": "",
+      "ms": 70
+    },
+    {
+      "id": "KEY-02",
+      "title": "模型出参不得回显 apiKey 或掩码（契约 03 v1.1 硬约束，含详情接口）",
+      "trace": "contracts/03 v1.1 · WRITE_ONLY · 安全",
+      "status": "PASS",
+      "detail": "",
+      "ms": 180
+    },
+    {
+      "id": "PRV-01",
+      "title": "qa1low（仅 invocation:list）读后台参数域 → 必须拒绝",
+      "trace": "contracts/03 §1 鉴权面 · PM V3.40 §四",
+      "status": "PASS",
+      "detail": "拒绝码 403",
+      "ms": 596
+    },
+    {
+      "id": "PRV-02",
+      "title": "qa1low 读门户内容后台列表 → 必须拒绝",
+      "trace": "contracts/03 §4 · 最小权限",
+      "status": "PASS",
+      "detail": "拒绝码 403",
+      "ms": 632
+    },
+    {
+      "id": "PRV-03",
+      "title": "qa1low 正向能力：其权限域内 portal/admin/invocation/list 必须可用",
+      "trace": "最小权限不得过度收紧",
+      "status": "PASS",
+      "detail": "total=18",
+      "ms": 596
+    },
+    {
+      "id": "PRV-04",
+      "title": "qa1low 删除门户智能体 → 必须拒绝（不得因域外 id 空分支放行）",
+      "trace": "ADM-06 越权面 · PM V3.40 §四",
+      "status": "PASS",
+      "detail": "拒绝码 403",
+      "ms": 493
+    },
+    {
+      "id": "PRV-05",
+      "title": "qa1low 触达基线监控域 /monitor/operlog/list → 必须拒绝",
+      "trace": "03 §12.4 越权锚点",
+      "status": "PASS",
+      "detail": "拒绝码 403",
+      "ms": 566
+    },
+    {
+      "id": "PRV-06",
+      "title": "qa1ops（有 portal:agent:remove、非超管）不得触达 system:config 域",
+      "trace": "域间隔离 · 账号自证",
+      "status": "PASS",
+      "detail": "拒绝码 403",
+      "ms": 518
+    },
+    {
+      "id": "PRV-07",
+      "title": "ADM-06 真机销项：qa1ops 删除门户域外 id 应显式报错，不得静默 200",
+      "trace": "edf127a 修复判据 · 需 ≥b62d630 进程",
+      "status": "PASS",
+      "detail": "code=500 msg=智能体不存在或已删除",
+      "ms": 608
+    },
+    {
+      "id": "PRV-08",
+      "title": "DEF-ADM-01 真机销项：不带 tenantId 的基线形态登录不得 500",
+      "trace": "633e8a4 修复判据 · 契约 02 §1.1",
+      "status": "PASS",
+      "detail": "code=400 msg=租户ID不能为空",
+      "ms": 4
+    }
+  ]
+}

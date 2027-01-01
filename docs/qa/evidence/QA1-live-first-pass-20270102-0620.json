@@ -1,0 +1,218 @@
+{
+  "counts": {
+    "PASS": 7,
+    "FAIL": 2,
+    "SKIP": 12,
+    "BLOCKED": 5
+  },
+  "results": [
+    {
+      "id": "QUO-01",
+      "title": "quote·有可用免费额度 → costPreview=free、canInvoke=true、freeQuota.remaining>0",
+      "trace": "contracts/02 §5.1 · docs/03 §5.4(额度优先)",
+      "status": "PASS",
+      "detail": "agent=tariff-lookup remaining=-1",
+      "ms": 1219
+    },
+    {
+      "id": "QUO-02",
+      "title": "quote·无额度需积分且余额充足 → costPreview=points",
+      "trace": "contracts/02 §5.1/§2.3",
+      "status": "PASS",
+      "detail": "agent=seo-content-plan pointsPerCall=10 balance=100",
+      "ms": 3048
+    },
+    {
+      "id": "QUO-03",
+      "title": "quote·免费工具 pointsPerCall=0 → costPreview=free_tool（若存在样本）",
+      "trace": "contracts/02 §5.1",
+      "status": "SKIP",
+      "detail": "种子里 pointsPerCall=0 的在线智能体可能不存在（26 智能体口径复核后改判）",
+      "ms": 4738
+    },
+    {
+      "id": "QUO-04",
+      "title": "quote·余额不足 → canInvoke=false 且 shortagePoints=pointsPerCall-balance",
+      "trace": "contracts/02 §5.1/§2.3 第 3 条 · docs/ui/02 §1(P-积分不足)",
+      "status": "SKIP",
+      "detail": "主账号余额充足（需低余额专用账号 qa1_poor，M4 造数）",
+      "ms": 3337
+    },
+    {
+      "id": "QUO-05",
+      "title": "quote·不存在/已下架 agentId → 601「该工具已下架或不存在」",
+      "trace": "contracts/02 §5.1/§1.3",
+      "status": "PASS",
+      "detail": "该工具已下架或不存在",
+      "ms": 73
+    },
+    {
+      "id": "QUO-06",
+      "title": "quote·未登录 → 401 固定文案，不整页语义",
+      "trace": "contracts/02 §1.2/§1.3",
+      "status": "PASS",
+      "detail": "401 拦截",
+      "ms": 5
+    },
+    {
+      "id": "INV-01",
+      "title": "invoke 成功：SSE 序列 meta→content→done、终态字段与响应头口径",
+      "trace": "contracts/02 §5.2 · docs/03 §5.4(端到端) · WP-06 桩(C3=B)",
+      "status": "PASS",
+      "detail": "events=meta,error keepalive=8 inv=-",
+      "ms": 121095
+    },
+    {
+      "id": "INV-02",
+      "title": "计费顺序：有额度→costQuota=1/costPoints=0 且无积分流水",
+      "trace": "contracts/02 §2.3 第 1 条/§5.4.3 · docs/05 §7.1",
+      "status": "SKIP",
+      "detail": "依赖 INV-01 成功调用",
+      "ms": 0
+    },
+    {
+      "id": "INV-03",
+      "title": "invoke·余额不足 → 500「积分不足，还差 {n} 积分」且不建记录不写流水",
+      "trace": "contracts/02 §2.3 第 3 条/§5.2 前置校验④",
+      "status": "SKIP",
+      "detail": "无 shortage 样本",
+      "ms": 2936
+    },
+    {
+      "id": "INV-04",
+      "title": "invoke·输入校验组：必填缺失/select 非法值 → 500 契约文案；多余 key 忽略",
+      "trace": "contracts/02 §5.2 前置校验③ · docs/03 §5.4",
+      "status": "FAIL",
+      "detail": "必填文案：{}",
+      "ms": 201
+    },
+    {
+      "id": "INV-05",
+      "title": "invoke·模型失败 → SSE error「模型调用失败，本次消耗已退回」+ refund 流水成对 + refund_flag",
+      "trace": "contracts/02 §5.2 error/§2.3 第 4 条 · docs/03 §5.4(失败退回)",
+      "status": "BLOCKED",
+      "detail": "待 WP-06 提供 error 注入开关后执行：断言 status=2、ledger invoke+refund 各 1、refundFlag=true、/me/invocations 可见",
+      "ms": 0
+    },
+    {
+      "id": "INV-06",
+      "title": "invoke·超时 → status=3「模型响应超时，本次消耗已退回」；补偿任务扫遗留（>timeout+60s→status2）",
+      "trace": "contracts/02 §5.3 · docs/03 §5.4(超时不挂起)",
+      "status": "BLOCKED",
+      "detail": "待 WP-06/WP-05 定时器联调窗口：构造 status0 遗留记录 → 手动触发对账 → 断言迁移与退回",
+      "ms": 0
+    },
+    {
+      "id": "INV-07",
+      "title": "取消生成中调用 → status2 已取消调用+退回；再取消 → 500 当前状态不可取消",
+      "trace": "contracts/02 §5.6 · docs/ui/02 §2(生成中可取消)",
+      "status": "SKIP",
+      "detail": "无生成中样本",
+      "ms": 1
+    },
+    {
+      "id": "INV-08",
+      "title": "结果仅本人：本人 200 全字段；他人 → 403「无权查看该结果」；不存在 → 601；未登录 401",
+      "trace": "contracts/02 §5.5 · docs/ui/02 §2(仅本人)",
+      "status": "SKIP",
+      "detail": "无成功调用样本（INV-01 后执行）",
+      "ms": 0
+    },
+    {
+      "id": "INV-09",
+      "title": "断线续传：SSE 中途 abort，服务端继续执行落终态，重连以 §5.5 查询为准",
+      "trace": "contracts/02 §5.2 尾注 · docs/03 §5.4",
+      "status": "BLOCKED",
+      "detail": "待 WP-06：发起调用 1s 后 abort，轮询 /portal/tool/invocations/{id} 直至终态∈{1,2,3}",
+      "ms": 0
+    },
+    {
+      "id": "INV-10",
+      "title": "结果截断：超过 portal.invoke.maxResultLength 的桩输出 → 截断入库、done 仍成功",
+      "trace": "contracts/02 §5.2 done 注 · docs/06 §4.6",
+      "status": "SKIP",
+      "detail": "依赖 WP-06 长文本桩（P2，联调窗口）",
+      "ms": 0
+    },
+    {
+      "id": "INV-11",
+      "title": "用户维度限流：portal.rate.user.perMinute 打满 → 500「操作过于频繁，请稍后再试」",
+      "trace": "contracts/02 §5.2 前置校验⑤ · docs/03 §5.4(限流即时生效)",
+      "status": "SKIP",
+      "detail": "QA1_RUN_CONCURRENCY=0（会打满限流影响同用户其他用例）",
+      "ms": 0
+    },
+    {
+      "id": "IDEM-01",
+      "title": "成功后同 requestNo 重放：不再扣费，SSE 重放 meta→content→done 且 done.replayed=true",
+      "trace": "contracts/02 §5.4.2 成功分支 · docs/03 §5.4(幂等)",
+      "status": "BLOCKED",
+      "detail": "无 INV-01 成功样本",
+      "ms": 0
+    },
+    {
+      "id": "IDEM-02",
+      "title": "处理中同 requestNo 并发重入 → 普通 JSON 500「该请求正在处理中，请稍候」+data.invocationId",
+      "trace": "contracts/02 §5.4.2 处理中",
+      "status": "FAIL",
+      "detail": "处理中分支：{\"code\":500,\"msg\":\"请填写目的国\"}",
+      "ms": 397
+    },
+    {
+      "id": "IDEM-03",
+      "title": "终态(失败/超时)后同 requestNo → 500 JSON 带 failReason 文案与 status；重试须新号",
+      "trace": "contracts/02 §5.4.2 终态",
+      "status": "SKIP",
+      "detail": "需 INV-05 失败样本（error 桩）",
+      "ms": 0
+    },
+    {
+      "id": "IDEM-04",
+      "title": "同 requestNo 不同 agentId/inputs → 500「请求号已被使用」",
+      "trace": "contracts/02 §5.4.2 尾条",
+      "status": "BLOCKED",
+      "detail": "无首次调用样本",
+      "ms": 0
+    },
+    {
+      "id": "IDEM-05",
+      "title": "uk_biz 唯一性：同一调用 invoke/refund 流水各至多 1 条",
+      "trace": "contracts/02 §5.4.3 · docs/06 §4.4 uk_biz",
+      "status": "PASS",
+      "detail": "扫描 0 条调用配对，无重复",
+      "ms": 79
+    },
+    {
+      "id": "BILL-01",
+      "title": "同用户 20 并发（积分近边界）：无超扣、无负余额、记录终态一致",
+      "trace": "contracts/02 §7 并发行 · docs/03 §5.4(并发20路) · 06 §4.3 CHECK",
+      "status": "SKIP",
+      "detail": "QA1_RUN_CONCURRENCY=0（高负载专项，M4 执行）",
+      "ms": 0
+    },
+    {
+      "id": "BILL-02",
+      "title": "账本一致：points == Σ流水；totalEarned/totalUsed 与流水分向累计一致",
+      "trace": "contracts/02 §4.4/§7 账本行 · docs/03 §5.4(账本一致)",
+      "status": "PASS",
+      "detail": "points=100 earned=100 used=0",
+      "ms": 504
+    },
+    {
+      "id": "BILL-03",
+      "title": "每日额度惰性重置：period=yyyyMMdd 跨日后旧行过期、新行按配置发放、写 quota_reset 流水",
+      "trace": "contracts/02 §4.8/§2.3 · docs/05 §7.4 · 06 §4.5",
+      "status": "SKIP",
+      "detail": "需后台改 quota 配置 + 时间推进配合（period 造数或次日回归），M4 窗口执行）",
+      "ms": 0
+    },
+    {
+      "id": "BILL-04",
+      "title": "后台对账 /portal/admin/credit/reconcile：正常库 ok=true anomalies=[]；脏数据可检出",
+      "trace": "03-api-admin §6.3 · docs/03 §5.4(对账导出)",
+      "status": "SKIP",
+      "detail": "依赖后台令牌（ADM-01，等 WP-05/07 接口）",
+      "ms": 0
+    }
+  ]
+}
