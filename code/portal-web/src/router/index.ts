@@ -98,7 +98,7 @@ export const routes: RouteRecordRaw[] = [
     path: '/me/records',
     name: 'me-records',
     component: () => import('@/pages/MeRecordsView.vue'),
-    meta: { title: '调用记录' },
+    meta: { title: '调用记录', portalAuthGate: true },
   },
   {
     path: '/login',
