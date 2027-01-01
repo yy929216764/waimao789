@@ -184,8 +184,8 @@ watch(() => [route.query.cat, route.query.q], () => {
 
           <div v-if="!sites.length" class="empty-state">
             <span class="empty-ico" aria-hidden="true"><BaseIcon name="compass" :size="24" /></span>
-            <h2>没有符合条件的站点</h2>
-            <p>{{ keyword.trim() ? '换个关键词，或清空筛选看看全部场景。' : '运营团队正在整理中，先看看其他场景吧。' }}</p>
+            <h3>这个场景暂时还没有站点</h3>
+            <p>运营团队正在整理中，先看看其他场景吧。</p>
             <div style="margin-top: 16px">
               <button type="button" class="btn btn-ghost btn-sm" @click="clearFilters">浏览全部站点</button>
             </div>
@@ -572,7 +572,7 @@ watch(() => [route.query.cat, route.query.q], () => {
   color: var(--brand);
   margin-bottom: 14px;
 }
-.empty-state h2 {
+.empty-state h3 {
   font-size: 16px;
   font-weight: 680;
   margin: 0 0 6px;

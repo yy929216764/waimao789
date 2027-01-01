@@ -66,13 +66,14 @@ code/portal-web/
     ├── api/http.ts           # fetch 封装：baseURL、错误映射、鉴权头
     ├── components/
     │   ├── shell/            # AppHeader / AppFooter / MobileTabBar / MobileDrawer / navigation.ts
-    │   └── placeholder/PagePlaceholder.vue
-    └── pages/                # 17 个占位视图
+    │   ├── base/             # BaseIcon / AppModal / AppToast / BaseCrumbs（面包屑唯一实现，类名 `.crumbs`）
+    │   └── auth/ · account/ · tool/
+    └── pages/                # 17 个业务视图（WP-08 已落地；WP-08a 的 PagePlaceholder 随 UI-R1.2-05 移除）
 ```
 
-## 路由与占位清单（hash 模式，与 `docs/02` / `docs/ui/04` 一致）
+## 路由与页面清单（hash 模式，与 `docs/02` / `docs/ui/04` 一致）
 
-| 路径 | 页面 | 占位组件 |
+| 路径 | 页面 | 视图组件 |
 |---|---|---|
 | `#/` | 首页 | HomeView |
 | `#/navs` | 资源导航 | NavsView |

@@ -40,20 +40,20 @@ export const SEL = {
    *  `aside.filter-panel[aria-label="站点分类"]`（实码 `NavsView.vue:145`）。
    *  旧并集里的 `nav[aria-label="场景分类"]` 分支永不命中（「场景分类」在 navs 域不存在，那是 601 文案），已删。 */
   catBar: 'aside.filter-panel[aria-label="站点分类"]',
-  /** R1-02 面包屑（NavsView.vue:117 `nav.crumbs[aria-label="面包屑"]`）。
-   *  PM V3.70 ④.1 裁定：**收口期内只钉 aria 口径、不钉 `.crumbs`**——UI-R1.2-06（叶问）修好前现网存在
-   *  「`nav.crumbs` 有 / `.crumb` 子项无」的双名窗口，并集会吸收掉本该暴露的形态偏差。
-   *  一手依据（QA-2 测量时刻 2027-01-01T23:09:13Z / 5175）：`/#/navs` `nav[aria-label="面包屑"]`=1、
-   *  `nav.crumbs`=1、`.crumb`=0；`/#/items`·`/#/items?tab=toolbox`·`/#/contents` aria 口径均 =0（＝UI-R1.2-07 覆盖面）。 */
-  navsCrumbs: 'nav[aria-label="面包屑"]',
-  /** 智能体动态字段输入框（ItemDetailView 实码 `id="field-<code>"`，label 含单位与 *）：只取可填写的 input/textarea，同容器还有 `select`，对它 `fill()` 会报「not an input」（QA-2 第四轮修正，PM V3.57 ⑧） */
-  fieldInput: 'input[id^="field-"], textarea[id^="field-"]',
+  /** R1-02 面包屑（NavsView.vue:117 `nav.crumbs[aria-label="面包屑"]`） */
+  navsCrumbs: 'nav.crumbs, nav[aria-label="面包屑"]',
+  /** 智能体动态字段输入框（ItemDetailView 实码 `id="field-<code>"`，label 文案含单位与 * ） */
+  fieldInput: '[id^="field-"]',
+  /** 未登录引导态（TC-A01B 判点，`tests/a-golden/a01-a05-basics.spec.ts:222` 消费）。
+   *  本键曾在我代推 QA-2 `v4.2`（`e85fc387…`）时被整块删掉 ⇒ develop 侧 `tsc --noEmit` 报
+   *  `Property 'authGuide' does not exist`。QA-2 已在 seq=339 撤回 v4.2 并改出 v4.3（`90b77128…`），
+   *  此处按 `63379b1` 的权威形态恢复；纪律见 `docs/07` V3.81：**代推前必须逐行看 `grep "^-"`，
+   *  `git apply --check` 只证能落、不证不删**。 */
+  authGuide: '.auth-guide',
   failState: '.fail-state',
   refundNote: '.refund-note',
   sandboxLoading: '.sandbox-loading',
   resultFrame: 'iframe[sandbox]',
-  /** 个人中心未登录引导态（FE-1 seq=91 / portal-selectors v1.1.4；PM V3.46 ⑤.2：未登录判它 + 弹窗，禁判 `.fail-state`） */
-  authGuide: '.auth-guide',
   // HomeView 锚点：按契约 v1.1.9 §2.8 登记名（叶问 seq=100 申报的 announce-pill/news-panel/panel-zero 为误报名，已废弃）
   heroRoot: 'section.portal-hero',
   heroNotice: '.hero-notice',
@@ -72,28 +72,22 @@ export const SEL = {
   /** 源码容器实为 `<pre class="source-view">`（SandboxFrame.vue:116）；「查看源码」按钮无专用类名，走 role+文案 */
   sandboxSourceView: '.source-view',
   sandboxFallbackActions: '.fallback-actions',
-  /** ItemsView（契约 v1.1.7 §2.6 登记，基线 ≥`e9a4c13`；`docs/ui/04` §7.2 轨道偏差按现名断言不判缺陷）。
-   *  QA-2 r8 退役三键 `itemsTabs` / `itemsTabActive` / `agentCard`（PM V3.73 ③ 授权的「核完消费方再删」下一笔）：
-   *  一手 DOM 实测（测量时刻 2027-01-01T23:09:13Z，靶 5175 现头）四路由命中全 0——`#/items` 的 Tab 实渲只有
-   *  `[role="tablist"]`=1（用例走 `getByRole('tab')` 与 `#items-tab-agents|toolbox`，develop `tests/items/items-view.spec.ts` 即此口径），
-   *  `.items-tabs`/`.items-tab` 与 `.agent-card` 均无在码名（后者由叶问 §7.4 判「新造名、不作 canonical」）。
-   *  消费方清点（基线 blob `471fadc6e419c9439a753f95277d398f3e899cb0`，develop `fa7b01eb`）：`fixtures/` 5 + `helpers/` 1
-   *  + `tests/` 12 份逐字覆盖，含我本地缺的 `e-states/e20-home-states.spec.ts`（`9787cfd8`）与 `c-sandbox/` 两份
-   *  （`c4152c2e` 用 sandbox 五键、`9e5b9867` 用 `.md-body` 字面量）——三键零引用，故删键不削任何断言能力。 */
+  /** ItemsView：**基线红线 ≥`57ae199`**（黄飞鸿按 `docs/ui/04` §7.4 裁定改齐原型名，叶问 seq=209 §三 定「跨 SHA 不复用读数」）。
+   *  QA-2 r8 退役 `itemsTabs` / `itemsTabActive` / `agentCard`（一手 DOM 四路由命中全 0，消费方逐字清点零引用）；
+   *  本笔 PM 合入时按 develop `63379b1`（已含 r8）与 QA-2 v4.2 取并集：保留退役、只补 v4.2 新需要的栅格两键与卡片两键。
+   *  我已逐字核过 57ae199 实码（`ItemsView.vue` :407/:409/:425/:508/:510 + CSS :685/:969/:975/:982）。 */
   itemsPanel: '[role="tabpanel"]',
-  agentCostFree: '.agent-cost.free',
+  /** 智能体侧（原型 `.tool-grid`/`.tool-card`，`client.css:391/393`） */
+  toolGrid: 'ul.tool-grid', // `57ae199` 陷阱：:385 骨架 div 同名 .tool-grid，必须 ul. 限定（黄飞鸿 seq=272 §二.1）
   toolCard: '.tool-card',
+  /** 工具箱侧（原型 `.toolbox-grid`/`.toolbox-card`，`client.css:955` / `app.js:705`） */
+  toolboxGrid: 'ul.toolbox-grid', // 同上：:486 骨架 div 同名
+  toolboxCard: '.toolbox-card',
+  agentCostFree: '.tool-price.free', // 实码类名 `ItemsView.vue:425`，r8 侧的 `.agent-cost.free` 为陈旧值
   toolPillP0: '.tool-meta .pill-violet',
   chipOn: '.chip.on',
   /** 契约注记：`.search-box` 跨页同名，断言必须 scope 到当前 tabpanel 内 */
   itemsSearchBox: '.search-box',
-  /** 智能体/工具箱列表栅格。**不再用 `.card-grid`**：一手 DOM 读数（QA-2 测量时刻 2027-01-01T23:09:13Z，
-   *  靶 5175 = 含 PR #42 的 develop 现头）四路由 `.card-grid` 命中 **0**，实渲名是原型名
-   *  `/#/items` → `.tool-grid`=1（`.tool-card`=12）、`/#/items?tab=toolbox` → `.toolbox-grid`=1。
-   *  该键有在役消费方（`tests/items/items-view.spec.ts` IT-02/03/04/05/05b 共 5 处，由 `QA_ITEMS_READY` 闸门延后），
-   *  所以按「删死名 + 取两 Tab 实名的并集」改锚而不是删键——删键会在解除闸门时把五条例打成假 FAIL。
-   *  正式名待叶问契约 v1.1.10 重写 §2.6 后收敛为单口径。 */
-  itemsCardGrid: '.tool-grid, .toolbox-grid',
   listFoot: '.list-foot',
   footCount: '.foot-count',
   /** ContentsView/ContentDetailView 契约 v1.1.8 §2.7 收口名（旧 `.article-card`/`.ch-tabs` 已不存在） */
@@ -162,7 +156,9 @@ export const TXT = {
   msgNavEmptyTitle: '没有符合条件的站点',
   /** 叶问 seq=218 裁定 2 落两个键：NavsView 空态回退按钮＝「浏览全部站点」（app.js:1061 ↔ 实码 :190） */
   btnNavViewAll: '浏览全部站点',
-  /** ItemsView 专用「清空筛选」（ItemsView.vue:375/466）；原型 `app.js:887/973` 是「清除全部筛选」，待黄飞鸿对齐后二选一 */
+  /** 契约 v1.1.10 定版：三页三值不混用。ItemsView＝「清除全部筛选」（:403/:504 ↔ app.js:887/973） */
+  btnItemsClearAll: '清除全部筛选',
+  /** `btnClearFilters` v1.1.10 收窄：**只属** Contents/Courses（`ContentsView.vue:155`/`CoursesView.vue:148`），逐字「清空筛选」 */
   btnClearFilters: '清空筛选',
   msgNavCatFailed: '该场景分类暂未开放',
   msgArticlesFailed: '资讯列表加载失败，可重试或返回首页。',
@@ -175,8 +171,12 @@ export const TXT = {
   itemsTabToolbox: '工具箱',
   msgItemsAgentsFailed: 'AI 智能体列表加载失败，可重试或返回首页。',
   msgItemsToolsFailed: '工具箱目录加载失败，可重试或返回 AI 智能体。',
-  msgItemsAgentEmpty: '没有符合条件的 AI 工具',
-  msgItemsToolEmpty: '没有符合条件的工具',
+  /** 有筛选分支＝原型文（`app.js:887/973`，黄飞鸿 seq=230 §三 选「对齐原型文」） */
+  msgItemsAgentEmpty: '没有找到匹配的 AI 工具',
+  msgItemsToolEmpty: '没有找到匹配的工具',
+  /** 无筛选且零结果分支＝FE-2 自创并保留（原型只建模「搜不到」一种态），已请叶问在 v1.1.10 注记 */
+  msgItemsAgentZero: '暂未上线可展示的智能体',
+  msgItemsToolZero: '工具箱暂未收录',
   btnLoadMore: '加载更多',
   pillP0Tool: 'P0 · 后续接入',
   txtFreeQuota: '免费额度',

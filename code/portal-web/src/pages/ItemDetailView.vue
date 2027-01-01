@@ -6,6 +6,7 @@ import { ApiError } from '@/api/http'
 import { fetchAgentDetail } from '@/api/public'
 import { fetchQuote } from '@/api/tool'
 import type { AgentDetail, QuoteVo } from '@/api/types'
+import BaseCrumbs from '@/components/base/BaseCrumbs.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
 import AgentForm from '@/components/tool/AgentForm.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -34,6 +35,16 @@ let requestNo = uuidV4()
 const catClass = computed(() => categoryColorClass(agent.value?.categoryCode ?? ''))
 const canInvoke = computed(() => (quote.value ? quote.value.canInvoke : true))
 const shortage = computed(() => quote.value?.shortagePoints ?? 0)
+
+/** 面包屑按原型 app.js:1532：首页 › AI 智能体 › 分类（`?cat=`，与 ItemsView 读键同源） › 名称 */
+const crumbs = computed(() => {
+  const a = agent.value
+  return [
+    { label: '首页', to: '/' },
+    { label: 'AI 智能体', to: '/items' },
+    ...(a ? [{ label: a.categoryName, to: `/items?cat=${a.categoryCode}` }, { label: a.agentName }] : [{ label: '智能体详情' }]),
+  ]
+})
 
 async function loadQuote(): Promise<void> {
   if (!agent.value || !auth.isLoggedIn) return
@@ -124,16 +135,7 @@ async function submit(): Promise<void> {
 
 <template>
   <div class="container item-detail">
-    <nav class="crumb" aria-label="面包屑">
-      <RouterLink to="/items">AI 工具</RouterLink>
-      <BaseIcon name="chevron-right" :size="13" />
-      <template v-if="agent">
-        <RouterLink :to="`/items?category=${agent.categoryCode}`">{{ agent.categoryName }}</RouterLink>
-        <BaseIcon name="chevron-right" :size="13" />
-        <span aria-current="page">{{ agent.agentName }}</span>
-      </template>
-      <span v-else>智能体详情</span>
-    </nav>
+    <BaseCrumbs :items="crumbs" />
 
     <!-- L 加载骨架 -->
     <div v-if="loading" class="detail-grid" aria-label="加载中">
@@ -262,29 +264,6 @@ async function submit(): Promise<void> {
 <style scoped>
 .item-detail {
   padding-top: 4px;
-}
-
-.crumb {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin-bottom: 20px;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.crumb a {
-  color: var(--muted);
-  text-decoration: none;
-}
-
-.crumb a:hover {
-  color: var(--brand);
-}
-
-.crumb span[aria-current] {
-  color: var(--ink-2);
-  font-weight: 600;
 }
 
 .detail-grid {

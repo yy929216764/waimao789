@@ -11,6 +11,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/api/http'
 import { fetchCourses } from '@/api/public'
 import type { CourseCard } from '@/api/types'
+import BaseCrumbs from '@/components/base/BaseCrumbs.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
 
 const route = useRoute()
@@ -75,17 +76,15 @@ function submitSearch(): void {
   navigate(activeLevel.value)
 }
 
-function clearFilters(): void {
-  keyword.value = ''
-  void router.push({ path: '/courses' })
-}
-
 function loadMore(): void {
   pageNum.value += 1
   void load(false)
 }
 
 const hasMore = computed(() => courses.value.length > 0 && courses.value.length < total.value)
+const searched = computed(() => keyword.value.trim() !== '')
+/** 面包屑按原型 app.js:1239（首页 › 公开课程） */
+const crumbs = [{ label: '首页', to: '/' }, { label: '公开课程' }]
 
 function levelName(code: string): string {
   return LEVELS.find((l) => l.code === code)?.name ?? code
@@ -105,6 +104,7 @@ watch(() => [route.query.lv, route.query.q], () => {
 <template>
   <div class="container courses-page">
     <header class="courses-head">
+      <BaseCrumbs :items="crumbs" />
       <h1>公开课程</h1>
       <p class="courses-sub">跨境电商公开课程，免登录浏览课程大纲与讲师信息（一期仅展示，不含报名与播放）。</p>
       <div class="courses-tools">
@@ -142,10 +142,10 @@ watch(() => [route.query.lv, route.query.q], () => {
     </section>
 
     <section v-else-if="!courses.length" class="empty-state">
-      <span class="empty-icon" aria-hidden="true"><BaseIcon name="book" :size="24" /></span>
-      <h2>没有符合条件的课程</h2>
-      <p>换个关键词或难度试试。</p>
-      <button type="button" class="btn btn-primary" @click="clearFilters">清空筛选</button>
+      <span class="empty-ico" aria-hidden="true"><BaseIcon name="play" :size="24" /></span>
+      <h3>{{ searched ? '没有找到相关课程' : '暂时还没有公开课程' }}</h3>
+      <p>{{ searched ? '试试更换关键词，或查看全部课程。' : '运营团队正在整理课程内容，稍后再来看看。' }}</p>
+      <RouterLink class="btn btn-ghost btn-sm empty-action" to="/courses">查看全部课程</RouterLink>
     </section>
 
     <template v-else>
@@ -361,25 +361,30 @@ watch(() => [route.query.lv, route.query.q], () => {
   text-align: center;
   padding: 56px 0 48px;
 }
-.empty-icon {
+.empty-ico {
   width: 56px;
   height: 56px;
   border-radius: 18px;
   display: grid;
   place-items: center;
-  background: #f1f4f9;
-  color: var(--muted);
-  margin-bottom: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--muted-2);
+  margin: 0 auto 14px;
 }
-.empty-state h2 {
+.empty-state h3 {
   font-size: 16px;
   font-weight: 680;
   margin: 0 0 6px;
+  color: var(--ink);
 }
 .empty-state p {
   color: var(--muted);
   font-size: 13.5px;
-  margin: 0 0 18px;
+  margin: 0;
+}
+.empty-action {
+  margin-top: 16px;
 }
 .fail-state {
   display: flex;

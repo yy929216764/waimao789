@@ -1,0 +1,567 @@
+{
+  "config": {
+    "argv": [
+      "D:\\work\\application\\nodejs\\node-v22.19.0-win-x64\\node.exe",
+      "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "--project=portal-items",
+      "--reporter=json"
+    ],
+    "configFile": "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\playwright.config.ts",
+    "rootDir": "C:/Users/92921/.qoderwake/data/cloud-conversations/conv_01mb9fb790vzkrs0tjr25kpk02/workers/13f4e0fa609d/repo/code/qa/e2e/tests",
+    "failOnFlakyTests": false,
+    "forbidOnly": true,
+    "fullyParallel": true,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 7
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/92921/.qoderwake/data/cloud-conversations/conv_01mb9fb790vzkrs0tjr25kpk02/workers/13f4e0fa609d/repo/code/qa/e2e/artifacts/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 7
+        },
+        "id": "portal",
+        "name": "portal",
+        "testDir": "C:/Users/92921/.qoderwake/data/cloud-conversations/conv_01mb9fb790vzkrs0tjr25kpk02/workers/13f4e0fa609d/repo/code/qa/e2e/tests",
+        "testIgnore": [
+          "/a-golden[\\\\/](a06-a10-invoke|a11-a15-settle)\\.spec\\.ts$/"
+        ],
+        "testMatch": [
+          "/a-golden[\\\\/]/"
+        ],
+        "timeout": 180000
+      },
+      {
+        "outputDir": "C:/Users/92921/.qoderwake/data/cloud-conversations/conv_01mb9fb790vzkrs0tjr25kpk02/workers/13f4e0fa609d/repo/code/qa/e2e/artifacts/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 7
+        },
+        "id": "portal-states",
+        "name": "portal-states",
+        "testDir": "C:/Users/92921/.qoderwake/data/cloud-conversations/conv_01mb9fb790vzkrs0tjr25kpk02/workers/13f4e0fa609d/repo/code/qa/e2e/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/e-states[\\\\/]/"
+        ],
+        "timeout": 180000
+      },
+      {
+        "outputDir": "C:/Users/92921/.qoderwake/data/cloud-conversations/conv_01mb9fb790vzkrs0tjr25kpk02/workers/13f4e0fa609d/repo/code/qa/e2e/artifacts/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 7
+        },
+        "id": "portal-sandbox",
+        "name": "portal-sandbox",
+        "testDir": "C:/Users/92921/.qoderwake/data/cloud-conversations/conv_01mb9fb790vzkrs0tjr25kpk02/workers/13f4e0fa609d/repo/code/qa/e2e/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/c-sandbox[\\\\/]/"
+        ],
+        "timeout": 180000
+      },
+      {
+        "outputDir": "C:/Users/92921/.qoderwake/data/cloud-conversations/conv_01mb9fb790vzkrs0tjr25kpk02/workers/13f4e0fa609d/repo/code/qa/e2e/artifacts/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 7
+        },
+        "id": "portal-items",
+        "name": "portal-items",
+        "testDir": "C:/Users/92921/.qoderwake/data/cloud-conversations/conv_01mb9fb790vzkrs0tjr25kpk02/workers/13f4e0fa609d/repo/code/qa/e2e/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/items[\\\\/]/"
+        ],
+        "timeout": 180000
+      },
+      {
+        "outputDir": "C:/Users/92921/.qoderwake/data/cloud-conversations/conv_01mb9fb790vzkrs0tjr25kpk02/workers/13f4e0fa609d/repo/code/qa/e2e/artifacts/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 7
+        },
+        "id": "portal-mobile",
+        "name": "portal-mobile",
+        "testDir": "C:/Users/92921/.qoderwake/data/cloud-conversations/conv_01mb9fb790vzkrs0tjr25kpk02/workers/13f4e0fa609d/repo/code/qa/e2e/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/mobile[\\\\/]/"
+        ],
+        "timeout": 180000
+      },
+      {
+        "outputDir": "C:/Users/92921/.qoderwake/data/cloud-conversations/conv_01mb9fb790vzkrs0tjr25kpk02/workers/13f4e0fa609d/repo/code/qa/e2e/artifacts/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 7
+        },
+        "id": "admin",
+        "name": "admin",
+        "testDir": "C:/Users/92921/.qoderwake/data/cloud-conversations/conv_01mb9fb790vzkrs0tjr25kpk02/workers/13f4e0fa609d/repo/code/qa/e2e/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/admin[\\\\/]/"
+        ],
+        "timeout": 180000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\artifacts\\test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 7
+        },
+        "name": "portal-items",
+        "testDir": "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\tests",
+        "snapshotDir": "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\tests",
+        "testIgnore": [],
+        "testMatch": {},
+        "timeout": 180000,
+        "use": {
+          "channel": "msedge",
+          "headless": true,
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "trace": "retain-on-failure",
+          "screenshot": "only-on-failure",
+          "video": "retain-on-failure",
+          "actionTimeout": 20000,
+          "ignoreHTTPSErrors": false,
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.8219.4 Safari/537.36",
+          "deviceScaleFactor": 1,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "chromium",
+          "screen": {
+            "width": 1920,
+            "height": 1080
+          },
+          "baseURL": "http://192.168.31.114:5175"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "webServer": [],
+        "__projectId": "portal-items"
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.66.1",
+    "workers": 12,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "items\\items-view.spec.ts",
+      "file": "items/items-view.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "TC-IT01 Tab 切换为 router push：URL 与 tabpanel 的 aria-labelledby 同步 @P1 @items",
+          "ok": true,
+          "tags": [
+            "P1",
+            "items"
+          ],
+          "tests": [
+            {
+              "timeout": 210000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "portal-items",
+              "projectName": "portal-items",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 18007,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T23:15:38.847Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "917bbded4bd77364fbd2-d9e0badd09837dc40d4a",
+          "file": "items/items-view.spec.ts",
+          "line": 56,
+          "column": 1
+        },
+        {
+          "title": "TC-IT02 「加载更多」在 12 的整数倍边界不重复追加（行集去重 + 计数自洽） @P1 @items",
+          "ok": true,
+          "tags": [
+            "P1",
+            "items"
+          ],
+          "tests": [
+            {
+              "timeout": 210000,
+              "annotations": [
+                {
+                  "type": "首屏行数",
+                  "description": "12"
+                },
+                {
+                  "type": "底部计数原文",
+                  "description": "已加载 24 / 24"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "portal-items",
+              "projectName": "portal-items",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 7818,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T23:15:38.732Z",
+                  "annotations": [
+                    {
+                      "type": "首屏行数",
+                      "description": "12"
+                    },
+                    {
+                      "type": "底部计数原文",
+                      "description": "已加载 24 / 24"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "917bbded4bd77364fbd2-8e3665c36d4ad52960a8",
+          "file": "items/items-view.spec.ts",
+          "line": 87,
+          "column": 1
+        },
+        {
+          "title": "TC-IT03 筛选无结果 → 空态 + 「清空筛选」可回退；默认值不落 URL @P1 @items",
+          "ok": true,
+          "tags": [
+            "P1",
+            "items"
+          ],
+          "tests": [
+            {
+              "timeout": 210000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "portal-items",
+              "projectName": "portal-items",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 18286,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T23:15:38.768Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "917bbded4bd77364fbd2-e75cf42a63560e5a36b9",
+          "file": "items/items-view.spec.ts",
+          "line": 132,
+          "column": 1
+        },
+        {
+          "title": "TC-IT03b 已挂载后 URL ?q= 变化必须重新取数（DEF-ITEMS-01 回归锁） @P1 @items @defect",
+          "ok": false,
+          "tags": [
+            "P1",
+            "items",
+            "defect"
+          ],
+          "tests": [
+            {
+              "timeout": 210000,
+              "annotations": [
+                {
+                  "type": "DEF-ITEMS-01",
+                  "description": "hash 改 q 后：请求串=[\"pageNum=1&pageSize=12\"] 带q=false 卡片数 12→12 空态数=0"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "portal-items",
+              "projectName": "portal-items",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 3,
+                  "status": "failed",
+                  "duration": 12075,
+                  "error": {
+                    "message": "Error: DEF-ITEMS-01：URL 已带 q 且输入框已回填，但首屏请求没带 q → 列表与可见筛选态不一致\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m",
+                    "stack": "Error: DEF-ITEMS-01：URL 已带 q 且输入框已回填，但首屏请求没带 q → 列表与可见筛选态不一致\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n    at C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\tests\\items\\items-view.spec.ts:177:74",
+                    "location": {
+                      "file": "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\tests\\items\\items-view.spec.ts",
+                      "column": 74,
+                      "line": 177
+                    },
+                    "snippet": " \u001b[90m 175 |\u001b[39m     description\u001b[33m:\u001b[39m \u001b[32m`hash 改 q 后：请求串=${JSON.stringify(reqs.map((u) => u.split('?')[1]))} 带q=${sentQ} 卡片数 ${before}→${after} 空态数=${await page.locator(SEL.emptyState).count()}`\u001b[39m\u001b[33m,\u001b[39m\n \u001b[90m 176 |\u001b[39m   })\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 177 |\u001b[39m   expect(sentQ\u001b[33m,\u001b[39m \u001b[32m'DEF-ITEMS-01：URL 已带 q 且输入框已回填，但首屏请求没带 q → 列表与可见筛选态不一致'\u001b[39m)\u001b[33m.\u001b[39mtoBe(\u001b[36mtrue\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                                          \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 178 |\u001b[39m   expect(after\u001b[33m,\u001b[39m \u001b[32m'DEF-ITEMS-01：列表未按新关键词重取，仍留全量'\u001b[39m)\u001b[33m.\u001b[39mtoBe(\u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 179 |\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 180 |\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\tests\\items\\items-view.spec.ts",
+                        "column": 74,
+                        "line": 177
+                      },
+                      "message": "Error: DEF-ITEMS-01：URL 已带 q 且输入框已回填，但首屏请求没带 q → 列表与可见筛选态不一致\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n\n  175 |     description: `hash 改 q 后：请求串=${JSON.stringify(reqs.map((u) => u.split('?')[1]))} 带q=${sentQ} 卡片数 ${before}→${after} 空态数=${await page.locator(SEL.emptyState).count()}`,\n  176 |   });\n> 177 |   expect(sentQ, 'DEF-ITEMS-01：URL 已带 q 且输入框已回填，但首屏请求没带 q → 列表与可见筛选态不一致').toBe(true);\n      |                                                                          ^\n  178 |   expect(after, 'DEF-ITEMS-01：列表未按新关键词重取，仍留全量').toBe(0);\n  179 | });\n  180 |\n    at C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\tests\\items\\items-view.spec.ts:177:74"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T23:15:38.855Z",
+                  "annotations": [
+                    {
+                      "type": "DEF-ITEMS-01",
+                      "description": "hash 改 q 后：请求串=[\"pageNum=1&pageSize=12\"] 带q=false 卡片数 12→12 空态数=0"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\artifacts\\test-results\\items-items-view-TC-IT03b--a35ab-EMS-01-回归锁）-P1-items-defect-portal-items\\video.webm"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\artifacts\\test-results\\items-items-view-TC-IT03b--a35ab-EMS-01-回归锁）-P1-items-defect-portal-items\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\artifacts\\test-results\\items-items-view-TC-IT03b--a35ab-EMS-01-回归锁）-P1-items-defect-portal-items\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\tests\\items\\items-view.spec.ts",
+                    "column": 74,
+                    "line": 177
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "917bbded4bd77364fbd2-41a376bbbd6cc41d7bcc",
+          "file": "items/items-view.spec.ts",
+          "line": 156,
+          "column": 1
+        },
+        {
+          "title": "TC-IT04 facets 拉失败时工具箱列表仍可用（降级不阻断） @P1 @items",
+          "ok": true,
+          "tags": [
+            "P1",
+            "items"
+          ],
+          "tests": [
+            {
+              "timeout": 210000,
+              "annotations": [
+                {
+                  "type": "facets 异常下目录行数",
+                  "description": "12"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "portal-items",
+              "projectName": "portal-items",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 4,
+                  "status": "passed",
+                  "duration": 12006,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T23:15:38.933Z",
+                  "annotations": [
+                    {
+                      "type": "facets 异常下目录行数",
+                      "description": "12"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "917bbded4bd77364fbd2-e6f58707c62f10323c83",
+          "file": "items/items-view.spec.ts",
+          "line": 183,
+          "column": 1
+        },
+        {
+          "title": "TC-IT05 智能体栅格 3→2→1 且收口在 768（实测 computed style） @P1 @items @responsive",
+          "ok": true,
+          "tags": [
+            "P1",
+            "items",
+            "responsive"
+          ],
+          "tests": [
+            {
+              "timeout": 210000,
+              "annotations": [
+                {
+                  "type": "智能体栅格实测",
+                  "description": "1280=3 / 900=2 / 700=1（阈值 980、768）"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "portal-items",
+              "projectName": "portal-items",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 5,
+                  "status": "passed",
+                  "duration": 12520,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T23:15:39.021Z",
+                  "annotations": [
+                    {
+                      "type": "智能体栅格实测",
+                      "description": "1280=3 / 900=2 / 700=1（阈值 980、768）"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "917bbded4bd77364fbd2-54cdf42458c7c2ab4f57",
+          "file": "items/items-view.spec.ts",
+          "line": 204,
+          "column": 1
+        },
+        {
+          "title": "TC-IT05b 工具箱栅格 3→2→1 且收口在 640（700px 必须仍是 2 列） @P1 @items @responsive",
+          "ok": true,
+          "tags": [
+            "P1",
+            "items",
+            "responsive"
+          ],
+          "tests": [
+            {
+              "timeout": 210000,
+              "annotations": [
+                {
+                  "type": "工具箱栅格实测",
+                  "description": "1280=3 / 900=2 / 700=2 / 600=1（阈值 980、640）"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "portal-items",
+              "projectName": "portal-items",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 6,
+                  "status": "passed",
+                  "duration": 12341,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T23:15:38.938Z",
+                  "annotations": [
+                    {
+                      "type": "工具箱栅格实测",
+                      "description": "1280=3 / 900=2 / 700=2 / 600=1（阈值 980、640）"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "917bbded4bd77364fbd2-e73412723bc77ffbeb12",
+          "file": "items/items-view.spec.ts",
+          "line": 234,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2027-01-01T23:15:35.546Z",
+    "duration": 23314.588,
+    "expected": 6,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}
