@@ -45,6 +45,31 @@
 - `CoursesView`（本笔落地）复用既有键：`.empty-state`（无结果 + 清空筛选）、`.fail-state`+`btnRetry`、`.skeleton`；新增结构类 `.lv-tabs` / `.lv-search` 未列 fixture 键，QA 如需再登记。
 - `pillKey*`（后台模型密钥指示）登记于 `admin-selectors.md`。
 
+## 2.6 v1.1.7 `#/items` 锚点登记（来源＝黄飞鸿 FE-2 `e9a4c13`，PM V3.47 指派 FE-1 落册）
+
+**基线红线：`#/items` 断言基线 ≥`e9a4c13`；此前 develop 上该页仍是 7 行 `PagePlaceholder`，一律记 BLOCKED、不得打红（PM V3.47 §四）。**
+
+| fixture 键（建议） | 选择器 | 实码位置（`pages/ItemsView.vue`） | 备注 |
+|---|---|---|---|
+| `itemsTabs` | `.items-tabs[role="tablist"]` | :286（`aria-label="AI 工具分区"`） | 双 Tab 容器 |
+| `itemsTabActive` | `.items-tab.active` | :291/:303 按钮 + :542 样式 | Tab id：`items-tab-agents` / `items-tab-toolbox`；`aria-selected` 随 URL `?tab=` |
+| `itemsPanel` | `[role="tabpanel"]` | :314（`#items-panel`，`aria-labelledby` 指当前 Tab） | PM 转陈圆圆首轮：Tab 切换后 URL 与 tabpanel aria 一致 |
+| `agentCard` | `.agent-card` | :381（RouterLink，附 `categoryColorClass` 分类色类） | 智能体卡 |
+| `agentCostFree` | `.agent-cost.free` | :392（`:class="{ free: a.isFree }"`） | 免费态费用位 |
+| `agentCat` | `.agent-cat` | :387 | 分类名胶囊 |
+| `agentRate` | `.agent-rate` | :388（仅 `rating > 0` 渲染） | 评分位，缺值不渲染非缺陷 |
+| `agentTag` | `.agent-tag` | :389（`tags.slice(0, 2)`） | 每组多 2 个即上限 2，勿按全量断言 |
+| `toolCard` | `.tool-card` | :472（RouterLink） | 工具箱卡（一期仅目录，不发起调用） |
+| `toolPillP0` | `.tool-meta .pill-violet` | :482 文案「P0 · 后续接入」（`.tool-meta` :479） | 逐字文案断言 |
+| `chipOn` | `.chip.on` | :319/:324 等（分类/费用/排序/环节/形态/优先级共用） | 选中态；`.chip-quiet` 为次级组 |
+| `itemsSearchBox` | `.search-box`（`form[role="search"]`） | :350（agents）/ :441（toolbox） | **非 #/items 独有**（ContentsView/CoursesView 同名）——断言须 scope 到当前 tabpanel 内 |
+| `itemsCardGrid` | `.card-grid` | :379/:470 列表；:357/:448 骨架 | **跨页共用类**；栅格实测 :624 默认 4 列 → ≤1080 :806 2 列 → ≤640 :811 1 列，即 1280/768/390 = **4→2→1** ✓ |
+| `listFoot` | `.list-foot` | :396/:489 | 列表底部条（加载更多/计数容器） |
+| `footCount` | `.foot-count` | :397/:490（「已加载 X / Y」） | 12 整数倍边界不重复追加据此断言 |
+
+- `emptyState` / `failState` 为既有键，本笔起覆盖范围扩展至 `#/items`（:371/:462 与 :361/:452；空态文案按「有无筛选」分叉、含「清空筛选」回退；单 Tab 失败不影响另一 Tab）。
+- URL 参数口径：`?tab=` 默认 `agents` 不落 URL；`sort=popular` 为默认值不落 URL；关键词仅提交时入 URL。
+
 ## 3. STORAGE / 请求头 —— 门户会话
 
 | 键 | 值 | 实码位置 | 备注 |
@@ -74,5 +99,5 @@
 
 ## 5. 已实现 / 占位页面快照（校准范围声明）
 
-- 已实现（本表锚点有效）：`HomeView` / `NavsView` / `ContentsView` / `CoursesView` / `SearchView` / `ToolDetailView` / `ItemDetailView` / `ResultView` / `ContentDetailView` / `CourseDetailView` / `MeView` / `MePointsView` / `MeRecordsView`（v1.1.6 起，详情与 Me 三页自 在途分支移植并双绿复验） + AuthModal/AppModal/AppToast/SandboxFrame/LegalModal + AccountSide/useRequirePortalLogin（登录守卫组合式，未登录访问 Me 域走弹窗引导非 fail-state）。
-- 占位（QA 断言暂缓）：`LoginView` / `RegisterView`（登录以 AuthModal 为准，路由为兜底重定向页）。`ItemsView` 归 FE-2 黄飞鸿（V3.34 ⑦），本契约不代登其锚点。
+- 已实现（本表锚点有效）：`HomeView` / `NavsView` / `ContentsView` / `CoursesView` / `SearchView` / `ToolDetailView` / `ItemDetailView` / `ResultView` / `ContentDetailView` / `CourseDetailView` / `MeView` / `MePointsView` / `MeRecordsView`（v1.1.6 起，详情与 Me 三页自 在途分支移植并双绿复验） / `ItemsView`（v1.1.7 起，FE-2 黄飞鸿 `e9a4c13` 落地，锚点见 §2.6） + AuthModal/AppModal/AppToast/SandboxFrame/LegalModal + AccountSide/useRequirePortalLogin（登录守卫组合式，未登录访问 Me 域走弹窗引导非 fail-state）。
+- 占位（QA 断言暂缓）：`LoginView` / `RegisterView`（登录以 AuthModal 为准，路由为兜底重定向页）。门户七页至此全部落地，「占位清零」自 `e9a4c13` 起成立（`41c0f09` 提交信息口径纠偏见 `conflicts.md` v1.1.7 轮）。

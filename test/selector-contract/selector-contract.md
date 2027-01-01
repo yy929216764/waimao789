@@ -1,8 +1,8 @@
-# 选择器契约（selector-contract）v1.1.6
+# 选择器契约（selector-contract）v1.1.7
 
 | 项 | 值 |
 |---|---|
-| 版本 | **v1.1.6**（v1.0=3f6cedc；v1.1=91d057b；v1.1.1=c62fdd5；v1.1.2=6d130bf；v1.1.3=a35ab22；v1.1.4=8f24c41；v1.1.5=1c58aa1 R1 收口；v1.1.6=详情两页 + Me 三页落地（PENDING_PAGES 门户域全部解除暂缓，仅剩 ItemsView 归 FE-2）） |
+| 版本 | **v1.1.7**（v1.0=3f6cedc；v1.1=91d057b；v1.1.1=c62fdd5；v1.1.2=6d130bf；v1.1.3=a35ab22；v1.1.4=8f24c41；v1.1.5=1c58aa1 R1 收口；v1.1.6=详情两页 + Me 三页落地（PENDING_PAGES 门户域全部解除暂缓，仅剩 ItemsView 归 FE-2）；v1.1.7=`#/items` 锚点登记（黄飞鸿 `e9a4c13` 实测行号，父基线 7cb365e）——ItemsView 自本笔起不再是 FE-2 例外） |
 | 基线 | GitHub `develop`（本提交父 SHA 见 `git log -1 --format=%P HEAD`，真仓库 40 位 SHA 以推送后 REST 读数为准） |
 | 起草 | 叶问（FE-1），锚点全部取自 develop 实码与已冻结文档，非推测 |
 | 消费 | 赵飞燕（QA-1，API 断言文案）、陈圆圆（QA-2，Playwright E2E） |

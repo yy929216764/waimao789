@@ -46,3 +46,10 @@
 - 后台：`admin-web.token` / `admin-web.clientid`（`admin-web/src/stores/auth.ts:10–11`）。
 - 裁定：两端请求头同为 `Authorization: Bearer` + `clientid`，但存储键与账号体系互不通用；QA 任何用例不得以一侧登录态访问另一侧接口来「造数」，跨 token 数据隔离用例（QA-1）以门户令牌为准。
 - 归属：赵飞燕 / 陈圆圆。
+
+## 8. `41c0f09` 提交信息「门户占位清零」口径不成立 —— **已纠偏（v1.1.7，PM V3.47 §四）**
+
+- 现象：`41c0f09`（叶问 v1.1.6 笔）提交信息写「门户占位清零」，但当时 `#/items` 仍是 7 行 `PagePlaceholder`（`git log b4e1e6f..bb1bbfb -- code/portal-web/src/pages/ItemsView.vue` 为空，叶问未动过该文件，无同路径双实现）。
+- 裁定（PM）：清零口径只覆盖叶问五页 + 详情/Me 三页；`#/items` 由黄飞鸿 `e9a4c13` 补齐后（FE-2 归属，V3.34 ⑦）门户占位才真清零。**QA 对 `#/items` 断言基线 ≥`e9a4c13`，此前一律 BLOCKED 不打红。**
+- 处置：叶问按 PM 指派将其 15 个锚点键随 v1.1.7 登记于 `portal-selectors.md` §2.6（全部按 `e9a4c13` 实码行号复核，非转抄）；黄飞鸿未写 `test/selector-contract/`，边界维持。
+- 归属：叶问（登记，已关闭）/ 陈圆圆（首轮页面覆盖）。
