@@ -13,9 +13,14 @@ import org.springframework.util.StreamUtils;
 import javax.sql.DataSource;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -71,6 +76,80 @@ class PortalDemoAdminServiceImplTest {
             assertEquals(128, occurrences(script, "INSERT INTO portal_toolbox_item"));
             assertEquals(26, occurrences(script, "INSERT INTO portal_agent_ext"));
         }
+    }
+
+    @Test
+    void countPredicatesShareTheDeleteSegments() {
+        Map<String, String> deletesByTable = deleteTableMap();
+        PortalDemoAdminServiceImpl.COUNT_SQL.forEach((field, sql) -> {
+            String table = sql.substring("select count(1) from ".length()).split(" ")[0];
+            String where = sql.contains(" where ") ? sql.substring(sql.indexOf(" where ") + 7) : "";
+            String delete = deletesByTable.get(table);
+            if (delete != null && delete.contains(" where ")) {
+                String segment = delete.substring(delete.indexOf(" where ") + 7);
+                assertTrue(where.contains(segment),
+                    field + " 的计数没有复用删除段（删一套范围、数另一套正是 DEF-RST-01 根因①）：" + sql);
+            } else if (delete != null) {
+                assertTrue(where.isEmpty() || where.contains("del_flag = '0'"),
+                    field + " 所在表被整表清空，计数只允许 del_flag 过滤或全量：" + sql);
+            } else {
+                assertTrue(PortalDemoAdminServiceImpl.STATE_ONLY_FIELDS.contains(field)
+                        || where.contains("between"),
+                    field + " 所在表不受重置管辖：要么限主键段，要么登记进 STATE_ONLY_FIELDS 当库态回显：" + sql);
+            }
+        });
+    }
+
+    @Test
+    void stateOnlyFieldsAreDeclaredForTablesNoScriptSeeds() {
+        assertTrue(PortalDemoAdminServiceImpl.STATE_ONLY_FIELDS.containsAll(
+            List.of("depts", "tenants", "packages")),
+            "portal 脚本从不写入的基线表必须留在库态回显名单，不能被当成重置生效判据");
+        PortalDemoAdminServiceImpl.STATE_ONLY_FIELDS.forEach(field -> {
+            assertNotNull(PortalDemoAdminServiceImpl.COUNT_SQL.get(field),
+                field + " 仍须留在 reset 出参里，收窄口径不等于静默删字段");
+            String table = PortalDemoAdminServiceImpl.COUNT_SQL.get(field)
+                .substring("select count(1) from ".length()).split(" ")[0];
+            assertFalse(deleteTableMap().containsKey(table),
+                field + " 既被声明为库态回显，就不该同时出现在删除清单里");
+        });
+    }
+
+    @Test
+    void agentPurgeFollowsExtMembershipAndRunsFirst() {
+        List<String> deletes = Arrays.asList(PortalDemoAdminServiceImpl.DELETES);
+        int purge = -1;
+        int truncate = -1;
+        for (int i = 0; i < deletes.size(); i++) {
+            String sql = deletes.get(i);
+            if (sql.startsWith("delete a from agent_info")) {
+                purge = i;
+                assertTrue(sql.contains("join portal_agent_ext"),
+                    "智能体必须按 ext 归属清，否则写侧自增段的行永远没有回收路径（根因②）：" + sql);
+                assertFalse(sql.contains("between"),
+                    "主键区间谓词正是根因②本身，不得回归：" + sql);
+            }
+            if (sql.equals("delete from portal_agent_ext")) {
+                truncate = i;
+            }
+        }
+        assertTrue(purge >= 0, "缺少按 ext 归属的智能体清理语句");
+        assertEquals(0, purge, "该清理必须是 DELETES 第一条");
+        assertTrue(purge < truncate, "agent_info 清理必须排在 portal_agent_ext 截断之前，否则连接目标先没了");
+    }
+
+    private Map<String, String> deleteTableMap() {
+        Map<String, String> byTable = new HashMap<>();
+        for (String sql : PortalDemoAdminServiceImpl.DELETES) {
+            String table = sql.startsWith("delete a from ")
+                ? "agent_info"
+                : sql.substring("delete from ".length()).split(" ")[0];
+            // 同表多条语句时以带 where 的那条为准，它才表达范围口径
+            if (!byTable.containsKey(table) || !byTable.get(table).contains(" where ")) {
+                byTable.put(table, sql);
+            }
+        }
+        return byTable;
     }
 
     private int occurrences(String text, String needle) {
