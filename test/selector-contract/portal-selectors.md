@@ -70,5 +70,5 @@
 
 ## 5. 已实现 / 占位页面快照（校准范围声明）
 
-- 已实现（本表锚点有效）：`HomeView`（v1.1.4 起）/ `ToolDetailView` / `ItemDetailView` / `ResultView` / `SearchView`（v1.1.1 起）/ `NavsView` / `ContentsView` / `CoursesView`（v1.1.3 起） + AuthModal/AppModal/AppToast/SandboxFrame/LegalModal。首页新增结构键可注登记：`.announce-pill`（公告胶囊，enabled=false 不渲染）、`.news-panel`（mode=recommend 时标题「为你推荐」）、`.panel-zero`（资讯面板空态文案，0 条时隐藏「全部 0 条」入口）。
-- 占位（契约文本先行，QA 断言**暂缓**）：`MeView` 系列 / `LoginView` / `RegisterView`（登录以 AuthModal 为准）；详情类 `ContentDetailView` / `CourseDetailView` 随下笔。
+- 已实现（本表锚点有效）：`HomeView` / `NavsView` / `ContentsView` / `CoursesView` / `SearchView` / `ToolDetailView` / `ItemDetailView` / `ResultView` / `ContentDetailView` / `CourseDetailView` / `MeView` / `MePointsView` / `MeRecordsView`（v1.1.6 起，详情与 Me 三页自 在途分支移植并双绿复验） + AuthModal/AppModal/AppToast/SandboxFrame/LegalModal + AccountSide/useRequirePortalLogin（登录守卫组合式，未登录访问 Me 域走弹窗引导非 fail-state）。
+- 占位（QA 断言暂缓）：`LoginView` / `RegisterView`（登录以 AuthModal 为准，路由为兜底重定向页）。`ItemsView` 归 FE-2 黄飞鸿（V3.34 ⑦），本契约不代登其锚点。
