@@ -31,6 +31,8 @@ export const SEL = {
   navsSearch: 'form[role="search"]',
   navsSearchInput: 'input[aria-label="搜索导航站点"]',
   catBar: 'nav[aria-label="场景分类"]',
+  /** 智能体动态字段输入框（ItemDetailView 实码 `id="field-<code>"`，label 文案含单位与 * ） */
+  fieldInput: '[id^="field-"]',
   failState: '.fail-state',
   refundNote: '.refund-note',
   sandboxLoading: '.sandbox-loading',
@@ -79,6 +81,8 @@ export const TXT = {
   msgEmailBadFormat: '请输入正确的邮箱地址',
   msgEmailDup: '该邮箱已注册，请直接登录',
   msgPwdRule: '密码长度需 8-32 位，且同时包含字母和数字',
+  /** 注册前置协议同意门（2027-01-02 QA-2 真机实测；`docs/02` §157 原型未定义该门禁 → PM 裁定 A 保留并补文档，见 docs/07 V3.41 ①） */
+  msgLegalConsent: '请先阅读并同意用户协议与隐私政策',
   msgBadCred: '邮箱或密码错误',
   msgNoPerm: '无权查看该结果',
   msgRefundModel: '模型调用失败，本次消耗已退回',

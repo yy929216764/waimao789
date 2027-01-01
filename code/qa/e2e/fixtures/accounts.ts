@@ -24,18 +24,38 @@ export function oneTimePassword(): string {
   return /[a-zA-Z]/.test(p) && /[0-9]/.test(p) ? p : p.slice(0, 10) + '7x';
 }
 
-/** UI 注册（AuthModal 双 Tab 已对齐实码：tablist 按钮「注册」、提交「注册并领取积分」） */
+/** 弹窗内切换 Tab：AuthModal 的 Tab 是 `role="tab"`（不是 button），getByRole('button') 恒 0 命中 */
+async function switchAuthTab(page: Page, tab: '登录' | '注册') {
+  await page.locator(SEL.authTabs).getByRole('tab', { name: tab }).click();
+  await expect(page.locator(SEL.authTabs).getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true');
+}
+
+/** 协议勾选：现网注册 Tab 有「我已阅读并同意」前置门禁（docs/02 §157 原型未定义，已提 PM 裁定）；存在则勾上，不因它判缺陷 */
+async function acceptLegalIfPresent(page: Page) {
+  const box = page.locator(`${SEL.authModal} input[type="checkbox"]`).first();
+  if ((await box.count()) === 0) return false;
+  if (!(await box.isChecked().catch(() => true))) await box.check({ force: true });
+  return true;
+}
+
+/** UI 注册（2027-01-02 QA-2 真机校准：role=tab 切换 + 协议勾选 + 单密码框 + 成功页「立即开始使用」收口） */
 export async function registerViaUi(page: Page, email: string, password: string) {
-  await page.locator(SEL.authTabs).getByRole('button', { name: '注册' }).click();
+  await switchAuthTab(page, '注册');
   await page.getByPlaceholder('name@example.com').fill(email);
-  await page.locator('input[type="password"]').fill(password);
+  await page.locator(`${SEL.authModal} input[type="password"]`).first().fill(password);
+  await acceptLegalIfPresent(page);
   await page.getByRole('button', { name: TXT.btnRegisterSubmit }).click();
+  // 成功态不会自动关闭，必须点「立即开始使用」（AuthModal.vue:143）
+  await expect(page.getByRole('heading', { name: '注册成功' })).toBeVisible({ timeout: 20_000 });
+  await page.getByRole('button', { name: TXT.btnStartNow }).click();
+  await expect(page.locator(SEL.authModal)).toBeHidden({ timeout: 15_000 });
 }
 
 /** UI 登录（当前页弹窗口径，docs/ui/02 §2.1） */
 export async function loginViaUi(page: Page, email: string, password: string) {
+  await switchAuthTab(page, '登录');
   await page.getByPlaceholder('name@example.com').fill(email);
-  await page.locator('input[type="password"]').fill(password);
+  await page.locator(`${SEL.authModal} input[type="password"]`).first().fill(password);
   await page.getByRole('button', { name: TXT.btnLoginSubmit }).click();
 }
 
