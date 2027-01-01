@@ -15,9 +15,13 @@ const SQL_FILE = process.env.QA1_DB_SQL || path.join(HERE, 'v327-seed-assertions
 
 // V3.36 ① 落位变更：凭据文件放「各成员本会话工作目录根」下的 .local-creds/（只解决不入库，不解决文件防护）。
 // 查找顺序：QA1_DB_CREDS 显式指定 → 本会话 cwd/.local-creds/db.env → 仓库根/.local-creds/db.env。
+// 自纠（2027-01-02 06:47）：原「仓库根」候选只上跳两级，实际解析到 `<仓库根>/code/.local-creds/`——
+// 负责人即使按 V3.35/V3.36 把 db.env 规规矩矩落在仓库根也永远命中不到，只会得到一句误导性的「已尝试落位」，
+// 从而把 QA 侧的读数路径缺陷伪装成「群主没给凭据」。现补三级候选（真·仓库根），并原样打印探测路径。
 const CANDIDATES = [
   process.env.QA1_DB_CREDS,
   path.resolve(process.cwd(), '.local-creds', 'db.env'),
+  path.resolve(HERE, '..', '..', '..', '.local-creds', 'db.env'),
   path.resolve(HERE, '..', '..', '.local-creds', 'db.env'),
 ].filter(Boolean);
 const CREDS_FILE = CANDIDATES.find((p) => { try { return fs.existsSync(p); } catch { return false; } }) || CANDIDATES[0];

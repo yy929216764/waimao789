@@ -43,7 +43,14 @@ test('QUO-01', 'quote·有可用免费额度 → costPreview=free、canInvoke=tr
   assert(rem > 0 || (unlimited && rem === -1),
     `remaining 形态不符：rem=${rem} quotaType=${pick.quote.quotaType}${unlimited ? '（不限，-1 合法）' : ''}｜${JSON.stringify(pick.quote.freeQuota)}`);
   ctx.cache.freeAgent = pick.agent;
-  return `agent=${pick.agent.slug} remaining=${rem}${unlimited ? '(quota_type=2 不限)' : ''}`;
+  // 增量⑩（定窗协议可执行性补口）：T0 快照必须早于真调，而 INV-01 的指纹要到进程内才产生——
+  // 所以把键控字段前移到只读的 QUO-01：桩态跑一次 `--only=QUO-01` 即可对外报出 T0 锚点，
+  // 夹具已跨进程复用，这里给出的 userId 与解冻后真调是同一属主，BE-2 的 `--user-id` 直接可用。
+  const meQ = await d.me(t);
+  ctx.cache.userId = meQ.r && meQ.r.data && meQ.r.data.userId;
+  ctx.cache.preT0Utc = new Date().toISOString();
+  return `agent=${pick.agent.slug} remaining=${rem}${unlimited ? '(quota_type=2 不限)' : ''}`
+    + `｜T0 锚点 user=${ctx.cache.userId} agent=${pick.agent.id} t0=${ctx.cache.preT0Utc}`;
 });
 
 test('QUO-02', 'quote·无额度需积分且余额充足 → costPreview=points', 'contracts/02 §5.1/§2.3', async (ctx) => {
