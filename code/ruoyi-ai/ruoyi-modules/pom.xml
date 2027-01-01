@@ -13,6 +13,7 @@
         <module>ruoyi-aiflow</module>
         <module>ruoyi-chat</module>
         <module>ruoyi-generator</module>
+        <module>ruoyi-portal</module>
         <module>ruoyi-system</module>
         <module>ruoyi-workflow</module>
     </modules>

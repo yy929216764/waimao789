@@ -63,6 +63,11 @@ public class SysUser extends TenantEntity {
     private String email;
 
     /**
+     * 门户登录邮箱（仅门户账号使用，唯一）
+     */
+    private String loginEmail;
+
+    /**
      * 手机号码
      */
     private String phonenumber;

@@ -76,6 +76,11 @@ public class SysUserVo implements Serializable {
     private String email;
 
     /**
+     * 门户登录邮箱（仅门户账号使用）
+     */
+    private String loginEmail;
+
+    /**
      * 手机号码
      */
     @Sensitive(strategy = SensitiveStrategy.PHONE, perms = "system:user:edit")
