@@ -39,6 +39,17 @@ function num(res, key) { return ((res.r || {}).data || {})[key]; }
 function gated() { if (!WRITE) skip('写侧用例需 QA1_RUN_WP02_WRITE=1（会在共享种子库新建 qa1_ 数据）'); }
 const stamp = () => `${Date.now() % 1000000}`;
 
+/**
+ * POST /portal/admin/agent 的契约出参是 R<Void>（03 §5「组合保存（事务，见下）」，控制器返回 R.ok()），
+ * 不回新建 id；且雪花 id 经 JSON.parse 会丢精度。故写侧用例统一按**当轮唯一名称**回查列表取字符串 id。
+ */
+async function agentIdByName(name) {
+  const r = await http.get('/portal/admin/agent/list?agentName=' + encodeURIComponent(name) + '&pageSize=20', H);
+  const hit = rows(r).find((x) => x.agentName === name);
+  if (!hit) blocked(`新建智能体「${name}」在 agent/list 回查不到（POST 出参为 R<Void>，本套件依赖名称检索取 id）`);
+  return String(hit.id);
+}
+
 // ---------------- 就绪与鉴权 ----------------
 test('WPC-01', '未登录访问后台一律 401（取令牌之前探测）', '03 §2 · docs/03 §5.2', async () => {
   const a = await http.get('/portal/admin/dashboard/overview');
@@ -200,7 +211,8 @@ test('WPC-19', 'agent/list 行字段型别：mcpToolIds 数组 / homeFlag 布尔
   await admin(ctx);
   if (!agentRows) skip('依赖 WPC-16');
   const bad = (agentRows || []).find((x) => !Array.isArray(x.mcpToolIds) || typeof x.homeFlag !== 'boolean' || typeof x.rating !== 'number');
-  assert(!bad, `型别不符：${JSON.stringify(bad).slice(0, 160)}`);
+  // 断言失败时 bad 一定有值；但要防「全部合格」走进这条消息（JSON.stringify(undefined) 会抛）。
+  assert(!bad, `型别不符：${bad ? JSON.stringify(bad).slice(0, 160) : '不可达分支'}`);
   return `${agentRows.length} 行型别一致`;
 });
 
@@ -228,7 +240,11 @@ test('WPC-22', '【收口②】公开字段候选值实取 portal_agent_field.op
   const sel = back.find((f) => f.fieldType === 'select' && (f.options || []).length);
   if (!sel) skip('该智能体无 select 字段，改由 WPC-53 覆盖');
   const slug = ((await http.get('/portal/admin/agent/20001', H)).r.data || {}).slug;
-  const pub = (await http.get(`/portal/public/agent/${slug}`)).r.data || {};
+  // 公开详情路由是 /portal/public/agents/{slug}（复数）；先确认接口可达，
+  // 否则 404 的空 data 会被下面的断言误读成「产品没下发字段」。
+  const pr = await http.get(`/portal/public/agents/${slug}`);
+  if (!pr.r || pr.r.code !== 200) blocked(`公开详情不可达：${pr.redacted}`);
+  const pub = pr.r.data || {};
   const pubSel = (pub.form || []).find((f) => f.fieldKey === sel.fieldKey);
   assert(pubSel, `公开详情缺字段 ${sel.fieldKey}`);
   assert((pubSel.options || []).length === sel.options.length, `候选值数量不一致：后台 ${sel.options.length} / 公开 ${(pubSel.options || []).length}`);
@@ -445,15 +461,29 @@ test('WPC-49', '【收口③】/mcp/tool 删除守卫查 agent_info.mcp_tool_ids
   const tool = tools.find((t) => !/BUILTIN/i.test(t.type || '')) || tools[0];
   const toolId = String(tool.id);
   const slug = `qa1-mcp-ref-${stamp()}`;
+  const nm = `qa1_MCP引用守卫-${stamp()}`;
   const created = biz(await http.post('/portal/admin/agent', {
-    slug, agentName: 'qa1_MCP引用守卫', categoryCode: 'market', modelId: MODEL_ID,
+    slug, agentName: nm, categoryCode: 'market', modelId: MODEL_ID,
     publishStatus: '1', mcpToolIds: [toolId],
   }, H));
   if (created.code !== 200) blocked(`引用智能体创建失败：${JSON.stringify(created).slice(0, 160)}`);
-  const agentId = String(created.data);
+  const agentId = await agentIdByName(nm);
+  // 先确认引用真的落库（mcp_tool_ids 含该 id），否则本例根本没执行到守卫；
+  // 并留一份工具快照，万一守卫回归失败被真删，还能按原行重建、不污染共享种子。
+  const ref = biz(await http.get('/portal/admin/agent/' + agentId, H));
+  const refs = ((ref.data || {}).mcpToolIds || []).map(String);
+  if (!refs.includes(toolId)) {
+    await http.del('/portal/admin/agent/' + agentId, H);
+    blocked(`智能体未落 mcp_tool_ids 引用（实际 ${JSON.stringify(refs)}），守卫未被执行到`);
+  }
+  const snapshot = biz(await http.get('/mcp/tool/' + toolId, H));
   const del = biz(await http.del('/mcp/tool/' + toolId, H));
   const rejected = del.code !== 200 && /个智能体引用/.test(del.msg);
   await http.del('/portal/admin/agent/' + agentId, H);
+  if (!rejected && snapshot.code === 200 && snapshot.data) {
+    const s = snapshot.data;
+    await http.post('/mcp/tool', { name: s.name, type: s.type, configJson: s.configJson, description: s.description }, H);
+  }
   assert(rejected, `删除未被 agent_info.mcp_tool_ids 守卫拦截：${JSON.stringify(del).slice(0, 200)}`);
   return `tool=${toolId} → ${del.msg}`;
 });
@@ -462,11 +492,12 @@ test('WPC-50', '【收口①】发布守卫只查 agent_info.status=0、不查 p
   await admin(ctx);
   gated();
   const slug = `qa1-pub-guard-${stamp()}`;
+  const nm = `qa1_发布守卫-${stamp()}`;
   const created = biz(await http.post('/portal/admin/agent', {
-    slug, agentName: 'qa1_发布守卫', categoryCode: 'market', modelId: MODEL_ID, publishStatus: '1',
+    slug, agentName: nm, categoryCode: 'market', modelId: MODEL_ID, publishStatus: '1',
   }, H));
   if (created.code !== 200) blocked(`守卫用例智能体创建失败：${JSON.stringify(created).slice(0, 160)}`);
-  const id = String(created.data);
+  const id = await agentIdByName(nm);
   const pub = async (publishStatus) => biz(await http.put('/portal/admin/agent/publishStatus', { id, publishStatus }, H));
 
   const first = await pub('0');
@@ -484,7 +515,12 @@ test('WPC-50', '【收口①】发布守卫只查 agent_info.status=0、不查 p
   await http.del('/portal/admin/agent/' + id, H);
   assert(blockedPublish.code !== 200 && /智能体已停用，无法上架/.test(blockedPublish.msg),
     `停用智能体仍被允许上架：${JSON.stringify(blockedPublish).slice(0, 160)}`);
-  return '停用拒绝 + 同态幂等';
+
+  // ADM-06 同族断言：门户域不存在的 id 走上架必须被拒，不得静默成功
+  const ghost = biz(await http.put('/portal/admin/agent/publishStatus', { id: '999999999999999999', publishStatus: '0' }, H));
+  assert(ghost.code !== 200 && /智能体不存在或已删除/.test(ghost.msg),
+    `不存在 id 上架未被拒：${JSON.stringify(ghost).slice(0, 160)}`);
+  return '停用拒绝 + 同态幂等 + 不存在 id 被拒';
 });
 
 // ---------------- 缓存失效与破坏性用例 ----------------
@@ -520,12 +556,13 @@ test('WPC-53', '字段整体覆盖保存后回读顺序与 select 候选值保�
   await admin(ctx);
   gated();
   const slug = `qa1-fields-${stamp()}`;
+  const nm = `qa1_字段覆盖-${stamp()}`;
   const created = biz(await http.post('/portal/admin/agent', {
-    slug, agentName: 'qa1_字段覆盖', categoryCode: 'market', modelId: MODEL_ID, publishStatus: '1',
+    slug, agentName: nm, categoryCode: 'market', modelId: MODEL_ID, publishStatus: '1',
     fields: [{ fieldKey: 'country', fieldLabel: '目标国家', fieldType: 'text', required: true, placeholder: '如：哈萨克斯坦', maxValue: 100, sortOrder: 1 }],
   }, H));
   if (created.code !== 200) blocked(`字段用例智能体创建失败：${JSON.stringify(created).slice(0, 160)}`);
-  const id = String(created.data);
+  const id = await agentIdByName(nm);
   const saved = biz(await http.put(`/portal/admin/agent/${id}/fields`, [
     { fieldKey: 'country', fieldLabel: '目标国家', fieldType: 'text', required: true, placeholder: '如：哈萨克斯坦', maxValue: 100, sortOrder: 1 },
     { fieldKey: 'lang', fieldLabel: '语言', fieldType: 'select', required: false, options: [{ label: '英文', value: 'en' }], sortOrder: 2 },
