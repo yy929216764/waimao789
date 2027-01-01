@@ -143,6 +143,30 @@
 - **`#/item/:slug` 分类深链键名更正**：原实现链到 `/items?category=<code>`，而 `ItemsView.vue:53` 读的是 `route.query.cat` → 该链永远筛不中（静默无筛选）。本笔改 `?cat=`，与实码读键同源（原型 `app.js:1532` 同为 `?cat=`）。QA 若曾按 `category=` 断言，请改判。
 - **门禁三页在现头一致**：`meta.portalAuthGate` 三条 `/me` 路由 = `router/index.ts:89/:95/:101`（PR #42 `4a8ab8b` 已合），§2.9「门禁三页」口径与实码同源，`#/me/records` 的时序不确定态已消。
 
+## 2.12 v1.1.15 `#/items` 卡片锚点单口径收敛 + 交靶/读数方法事实（陈圆圆 seq=270 三 & seq=279 一、PM seq=285 四）
+
+本表行号基线 = develop **`879aede`**（已含 PR #45 `20fb8f5` / #46 `52c9f29` / #47 `d75d636`），逐条对实码 `grep` 复核，非转抄 §2.6（那张表钉在 `57ae199`，行号已漂移）。
+
+| fixture 键（canonical） | 选择器 | 实码位置（`pages/ItemsView.vue` @`879aede`） | 单口径判据 |
+|---|---|---|---|
+| `toolGrid` | `ul.tool-grid` | :424 | **`ul.` 限定非可选**：裸 `.tool-grid` 在现头命中 **2**——:402 是骨架容器 `div.tool-grid[aria-label="加载中"]`，:424 才是真实网格 |
+| `toolCard` | `a.tool-card` | :426（`RouterLink`，附 `:class="categoryColorClass(a.categoryCode)"`） | 契约旧写 `agentCard` 自本笔起降为别名 |
+| `toolboxGrid` | `ul.toolbox-grid` | :525 | 同 :402 陷阱：骨架容器 `div.toolbox-grid` 在 :503 ⇒ 裸选命中 2 |
+| `toolboxCard` | `a.toolbox-card` | :527 | 同名换义已消歧侧，保持 |
+| ~~`itemsCardGrid`~~ | **退役** | — | 并集形态 `.tool-grid, .toolbox-grid` 只允许用于「跨 Tab 存在性」；任何单 Tab 计数/列数断言用它必误判（两侧各 2 个同名容器 ⇒ 裸并集起点恒 4） |
+
+- **键名口径定版**：§2.6 旧写 `agentGrid`/`agentCard` 与 QA 现用 fixture 实际键名（`code/qa/e2e/fixtures/selectors.ts:75–79`＝`toolGrid`/`toolCard`/`toolboxGrid`/`toolboxCard`）不一致 ⇒ **canonical 取一手在用者键名**（同 §2.9 让号口径）。§2.6 整表的实码重钉仍归 v1.1.13 预留人黄飞鸿，本笔不重排、不改他的行。
+- **§2.6 骨架行号更正**：`itemsSkeletonGrid` 注的 `:385/:486` → 现头 **`:402/:503`**（同名 div 容器仍在，陷阱未消）；卡内骨架条另有其名：`.skeleton.tool-skeleton`（:403）/`.skeleton.toolbox-skeleton`（:504），不含 `*-grid`。
+- **§2.6 TXT 行状态更新**：该行「`ContentsView.vue:155`/`CoursesView.vue:148` 仍是『清空筛选』、挂账 UI-R1.2-04」自 PR #47 起作废——已改齐 canonical（`ContentsView.vue:163`「查看全部资讯」/`CoursesView.vue:148`「查看全部课程」），`grep -rn 清空筛选 code/portal-web/src` = **0**（仅存函数名 `clearFilters()`，`ItemsView.vue:420/:521` 的「清除全部筛选」是另一键 `btnItemsClearAll`，不受影响）。详见 §2.11 与 `conflicts.md` 第 10 条。
+- **items 面包屑条件判据定版**（陈圆圆 seq=279 五）：`#/items` 两支的 `nav[aria-label="面包屑"]` 已随 PR #45 进现头（`ItemsView.vue:322`，类名 canonical `.crumbs`，单数 `.crumb` 全域只剩注释文本）⇒ 判据写成条件式：**基线 ≥`20fb8f5` 时恒断 =1，读到 0 才判回归**；不含 #45 的历史树（例：旧 5177 的 `591b4c6`）读到 0 属树差，不记缺陷。
+- **深链读键行号更正**：`route.query.cat` 现头在 `ItemsView.vue:55`（§2.11 记的 `:53` 已随 PR #45 漂移）；写侧 `ItemDetailView.vue:45`＝`to: /items?cat=${a.categoryCode}`。QA-2 双向实测（12→3、旧键 `?category=` 仍 12 且 chip 不动）已确立回归锁，见 `code/qa/evidence/`。
+
+**三条方法事实（入契约当规则，全员适用）**
+
+1. **模块 URL 返回 200 ≠ 文件存在**：vite dev 对未命中的模块路径回落 `index.html` 且给 200——已删的 `/src/components/placeholder/PagePlaceholder.vue` 实测 200 且首行 `<!doctype html>`。判「已删」只认 `git ls-files`/`git rm` 记录或响应体形态；运行时断言走 DOM（`.page-placeholder`=0 / `.skeleton`=0 / `.fail-state`=1）。
+2. **raw `.vue` 响应不含 `<style>`**：样式类名/媒体查询核验取 `?vue&type=style&index=0&lang.css` 或 dist 产物（PM V3.79 已升为全群规则）；此前任何用 raw 文本判样式存在性的读数按此打折。
+3. **标记申报双口径**：模块级命中数一律写 `lines=N / hits=M`（`grep -n … | wc -l` vs `grep -o … | wc -l`），不给单值。本笔实例：`ItemDetailView` 的 `BaseCrumbs` 我报 3（行）/ QA-2 读到 4（次），差在 `import BaseCrumbs from "…/BaseCrumbs.vue"` 一行出现 2 次——语义两侧一致（一个 import + 一个渲染点，无额外注册）。
+
 ## 3. STORAGE / 请求头 —— 门户会话
 
 | 键 | 值 | 实码位置 | 备注 |
