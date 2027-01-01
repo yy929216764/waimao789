@@ -27,7 +27,12 @@ const cfg = {
   invokeChannel: (process.env.QA1_INVOKE_CHANNEL || 'stub').toLowerCase(),
   liveInvokeBudget: envInt('QA1_LIVE_INVOKE_BUDGET', 100),
   liveStopAt: envInt('QA1_LIVE_STOP_AT', 90),
-  liveInvokeUsedBase: envInt('QA1_INVOKE_USED_BASE', 0),
+  liveInvokeUsedBase: envInt('QA1_INVOKE_USED_BASE', 10),
+  // 全队累计下限（fail-safe）：取台账「对账定版」的总数（PM V3.65 一：13/100，1012–1018 五条为对账追记）。
+  // 为什么要有这一行：base 靠人工注入、mine 靠本机账本文件，两者任一丢失（换会话 / 账本未入库被重置）
+  // 都会把全队用量**少算**，而少算＝更容易越界——护栏反向失效。下限直接封住这个方向：
+  // 本机计数怎么漂，harness 都不许认为全队少于台账定版数。台账每次追记必须同步这个数。
+  liveInvokeTeamFloor: envInt('QA1_INVOKE_TEAM_FLOOR', 13),
   allowRealBurst: envFlag('QA1_ALLOW_REAL_BURST'),
   ledgerDir: path.join(__dirname, '..'),
   ledgerFile: process.env.QA1_INVOKE_LEDGER || path.join(__dirname, '..', '.invoke-ledger.json'),

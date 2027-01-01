@@ -2,15 +2,15 @@
 'use strict';
 const http = require('../lib/http');
 const d = require('../lib/domain');
-const { test, assert, skip, blocked } = require('../lib/testkit');
+const { test, live, liveGateOff, assert, skip, blocked } = require('../lib/testkit');
 const { cfg } = require('../lib/config');
 
 function needInvokeReady(ctx) {
-  if (!cfg.run.liveInvoke) skip('QA1_RUN_LIVE_INVOKE=0（幂等组需真实 invoke 端点，随 INV-01 窗口执行）');
+  liveGateOff();
   if (!ctx.tokens.portal || !ctx.cache.freeAgent) blocked('前置登录/样本缺失（先跑 10/30 套件）');
 }
 
-test('IDEM-01', '成功后同 requestNo 重放：不再扣费，SSE 重放 meta→content→done 且 done.replayed=true', 'contracts/02 §5.4.2 成功分支 · docs/03 §5.4(幂等)', async (ctx) => {
+live('IDEM-01', '成功后同 requestNo 重放：不再扣费，SSE 重放 meta→content→done 且 done.replayed=true', 'contracts/02 §5.4.2 成功分支 · docs/03 §5.4(幂等)', async (ctx) => {
   needInvokeReady(ctx);
   const inv = ctx.cache.invocationId; const requestNo = ctx.cache.requestNo1;
   if (!inv || !requestNo) blocked('无 INV-01 成功样本');
@@ -25,7 +25,7 @@ test('IDEM-01', '成功后同 requestNo 重放：不再扣费，SSE 重放 meta�
   return `replayed inv=${inv}`;
 });
 
-test('IDEM-02', '处理中同 requestNo 并发重入 → 普通 JSON 500「该请求正在处理中，请稍候」+data.invocationId', 'contracts/02 §5.4.2 处理中', async (ctx) => {
+live('IDEM-02', '处理中同 requestNo 并发重入 → 普通 JSON 500「该请求正在处理中，请稍候」+data.invocationId', 'contracts/02 §5.4.2 处理中', async (ctx) => {
   needInvokeReady(ctx);
   const agent = ctx.cache.freeAgent;
   const requestNo = d.uuid();
@@ -38,7 +38,7 @@ test('IDEM-02', '处理中同 requestNo 并发重入 → 普通 JSON 500「该�
   return second.r.msg;
 });
 
-test('IDEM-03', '终态(失败/超时)后同 requestNo → 500 JSON 带 failReason 文案与 status；重试须新号', 'contracts/02 §5.4.2 终态', async (ctx) => {
+live('IDEM-03', '终态(失败/超时)后同 requestNo → 500 JSON 带 failReason 文案与 status；重试须新号', 'contracts/02 §5.4.2 终态', async (ctx) => {
   needInvokeReady(ctx);
   const failed = ctx.cache.failedInvocation;
   if (!failed) skip('需 INV-05 失败样本（error 桩）');
@@ -47,7 +47,7 @@ test('IDEM-03', '终态(失败/超时)后同 requestNo → 500 JSON 带 failReas
   return `status=${r.r.data.status}`;
 });
 
-test('IDEM-04', '同 requestNo 不同 agentId/inputs → 500「请求号已被使用」', 'contracts/02 §5.4.2 尾条', async (ctx) => {
+live('IDEM-04', '同 requestNo 不同 agentId/inputs → 500「请求号已被使用」', 'contracts/02 §5.4.2 尾条', async (ctx) => {
   needInvokeReady(ctx);
   const requestNo = ctx.cache.requestNo1;
   if (!requestNo) blocked('无首次调用样本');
@@ -56,7 +56,7 @@ test('IDEM-04', '同 requestNo 不同 agentId/inputs → 500「请求号已被�
   return r.r.msg;
 });
 
-test('IDEM-05', 'uk_biz 唯一性：同一调用 invoke/refund 流水各至多 1 条', 'contracts/02 §5.4.3 · docs/06 §4.4 uk_biz', async (ctx) => {
+live('IDEM-05', 'uk_biz 唯一性：同一调用 invoke/refund 流水各至多 1 条', 'contracts/02 §5.4.3 · docs/06 §4.4 uk_biz', async (ctx) => {
   if (!ctx.tokens.portal) skip('无登录态');
   const ledger = await d.fullLedger(ctx.tokens.portal);
   const byInv = {};
@@ -73,8 +73,9 @@ test('IDEM-05', 'uk_biz 唯一性：同一调用 invoke/refund 流水各至多 1
   return `扫描 ${Object.keys(byInv).length} 条调用配对，无重复`;
 });
 
-test('BILL-01', '同用户 20 并发（积分近边界）：无超扣、无负余额、记录终态一致', 'contracts/02 §7 并发行 · docs/03 §5.4(并发20路) · 06 §4.3 CHECK', async (ctx) => {
+live('BILL-01', '同用户 20 并发（积分近边界）：无超扣、无负余额、记录终态一致', 'contracts/02 §7 并发行 · docs/03 §5.4(并发20路) · 06 §4.3 CHECK', async (ctx) => {
   if (!cfg.run.concurrency) skip('QA1_RUN_CONCURRENCY=0（高负载专项，M4 执行）');
+  liveGateOff();
   if (!ctx.tokens.portal) skip('无登录态');
   const t = ctx.tokens.portal;
   const me = await d.me(t);

@@ -18,9 +18,12 @@ const suiteFile = fs
 for (const f of suiteFile) require(path.join(__dirname, 'suites', f));
 
 if (process.argv.includes('--list')) {
-  const { registry } = require('./lib/testkit');
+  const { registry, collect } = require('./lib/testkit');
+  const { run, held } = collect(filterRe);
   console.log('suites:', suiteFile.join(', '));
-  console.log('cases:', registry.length);
+  console.log('cases:', registry.length, '| 本轮收集:', run.length, '| 真调门禁挡下:', held.length);
+  // 负向对照（QA-2 seq=190 三道门同构）：默认档必须「列都列不出来」，只有关开才出现在收集集合里。
+  if (held.length) console.log('未收集(live):', held.join(' '));
   process.exit(0);
 }
 

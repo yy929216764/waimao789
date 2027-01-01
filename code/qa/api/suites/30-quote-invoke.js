@@ -2,7 +2,7 @@
 'use strict';
 const http = require('../lib/http');
 const d = require('../lib/domain');
-const { test, assert, skip, blocked } = require('../lib/testkit');
+const { test, live, liveGateOff, assert, skip, blocked } = require('../lib/testkit');
 const budget = require('../lib/budget');
 const { cfg } = require('../lib/config');
 
@@ -93,8 +93,8 @@ test('QUO-06', 'quote·未登录 → 401 固定文案，不整页语义', 'contr
   return '401 拦截';
 });
 
-test('INV-01', 'invoke 成功：SSE 序列 meta→content→done、终态字段与响应头口径', 'contracts/02 §5.2 · docs/03 §5.4(端到端) · WP-06 桩(C3=B)', async (ctx) => {
-  if (!cfg.run.liveInvoke) skip('QA1_RUN_LIVE_INVOKE=0（真实调用产生扣费，联调窗口执行）');
+live('INV-01', 'invoke 成功：SSE 序列 meta→content→done、终态字段与响应头口径', 'contracts/02 §5.2 · docs/03 §5.4(端到端) · WP-06 桩(C3=B)', async (ctx) => {
+  liveGateOff();
   const t = await token(ctx);
   const agent = ctx.cache.freeAgent || (await d.pickAgent(t, 'free')).agent;
   if (!agent) blocked('无可调用样本');
@@ -212,8 +212,8 @@ test('INV-02', '计费顺序：有额度→costQuota=1/costPoints=0 且无积分
   return `points=${me.r.data.points} agent=${ctx.cache.invokedAgentId} usedCount ${used0}→${used1}=costQuota${ctx.cache.costQuota}（本轮新增流水 ${fresh.length} 条，类型 ${JSON.stringify(fresh.map((x) => x.changeType))}）`;
 });
 
-test('INV-03', 'invoke·余额不足 → 500「积分不足，还差 {n} 积分」且不建记录不写流水', 'contracts/02 §2.3 第 3 条/§5.2 前置校验④', async (ctx) => {
-  if (!cfg.run.liveInvoke) skip('需低余额专用账号 + 真实 invoke 端点（M4 造数）');
+live('INV-03', 'invoke·余额不足 → 500「积分不足，还差 {n} 积分」且不建记录不写流水', 'contracts/02 §2.3 第 3 条/§5.2 前置校验④', async (ctx) => {
+  liveGateOff();
   const t = await token(ctx);
   const pick = await d.pickAgent(t, 'shortage');
   if (!pick || !pick.agent) skip('无 shortage 样本');
@@ -225,8 +225,8 @@ test('INV-03', 'invoke·余额不足 → 500「积分不足，还差 {n} 积分�
   return r.r.msg;
 });
 
-test('INV-04', 'invoke·输入校验组：必填缺失/select 非法值 → 500 契约文案；多余 key 忽略', 'contracts/02 §5.2 前置校验③ · docs/03 §5.4', async (ctx) => {
-  if (!cfg.run.liveInvoke) skip('联调窗口执行');
+live('INV-04', 'invoke·输入校验组：必填缺失/select 非法值 → 500 契约文案；多余 key 忽略', 'contracts/02 §5.2 前置校验③ · docs/03 §5.4', async (ctx) => {
+  liveGateOff();
   const t = await token(ctx);
   const agent = ctx.cache.freeAgent;
   if (!agent) blocked('无样本（先跑 QUO-01）');
@@ -247,18 +247,18 @@ test('INV-04', 'invoke·输入校验组：必填缺失/select 非法值 → 500 
   return '校验组 OK（number 越界/text 超长/多余 key 变体在联调窗口补齐执行）';
 });
 
-test('INV-05', 'invoke·模型失败 → SSE error「模型调用失败，本次消耗已退回」+ refund 流水成对 + refund_flag', 'contracts/02 §5.2 error/§2.3 第 4 条 · docs/03 §5.4(失败退回)', async () => {
-  if (!cfg.run.liveInvoke) skip('需 WP-06 失败桩开关（C3=B 桩可控）');
+live('INV-05', 'invoke·模型失败 → SSE error「模型调用失败，本次消耗已退回」+ refund 流水成对 + refund_flag', 'contracts/02 §5.2 error/§2.3 第 4 条 · docs/03 §5.4(失败退回)', async () => {
+  liveGateOff();
   blocked('待 WP-06 提供 error 注入开关后执行：断言 status=2、ledger invoke+refund 各 1、refundFlag=true、/me/invocations 可见');
 });
 
-test('INV-06', 'invoke·超时 → status=3「模型响应超时，本次消耗已退回」；补偿任务扫遗留（>timeout+60s→status2）', 'contracts/02 §5.3 · docs/03 §5.4(超时不挂起)', async () => {
-  if (!cfg.run.liveInvoke) skip('需 WP-06 延迟桩 + 后台 /portal/admin/invocation/reconcile/timeout（ADM-04）');
+live('INV-06', 'invoke·超时 → status=3「模型响应超时，本次消耗已退回」；补偿任务扫遗留（>timeout+60s→status2）', 'contracts/02 §5.3 · docs/03 §5.4(超时不挂起)', async () => {
+  liveGateOff();
   blocked('待 WP-06/WP-05 定时器联调窗口：构造 status0 遗留记录 → 手动触发对账 → 断言迁移与退回');
 });
 
-test('INV-07', '取消生成中调用 → status2 已取消调用+退回；再取消 → 500 当前状态不可取消', 'contracts/02 §5.6 · docs/ui/02 §2(生成中可取消)', async (ctx) => {
-  if (!cfg.run.liveInvoke) skip('联调窗口执行（需要长耗时桩制造 status0）');
+live('INV-07', '取消生成中调用 → status2 已取消调用+退回；再取消 → 500 当前状态不可取消', 'contracts/02 §5.6 · docs/ui/02 §2(生成中可取消)', async (ctx) => {
+  liveGateOff();
   const t = await token(ctx);
   const inv = ctx.cache.invocationId;
   if (!inv) skip('无生成中样本');
@@ -285,8 +285,8 @@ test('INV-08', '结果仅本人：本人 200 全字段；他人 → 403「无权
   return '403/601 OK';
 });
 
-test('INV-09', '断线续传：SSE 中途 abort，服务端继续执行落终态，重连以 §5.5 查询为准', 'contracts/02 §5.2 尾注 · docs/03 §5.4', async () => {
-  if (!cfg.run.liveInvoke) skip('联调窗口执行');
+live('INV-09', '断线续传：SSE 中途 abort，服务端继续执行落终态，重连以 §5.5 查询为准', 'contracts/02 §5.2 尾注 · docs/03 §5.4', async () => {
+  liveGateOff();
   blocked('待 WP-06：发起调用 1s 后 abort，轮询 /portal/tool/invocations/{id} 直至终态∈{1,2,3}');
 });
 
@@ -294,8 +294,9 @@ test('INV-10', '结果截断：超过 portal.invoke.maxResultLength 的桩输出
   skip('依赖 WP-06 长文本桩（P2，联调窗口）');
 });
 
-test('INV-11', '用户维度限流：portal.rate.user.perMinute 打满 → 500「操作过于频繁，请稍后再试」', 'contracts/02 §5.2 前置校验⑤ · docs/03 §5.4(限流即时生效)', async (ctx) => {
+live('INV-11', '用户维度限流：portal.rate.user.perMinute 打满 → 500「操作过于频繁，请稍后再试」', 'contracts/02 §5.2 前置校验⑤ · docs/03 §5.4(限流即时生效)', async (ctx) => {
   if (!cfg.run.concurrency) skip('QA1_RUN_CONCURRENCY=0（会打满限流影响同用户其他用例）');
+  liveGateOff();
   const t = await token(ctx);
   const agent = ctx.cache.freeAgent;
   if (!agent) skip('无免费样本');

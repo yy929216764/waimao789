@@ -26,15 +26,19 @@ function writeLedger(led) {
   } catch { /* 账本写入失败不掩盖测试结论，只在回报里注明 */ }
 }
 
-/** 当前用量：team = PM 通报的他人累计(base) + 本机账本(mine) */
+/** 当前用量：team = max(PM 通报的他人累计(base) + 本机账本(mine), 台账定版下限(floor)) */
 function state() {
   const { mine } = readLedger();
-  const team = cfg.liveInvokeUsedBase + mine;
+  const counted = cfg.liveInvokeUsedBase + mine;
+  const floor = Number(cfg.liveInvokeTeamFloor) || 0;
+  const team = Math.max(counted, floor);
   return {
     channel: cfg.invokeChannel,
     mine,
     base: cfg.liveInvokeUsedBase,
+    floor,
     team,
+    floored: team > counted,
     budget: cfg.liveInvokeBudget,
     stopAt: cfg.liveStopAt,
     remaining: Math.max(cfg.liveInvokeBudget - team, 0),
@@ -43,7 +47,7 @@ function state() {
 
 function summaryLine() {
   const s = state();
-  return `百炼真调通道 ${s.channel}｜全队累计 ${s.team}/${s.budget}（本机 ${s.mine} + 上报 ${s.base}）｜≥${s.stopAt} 停线｜余 ${s.remaining}`;
+  return `百炼真调通道 ${s.channel}｜全队累计 ${s.team}/${s.budget}（本机 ${s.mine} + 上报 ${s.base}${s.floored ? `｜取台账定版下限 ${s.floor}` : ''}）｜≥${s.stopAt} 停线｜余 ${s.remaining}`;
 }
 
 /**

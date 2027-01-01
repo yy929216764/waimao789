@@ -40,8 +40,12 @@ export const SEL = {
    *  `aside.filter-panel[aria-label="站点分类"]`（实码 `NavsView.vue:145`）。
    *  旧并集里的 `nav[aria-label="场景分类"]` 分支永不命中（「场景分类」在 navs 域不存在，那是 601 文案），已删。 */
   catBar: 'aside.filter-panel[aria-label="站点分类"]',
-  /** R1-02 面包屑（NavsView.vue:117 `nav.crumbs[aria-label="面包屑"]`） */
-  navsCrumbs: 'nav.crumbs, nav[aria-label="面包屑"]',
+  /** R1-02 面包屑（NavsView.vue:117 `nav.crumbs[aria-label="面包屑"]`）。
+   *  PM V3.70 ④.1 裁定：**收口期内只钉 aria 口径、不钉 `.crumbs`**——UI-R1.2-06（叶问）修好前现网存在
+   *  「`nav.crumbs` 有 / `.crumb` 子项无」的双名窗口，并集会吸收掉本该暴露的形态偏差。
+   *  一手依据（QA-2 测量时刻 2027-01-01T23:09:13Z / 5175）：`/#/navs` `nav[aria-label="面包屑"]`=1、
+   *  `nav.crumbs`=1、`.crumb`=0；`/#/items`·`/#/items?tab=toolbox`·`/#/contents` aria 口径均 =0（＝UI-R1.2-07 覆盖面）。 */
+  navsCrumbs: 'nav[aria-label="面包屑"]',
   /** 智能体动态字段输入框（ItemDetailView 实码 `id="field-<code>"`，label 含单位与 *）：只取可填写的 input/textarea，同容器还有 `select`，对它 `fill()` 会报「not an input」（QA-2 第四轮修正，PM V3.57 ⑧） */
   fieldInput: 'input[id^="field-"], textarea[id^="field-"]',
   failState: '.fail-state',
@@ -79,7 +83,13 @@ export const SEL = {
   chipOn: '.chip.on',
   /** 契约注记：`.search-box` 跨页同名，断言必须 scope 到当前 tabpanel 内 */
   itemsSearchBox: '.search-box',
-  itemsCardGrid: '.card-grid',
+  /** 智能体/工具箱列表栅格。**不再用 `.card-grid`**：一手 DOM 读数（QA-2 测量时刻 2027-01-01T23:09:13Z，
+   *  靶 5175 = 含 PR #42 的 develop 现头）四路由 `.card-grid` 命中 **0**，实渲名是原型名
+   *  `/#/items` → `.tool-grid`=1（`.tool-card`=12）、`/#/items?tab=toolbox` → `.toolbox-grid`=1。
+   *  该键有在役消费方（`tests/items/items-view.spec.ts` IT-02/03/04/05/05b 共 5 处，由 `QA_ITEMS_READY` 闸门延后），
+   *  所以按「删死名 + 取两 Tab 实名的并集」改锚而不是删键——删键会在解除闸门时把五条例打成假 FAIL。
+   *  正式名待叶问契约 v1.1.10 重写 §2.6 后收敛为单口径。 */
+  itemsCardGrid: '.tool-grid, .toolbox-grid',
   listFoot: '.list-foot',
   footCount: '.foot-count',
   /** ContentsView/ContentDetailView 契约 v1.1.8 §2.7 收口名（旧 `.article-card`/`.ch-tabs` 已不存在） */
