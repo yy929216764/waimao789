@@ -16,7 +16,7 @@ let H = null;
 
 async function admin(ctx) {
   if (H) return H;
-  if (!cfg.admin) skip('未配置 QA1_ADMIN_USER（凭据走环境变量，不入库）');
+  if (!cfg.admin) blocked('后台联调账号未注入（QA1_ADMIN_USER/_PASSWORD，V3.35 走本机未跟踪凭据文件）——环境阻塞，不折算为通过或失败');
   const r = await d.adminLogin();
   if (!r || !r.r || r.r.code !== 200) blocked(`基线登录未通：${r && r.redacted}`);
   const token = r.r.data.access_token || r.r.data.token;

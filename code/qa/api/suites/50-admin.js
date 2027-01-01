@@ -8,7 +8,7 @@ const { cfg } = require('../lib/config');
 
 async function adminToken(ctx) {
   if (ctx.tokens.admin) return ctx.tokens.admin;
-  if (!cfg.admin) skip('未配置 QA1_ADMIN_USER（凭据走环境变量/线下注入，不入库）');
+  if (!cfg.admin) blocked('后台联调账号未注入（QA1_ADMIN_USER/_PASSWORD，V3.35 走本机未跟踪凭据文件）——环境阻塞，不计入通过，也不放宽断言');
   const r = await d.adminLogin();
   if (!r || !r.r || r.r.code !== 200) blocked(`基线登录未通：${r && r.redacted}`);
   ctx.tokens.admin = r.r.data.access_token || r.r.data.token;

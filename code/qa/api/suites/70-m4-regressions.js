@@ -27,7 +27,7 @@ let adminTok = null;
 let adminTokErr = '';
 async function admin() {
   if (adminTok) return adminTok;
-  if (!cfg.admin) skip('未配置后台账号（QA1_ADMIN_USER）');
+  if (!cfg.admin) blocked('后台联调账号未注入（QA1_ADMIN_USER/_PASSWORD，V3.35 走本机未跟踪凭据文件）');
   const r = await d.adminLogin();
   if (!r || !r.r || r.r.code !== 200 || !r.r.data || !r.r.data.access_token) {
     adminTokErr = (r && r.redacted) || 'no-response';
@@ -163,7 +163,7 @@ test('E6-03', '清理 E6 探针参数行并回读确认', '测试副作用隔离
 /* ── 三、后台登录契约形态（DEF-ADM-01 锁死） ───────────────────────────── */
 
 test('ADM-90', 'DEF-ADM-01 锁死：契约 02 §1.1 反向锚定形态（无 tenantId）后台登录应可用', 'contracts/02 §1.1 · PasswordLoginBody', async () => {
-  if (!cfg.admin) skip('未配置后台账号');
+  if (!cfg.admin) blocked('后台联调账号未注入（V3.35 凭据走本机未跟踪文件）');
   const r = await http.post('/auth/login', {
     username: cfg.admin.username, password: cfg.admin.password,
     clientId: cfg.admin.clientId, grantType: 'password',

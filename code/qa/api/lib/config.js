@@ -1,6 +1,7 @@
 // WP-11a 测试环境配置。所有凭据只从环境变量读取；本文件与报告输出均不得包含任何口令值。
 // 变量清单见同目录 .env.example；用例文档见 ../cases/11a-api-cases.md。
 'use strict';
+const path = require('path');
 
 function envInt(name, dflt) {
   const v = process.env[name];
@@ -12,10 +13,39 @@ function envFlag(name) {
 }
 
 const cfg = {
-  // 被测后端（docs/contracts 联调口径：183:6039，连 114 MySQL/Redis）
+  // 被测后端（docs/07 V3.27 ⑥ + V3.34 ⑥：唯一被测实例 192.168.31.183:6039，114 不得再起第二个后端）
   baseUrl: (process.env.QA_BASE_URL || 'http://192.168.31.183:6039').replace(/\/+$/, ''),
   timeoutMs: envInt('QA1_TIMEOUT_MS', 40000),
   sseTimeoutMs: envInt('QA1_SSE_TIMEOUT_MS', 180000),
+
+  // 基线口径（V3.33 ①：以「执行时刻 develop 头」为基线并写明 SHA；派单 SHA 6f5730d 降为最低祖先要求）
+  baseline: process.env.QA1_BASELINE || '6f5730d',
+  developHead: process.env.QA1_DEVELOP_HEAD || '',
+  runtimeHead: process.env.QA1_RUNTIME_HEAD || '',
+
+  // 百炼真调护栏（口径同 code/qa/bailian-realcall-ledger.md）
+  invokeChannel: (process.env.QA1_INVOKE_CHANNEL || 'stub').toLowerCase(),
+  liveInvokeBudget: envInt('QA1_LIVE_INVOKE_BUDGET', 100),
+  liveStopAt: envInt('QA1_LIVE_STOP_AT', 90),
+  liveInvokeUsedBase: envInt('QA1_INVOKE_USED_BASE', 0),
+  allowRealBurst: envFlag('QA1_ALLOW_REAL_BURST'),
+  ledgerDir: path.join(__dirname, '..'),
+  ledgerFile: process.env.QA1_INVOKE_LEDGER || path.join(__dirname, '..', '.invoke-ledger.json'),
+
+  // V3.27 ③ 供应商/模型断言基准（值取自 V1.0.3 种子，非机密；DB 实读为准，网关换址用环境变量覆盖）
+  customApiHost: process.env.QA1_CUSTOM_API_HOST
+    || 'https://ws-uiqa7zud4r55hpnq.cn-beijing.maas.aliyuncs.com/compatible-mode/v1',
+  providerCodesRequired: ['bailian', 'internal', 'custom_api'],
+
+  // 183 集成库只读连接（凭据只走环境变量或仓库外文件，绝不入库 / 入消息 / 入日志）
+  db: {
+    host: process.env.QA1_DB_HOST || '127.0.0.1',
+    port: envInt('QA1_DB_PORT', 3306),
+    user: process.env.QA1_DB_USER || '',
+    password: process.env.QA1_DB_PASSWORD || '',
+    database: process.env.QA1_DB_NAME || 'waimao789',
+  },
+
 
   // 测试数据隔离前缀（SOP：赵飞燕统一 qa1_）
   prefix: process.env.QA1_PREFIX || 'qa1_',
@@ -50,6 +80,7 @@ const SECRETS = [
   cfg.portal && cfg.portal.password,
   cfg.portalSecond && cfg.portalSecond.password,
   cfg.admin && cfg.admin.password,
+  cfg.db && cfg.db.password,
 ].filter((x) => x && x.length >= 3);
 
 function redact(text) {

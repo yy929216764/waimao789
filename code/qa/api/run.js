@@ -11,7 +11,7 @@ const filterRe = onlyArg ? new RegExp(onlyArg.slice(7), 'i') : null;
 
 const ctx = { users: {}, tokens: {}, cache: {} };
 
-const suiteFile = process.argv[2] === '--list' ? [] : fs
+const suiteFile = fs
   .readdirSync(path.join(__dirname, 'suites'))
   .filter((f) => f.endsWith('.js'))
   .sort();
@@ -20,6 +20,7 @@ for (const f of suiteFile) require(path.join(__dirname, 'suites', f));
 if (process.argv.includes('--list')) {
   const { registry } = require('./lib/testkit');
   console.log('suites:', suiteFile.join(', '));
+  console.log('cases:', registry.length);
   process.exit(0);
 }
 

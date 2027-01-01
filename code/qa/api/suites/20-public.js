@@ -86,7 +86,11 @@ test('PUB-07', 'news 列表/详情：仅已发布可见；详情含 content/rela
   const det = await http.get(`/portal/public/news/articles/${first.id}`);
   assert(det.r && det.r.code === 200 && det.r.data.content, '详情 content 缺失');
   assert((det.r.data.related || []).length <= 3, 'related 上限 3');
-  assert(det.r.data.sourceUrl === null || /^https?:\/\//.test(det.r.data.sourceUrl || ''), 'sourceUrl 仅 http(s)');
+  // V3.34 ⑤ 出参口径第 1 条：null 字段被 NON_NULL 序列化省略 → 断「存在即等值、缺省按 null」，禁止断键必须存在。
+  // 实测：列表 10/10、详情均无 sourceUrl 键（种子 source_url=NULL），故「缺键/null/空串」判为「无原文链接」，仅在确有取值时校验协议。
+  const su = det.r.data.sourceUrl;
+  const absent = su === undefined || su === null || su === '';
+  assert(absent || /^https?:\/\//.test(su), `sourceUrl 非空时必须 http(s)（契约 02 §3.7），实际 ${JSON.stringify(su)}`);
   assert(det.r.data.disclaimer === undefined, '免责声明应由前端固定文案下发，接口不应带');
   const nf = await http.get('/portal/public/news/articles/999999999');
   assert(nf.r && nf.r.code === 601 && nf.r.msg === '该资讯已下架或不存在', `601 文案：${nf.redacted}`);

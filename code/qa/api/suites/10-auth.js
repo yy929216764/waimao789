@@ -5,6 +5,15 @@ const d = require('../lib/domain');
 const { test, assert, eq, skip, blocked } = require('../lib/testkit');
 const { cfg } = require('../lib/config');
 
+/**
+ * 门户无 HTTP 400 红线（docs/07 V3.27 ① 冲突 A 裁定 + 契约 02 §1.1 + develop `6d130bf` 契约 v1.1.2）：
+ * 门户对外恒 HTTP 200，业务结果只看 R.code / R.msg。出现 HTTP 4xx/5xx 即为契约违约，单独报缺陷。
+ * 注册三条路径（缺失 / 格式 / 已注册）由 AUTH-03 / AUTH-02 与 70 套件的 REG-02·03·04·05 分列计数，互不合并。
+ */
+function http200Only(res, label) {
+  assert(res.http === 200, `${label}：应 HTTP 200 + 业务 code（V3.27 ① 禁止用 HTTP 状态码表达门户业务错误），实际 HTTP ${res.http} ${res.redacted}`);
+}
+
 async function ensurePortal(ctx) {
   if (ctx.tokens.portal) return ctx.tokens.portal;
   if (cfg.portal) {
@@ -50,18 +59,20 @@ test('AUTH-01', '注册成功：自动登录返回门户令牌 + 昵称=邮箱�
   return `giftPoints=${v.giftPoints} points=${v.points} ledger=${gift[0].points}`;
 });
 
-test('AUTH-02', '重复邮箱注册 → 500「该邮箱已注册，请直接登录」（大小写不敏感）', 'contracts/02 §1.3/§4.1 · docs/03 §5.1', async () => {
+test('AUTH-02', '注册路径①·重复邮箱 → HTTP 200 + 业务 code 500「该邮箱已注册，请直接登录」（大小写不敏感）', 'contracts/02 §1.3/§4.1 · docs/07 V3.27 ① · docs/03 §5.1', async () => {
   const email = d.uniqueEmail('dup');
   const a = await d.registerUser(email, 'Abcd1234');
   if (http.endpointMissing(a) || (a.r && a.r.code !== 200)) blocked(`前置注册未成功：${a.redacted}`);
   const b = await d.registerUser(email.toUpperCase(), 'Abcd1234');
+  http200Only(b, '重复邮箱分支');
   assert(b.r && b.r.code === 500 && b.r.msg === '该邮箱已注册，请直接登录', `固定文案不符：${b.redacted}`);
   return b.r.msg;
 });
 
-test('AUTH-03', '邮箱格式非法 → 500「请输入正确的邮箱地址」', 'contracts/02 §1.3/§4.1', async () => {
+test('AUTH-03', '注册路径②·邮箱格式非法 → HTTP 200 + 业务 code 500「请输入正确的邮箱地址」', 'contracts/02 §1.3/§4.1 · docs/07 V3.27 ①', async () => {
   const r = await d.registerUser('not-an-email', 'Abcd1234');
   if (http.endpointMissing(r)) blocked('注册接口未实现');
+  http200Only(r, '格式非法分支');
   assert(r.r && r.r.code === 500 && r.r.msg === '请输入正确的邮箱地址', `期望固定文案：${r.redacted}`);
   return r.r.msg;
 });
@@ -76,10 +87,11 @@ test('AUTH-04', '密码规则不符（长度/缺字母/缺数字）→ 500 契�
   return '三类弱口令均按固定文案拒绝';
 });
 
-test('AUTH-05', '邮箱登录成功：PortalLoginVo 字段与 points 一致；错误密码 → 500「邮箱或密码错误」', 'contracts/02 §4.2/§1.3', async (ctx) => {
+test('AUTH-05', '邮箱登录成功：PortalLoginVo 字段与 points 一致；错误密码 → HTTP 200 + code 500「邮箱或密码错误」', 'contracts/02 §4.2/§1.3 · docs/07 V3.27 ①', async (ctx) => {
   const token = await ensurePortal(ctx);
   const email = ctx.users.portal.email;
   const bad = await d.loginUser(email, 'WrongPwd123');
+  http200Only(bad, '错密登录分支');
   assert(bad.r && bad.r.code === 500 && bad.r.msg === '邮箱或密码错误', `错误密码文案：${bad.redacted}`);
   const mres = await d.me(token);
   assert(mres.r && mres.r.code === 200 && mres.r.data.userId, `me 字段缺失：${mres.redacted}`);
@@ -87,7 +99,7 @@ test('AUTH-05', '邮箱登录成功：PortalLoginVo 字段与 points 一致；�
 });
 
 test('AUTH-06', '后台账号邮箱走门户登录 → 统一 500「邮箱或密码错误」（不暴露存在性）', 'contracts/02 §4.2', async () => {
-  if (!cfg.admin) skip('未配置后台账号（QA1_ADMIN_USER）');
+  if (!cfg.admin) blocked('后台联调账号未注入（QA1_ADMIN_USER/_PASSWORD，V3.35 走本机未跟踪凭据文件）');
   const r = await d.loginUser(cfg.admin.username + '@ruoyi.internal', 'Whatever123');
   assert(r.r && r.r.code === 500 && r.r.msg === '邮箱或密码错误', `期望统一文案：${r.redacted}`);
   return r.r.msg;
@@ -120,7 +132,7 @@ test('AUTH-08', '令牌隔离·正向：门户令牌调后台接口 → 401/403'
 });
 
 test('AUTH-09', '令牌隔离·反向：后台令牌调 /portal/tool/** → 401/403', 'contracts/02 §1.2 反向锚定 · 03 §1', async () => {
-  if (!cfg.admin) skip('未配置后台账号');
+  if (!cfg.admin) blocked('后台联调账号未注入（V3.35 凭据走本机未跟踪文件）');
   const a = await d.adminLogin();
   if (!a || !a.r || a.r.code !== 200) blocked(`基线 /auth/login 未通：${a && a.redacted}`);
   const t = a.r.data.access_token || a.r.data.token;
