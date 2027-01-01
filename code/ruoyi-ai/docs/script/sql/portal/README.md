@@ -12,7 +12,9 @@
 | 4 | `V1.0.3__portal_seed_content.sql` | 供应商 4 行生效（bailian/internal 新增、custom_api 改网关地址、dify 基线已有不重复）；模型 9 条（原型 8 + `qwen3.8-flash`）；MCP 工具 4 条；导航分类 8 / 站点 44；资讯频道 3 / 文章 12；课程 6 + 大纲 29；工具箱 128；智能体 `agent_info` 26 + `portal_agent_ext` 26 + `portal_agent_field` 88 | 主键 / 业务唯一键 `ON DUPLICATE KEY UPDATE`；`chat_model` 更新不覆盖 `api_key`；`mcp_tool_info` / 课程大纲按业务键 `WHERE NOT EXISTS` 防重 |
 | 5 | `V1.0.4__portal_menu_perm.sql` | 后台菜单 5 目录 + 20 页面 + 91 按钮 = 116 行；角色 6 个（`super_admin` / `ops_admin` / `content_editor` / `service_agent` / `auditor` / `portal_user`）；`sys_role_menu` 授权 | `sys_menu` / `sys_role` 主键 `ON DUPLICATE KEY UPDATE`；`sys_role_menu` / `sys_user_role` `INSERT IGNORE` |
 | 6 | `V1.0.5__portal_seed_demo.sql` | 演示账号 5（`sys_user` + `sys_user_role`）；积分账户 1 + 积分流水 6；调用记录 4；免费额度 1；登录日志 7；审计日志 5 | 主键 `ON DUPLICATE KEY UPDATE`（`sys_user` 更新不覆盖 `password`） |
+| 7 | `V1.0.6__sys_config_key_unique.sql` | 基线 `sys_config` 加唯一键 `uk_config_key_tenant(config_key, tenant_id)`；执行前整行备份多余行到 `sys_config_dupbak_v106`，再按「同 `(config_key, tenant_id)` 保留最小 `config_id`」去重（群主 2027-01-02 批准方案 B） | 先查 `information_schema` 再 `PREPARE/EXECUTE` 动态 DDL；残余重复（空 `config_key`）时**不建索引并打印告警**，不静默放过 |
 | 回滚 | `R1.0.0__rollback.sql` | 仅用于 V1.0.0 首次执行失败时 DROP 13 张新建表；**基线扩展列保留，不 DROP** | 见下方「回滚」 |
+| 回滚 | `R1.0.6__sys_config_key_unique_rollback.sql` | 撤销 V1.0.6：先 DROP 唯一索引 → `INSERT IGNORE` 从备份表恢复被去重行 → DROP 备份表（顺序不可颠倒） | 索引存在才删；恢复幂等 |
 
 ## 执行方式
 
@@ -24,12 +26,14 @@ mysql -h <host> -P <port> -u <user> -p waimao789 < V1.0.2__portal_dict_config.sq
 mysql -h <host> -P <port> -u <user> -p waimao789 < V1.0.3__portal_seed_content.sql
 mysql -h <host> -P <port> -u <user> -p waimao789 < V1.0.4__portal_menu_perm.sql
 mysql -h <host> -P <port> -u <user> -p waimao789 < V1.0.5__portal_seed_demo.sql
+mysql -h <host> -P <port> -u <user> -p waimao789 < V1.0.6__sys_config_key_unique.sql
 ```
 
 约定：
 - 脚本内字符串单引号统一用反斜杠转义（`\'`），不使用 `''` 双写，便于按 `;` 切分的执行器直接逐句执行。
-- 6 个脚本均可在已执行过的库上重复执行（幂等），复跑不报错、种子行数不增长。
+- 7 个脚本均可在已执行过的库上重复执行（幂等），复跑不报错、种子行数不增长。
 - 凭据（数据库口令、模型 Key）不进本目录任何文件；`chat_model.api_key` 仅为空串占位，由运维在库内直写。
+- **V1.0.6 执行留档要求**：脚本第 0 步（执行前重复键清单）、第 3 步（残余重复）、第 5 步（`residual_dup_groups` 与索引列清单）三条输出必须原样贴进回报并按 `docs/09` §6 / WP-14 登记；`sys_config_dupbak_v106` 在验收通过前不删。
 
 ## 主键 / 编码段约定（避免与基线冲突）
 
@@ -68,6 +72,7 @@ mysql -h <host> -P <port> -u <user> -p waimao789 < V1.0.5__portal_seed_demo.sql
 
 ## 回滚
 
+- **V1.0.6 回滚**：执行 `R1.0.6__sys_config_key_unique_rollback.sql`（先删唯一索引 → 从 `sys_config_dupbak_v106` 恢复被去重行 → 删备份表）。若业务运行期已按「唯一」语义改过参数值，恢复只作留档、不覆盖现值（`INSERT IGNORE` 遇同主键跳过）。
 - **V1.0.0 首次失败**：执行 `R1.0.0__rollback.sql`（仅 DROP 13 张 `portal_*` 表；E1/E2 列与 E3 行保留）。
 - **V1.0.2–V1.0.5 清理**（如需重来）：按主键段删除种子行即可，不删基线行：
   - `DELETE FROM sys_menu WHERE menu_id BETWEEN 2300000000000000001 AND 2300000000000009999;`（连带 `sys_role_menu`）

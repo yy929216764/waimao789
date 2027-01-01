@@ -1,6 +1,6 @@
 # 易运盈跨境服务门户 · 契约 01 数据库 Schema（DB 契约）
 
-> 版本：`v1.0`（2027-01-01，WP-C01 定稿；冻结生效时点 = PM 合并 PR #5 至 `develop`）
+> 版本：`v1.1`（v1.0 = 2027-01-01 WP-C01 定稿，冻结生效时点 = PM 合并 PR #5 至 `develop`；**v1.1 = 2027-01-02 增补 E6 `sys_config` 唯一键，群主批准方案 B 的表结构变更**，其余条款逐项未改）
 > 作者：乔峰（BE-1）｜任务：WP-C01｜分支：`contract/WP-C01-api-db-contract`（基线 `origin/develop` = `505c7c0`）
 > 依据：`docs/06` §1–§8（表/索引/缓存/字典/顺序）、`docs/05` §5 / §7（调用与计费）、`docs/02` §4–§5（页面字段）、`docs/03` §5.2（种子数量）、`docs/prd/00-需求基线.md` §7（已签字口径）、`docs/ui/` v1.0
 > 安全约定：本文与配套 SQL 不出现任何口令、密钥、令牌与真实 API Key。
@@ -439,6 +439,7 @@ ALTER TABLE chat_model
 | E3 `sys_client` | 新增 1 条门户客户端记录：`client_key='portal'`、`grant_type='password'`、`device_type='pc'`、`active_timeout=43200`、`timeout=604800`、`status='0'` | `client_id` / `client_secret` 在种子脚本中写占位值（非机密，仓库可公开），**上线前按 `09` §7 替换为环境专用值**；与后台 `pc` 客户端令牌隔离 |
 | E4 字典 | 13 个 `portal_*` 字典类型 + 字典值（§6） | 走 `sys_dict_type` / `sys_dict_data` |
 | E5 参数 | 11 个 `portal.*` 参数（§7） | 走 `sys_config`，内置参数不可删除 |
+| E6 `sys_config` 唯一键（v1.1 新增） | `uk_config_key_tenant (config_key, tenant_id)` | 群主 2027-01-02 批准方案 B 的表结构变更。根因是基线 `selectConfigByKey` 用 `selectOne(eq(configKey))` 而 `config_key` 无任何索引 → 同租户同键双行即抛 `TooManyResultsException`，`/home` 与公告读写 500 不自愈。**唯一键必须带 `tenant_id`**：基线种子 `sys.index.skinName` / `sys.user.initPassword` / `sys.account.registerUser` 在 `tenant_id='000000'` 与 `'154726'` 各一行，单列唯一在建索引时即 `duplicate entry` 失败并破坏 §1 多租户语义。落地脚本 `V1.0.6__sys_config_key_unique.sql`（先整行备份 `sys_config_dupbak_v106` → 按「同 `(config_key,tenant_id)` 保留最小 `config_id`」去重 → 幂等加索引；空键重复时不建索引并告警），回滚 `R1.0.6__sys_config_key_unique_rollback.sql`。收紧效果：后台「参数管理」同租户新增同名键返回唯一键冲突属预期行为，需 QA 一条回归用例；门户「缺行不兜底建行」的代码层规避继续保留，两层防护并存。详见 `docs/06` §5 第 8 条与该目录 README |
 | E6 菜单 | 后台 5 分组 20 页菜单 + 按钮权限标识（`03-api-admin.md` §2） | 走 `sys_menu` / `sys_role_menu`，按 3 类角色授权（`02` §5 权限矩阵） |
 | 不改 | `agent_info`（无 `del_flag`、`tenant_id` 为 `bigint`）、`sys_user.user_balance`、`chat_provider`、`mcp_tool_info` | 见 `06` §5 |
 
