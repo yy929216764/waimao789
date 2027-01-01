@@ -1,0 +1,9 @@
+# WP-12 E2E 执行产物与依赖不入库（PM 拍板 #4）
+node_modules/
+artifacts/
+test-results/
+playwright-report/
+blob-report/
+.env
+.env.local
+*.log
