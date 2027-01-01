@@ -4,29 +4,53 @@ import { SEL, TXT } from '../../fixtures/selectors';
 /**
  * #/items 首轮覆盖（PM V3.47 第四条：黄飞鸿 `e9a4c13` 诚实自报的未验证面转陈圆圆）。
  * 靶：portal dev `192.168.31.114:5173` 已钉 `ba8647c`（含 `e9a4c13`），后端 183:6039=`bb1bbfb`（叶问 V3.47 只读直出取证 + 黄飞鸿逐项命中回执）。
- * 定位口径：15 个 ItemsView 锚点键尚未进契约（归叶问 v1.1.7）→ 本 spec 优先用 role/aria 与固定文案，
- *          类名仅在 `.card-grid`/`.empty-state`/`.fail-state` 这类契约既有键上使用，避免绑未登记名。
+ * 定位口径：15 个 ItemsView 锚点键已随契约 **v1.1.10（`8d81d0c`）** 落册 → 本 spec 按登记名断言
+ *          （`.ai-tool-tabs`/`.ai-tool-tab`/`ul.tool-grid`/`ul.toolbox-grid`/`btnItemsClearAll`），
+ *          Tab 侧仍优先用 `id`＋role/aria（黄飞鸿 seq=230 §四 保住的 `items-tab-*`/`#items-panel` 六点位）。
  * 全部零百炼真调；只有 IT-04 用 route 注入造接口异常。
  */
 
 const PANEL = SEL.itemsPanel;
 
 /**
- * 延后闸门（叶问 seq=193 §四.4，覆盖黄飞鸿 seq=190 与我上一版「留证不判绿」写法）：
- * `#/items` 首轮五条**整体暂缓**，等他 v1.1.10 重写 §2.6 并重钉现网后一次到位出数，
- * 不留任何「待修不判绿」的注记式读数。原因两条都已核实：
- *  ① 工具箱栅格原型是 3 列（`client.css:955`），现实现与 v1.1.7 §2.6 登记都是 4 列 → 按现锚点跑必出假绿；
- *  ② 智能体列数另有「`docs/02:112` 写三列 vs `client.css:216` 是 4 列」的文档冲突，待貂蝉裁。
- * 置 `QA_ITEMS_READY=1` 即解除（叶问重钉信号到达当轮）。
+ * 延后闸门（叶问 seq=193 §四.4 + 黄飞鸿 seq=230 §五 + 貂蝉 seq=245 §五）。
+ * 红线：**`#/items` 断言基线 ≥`57ae199`**，`ed8955b` 及以前的任何本页读数跨 SHA 一律不复用。
+ * 两道放行条件（2027-01-02 06:57 我自核同真）：
+ *   ① 契约 v1.1.10 已入 develop（`8d81d0c`，develop 现头 `75838f7`；键名 `.ai-tool-tabs`/`.ai-tool-tab`/
+ *      `ul.tool-grid`/`ul.toolbox-grid` + `btnItemsClearAll` ＋ 768/640 不对称阈值逐字在册）；
+ *   ② 现网已重钉——直读 114 服务的 `ItemsView.vue` 实测 `ai-tool-tabs`=1 / `toolbox-grid`=2 / 旧名 `card-grid`=0 /
+ *      「清除全部筛选」=2 / 「清空筛选」=0。
+ * 防第三次作废：不再只靠人工 env。每例先用 `request` 直读**被测端真实服务的源码**做锚点自检，
+ * 锚点缺失即 fail-closed 记 BLOCKED，跨 SHA 的假读数结构上进不来；`QA_ITEMS_READY=0` 可临时整体停用。
+ * 纪律（我自己这轮踩出来的）：自检**不得先 `page.goto`**——那会把 SPA 预先挂载，
+ * 后续 `?q=` 就成了「同路由内 hash 变化」而非「分享链接首帧」，会把 DEF-ITEMS-01 的形态误读成分享链路坏了。
  */
-test.beforeEach(async ({}, testInfo) => {
-  test.skip(process.env.QA_ITEMS_READY !== '1', 'BLOCKED：等叶问 v1.1.10 重写 §2.6 + 重钉现网（seq=193 §四.4），本轮不输出注记式读数');
+const ENTRY = process.env.QA_PORTAL_URL ?? '';
+
+test.beforeEach(async ({ request }, testInfo) => {
+  test.skip(process.env.QA_ITEMS_READY === '0', 'BLOCKED：本轮人工停用 `#/items`');
+  const resp = await request.get(ENTRY + '/src/pages/ItemsView.vue').catch(() => null);
+  const src = resp && resp.ok() ? await resp.text() : '';
+  const ok = src.includes('.ai-tool-tabs') || src.includes('toolbox-grid');
+  test.skip(!ok, `BLOCKED（靶不符）：${ENTRY}/src/pages/ItemsView.vue 未含 ≥57ae199 锚点 → 现网未重钉，本轮不出读数`);
   testInfo.setTimeout(testInfo.timeout + 30_000);
 });
 
 async function openItems(page: Page, query = '') {
   await page.goto(`/#/items${query}`);
   await expect(page.locator(PANEL)).toBeVisible({ timeout: 20_000 });
+}
+
+/**
+ * G5 前置门（貂蝉 seq=283 §四 判据 ＋ 黄飞鸿 seq=289 §五 点名本轮就写）：
+ * 读「列数/行数」之前必须先证明容器不是骨架——`57ae199` 上 `:385`/`:486` 的 loading 容器与内容栅格
+ * 共用 `.tool-grid`/`.toolbox-grid` 类名（仅标签不同，我已用 `ul.` 限定挡住），
+ * 骨架态本身就能读出「3 列」→ 不限定就是**假通过**。
+ */
+async function g5ContentGrid(page: Page, grid: ReturnType<Page['locator']>) {
+  await expect(grid.locator('.skeleton'), 'G5：读数前骨架必须已退场').toHaveCount(0, { timeout: 25_000 });
+  // 实码结构是 `ul.tool-grid > li > a.tool-card`（:406-409 / :507-510），卡片不是 ul 的直接子元素
+  await expect(grid.locator('> li a'), 'G5：读数前容器必须已有真实卡片').not.toHaveCount(0, { timeout: 25_000 });
 }
 
 test('TC-IT01 Tab 切换为 router push：URL 与 tabpanel 的 aria-labelledby 同步 @P1 @items', async ({ page }) => {
@@ -45,18 +69,26 @@ test('TC-IT01 Tab 切换为 router push：URL 与 tabpanel 的 aria-labelledby �
   await expect(page.locator('#items-tab-agents')).toHaveAttribute('aria-selected', 'false');
   await expect(page.locator(PANEL)).toHaveAttribute('aria-labelledby', 'items-tab-toolbox');
 
-  // 直接改 URL 也应进 toolbox（可分享可回退）
+  // 直接落一个带 tab 的分享链接（首帧导航）也应进 toolbox——本断言必须走首帧，不能先挂载再改 hash
   await page.goto('/#/items?tab=toolbox');
   await expect(page.locator('#items-tab-toolbox')).toHaveAttribute('aria-selected', 'true', { timeout: 20_000 });
 
+  // 回退语义走真实 push 序列（上一轮我在此处用「goto 同一 URL + goBack」是**我用例口径错**：
+  // 同 URL 的 goto 不入栈，goBack 回到的是同一条 toolbox 记录 → 必读成 false，非产品缺陷。实测已证。）
   await page.goBack();
+  await expect(page).toHaveURL(/#\/items\?tab=toolbox|tab=toolbox/, { timeout: 10_000 });
+  await expect(page.locator('#items-tab-toolbox')).toHaveAttribute('aria-selected', 'true');
+  await page.goBack();
+  await expect(page).toHaveURL(/^((?!tab=).)*#\/items$/, { timeout: 10_000 });
   await expect(page.locator('#items-tab-agents')).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
+  await expect(page.locator(PANEL)).toHaveAttribute('aria-labelledby', 'items-tab-agents');
 });
 
 test('TC-IT02 「加载更多」在 12 的整数倍边界不重复追加（行集去重 + 计数自洽） @P1 @items', async ({ page }) => {
   await openItems(page);
-  const grid = page.locator(SEL.itemsCardGrid).first();
+  const grid = page.locator(SEL.toolGrid).first();
   await expect(grid).toBeVisible({ timeout: 20_000 });
+  await g5ContentGrid(page, grid);
 
   const hrefs = async () => grid.locator('a').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
   const first = await hrefs();
@@ -106,16 +138,48 @@ test('TC-IT03 筛选无结果 → 空态 + 「清空筛选」可回退；默认�
   // 黄飞鸿事实②：sort=popular 是默认值，不得写进 URL
   await expect(page).not.toHaveURL(/sort=popular/);
 
-  const clear = page.getByRole('button', { name: TXT.btnClearFilters });
-  if ((await clear.count()) === 0) {
-    test.info().annotations.push({ type: '观察', description: '仅关键词无结果时未给「清空筛选」——按实现该按钮只在有筛选器命中时出现，此处记录不判红' });
-  } else {
-    await clear.click();
-    await expect(page.locator(SEL.emptyState)).toBeHidden({ timeout: 20_000 });
-    await expect(page.locator(SEL.itemsCardGrid).first()).toBeVisible({ timeout: 20_000 });
-  }
+  const clear = page.getByRole('button', { name: TXT.btnItemsClearAll });
+  await expect(clear, '有筛选零结果必须给「清除全部筛选」回退（契约 v1.1.10 §2.6：ItemsView 三页三值之第三值）').toBeVisible({ timeout: 20_000 });
+  await clear.click();
+  await expect(page.locator(SEL.emptyState)).toBeHidden({ timeout: 20_000 });
+  await expect(page.locator(SEL.toolGrid).first()).toBeVisible({ timeout: 20_000 });
+  await expect(page).not.toHaveURL(/q=/);
 });
 
+/**
+ * TC-IT03b **DEF-ITEMS-01 证据例**（组件已挂载后，URL 的 `?q=` 变化只回填输入框、不重新取数）。
+ * 实码定位（`57ae199` 只读）：`:295 watch(() => route.query.q)` 回调仅 `agentKeyword.value = next`，
+ * 无 `loadAgents(true)`；对比正常搜索路径 `:304 submitActive()` 会带上 q 重取。
+ * 触发条件我钉到最小（`tools/probe-items-coldurl.cjs` A/B/C/F 四例首帧导航均正常 → 分享链接本身没坏）：
+ * 只有「已停在 `#/items`，再把 hash 改成带 `q`」这一条路径复现。
+ */
+test('TC-IT03b 已挂载后 URL ?q= 变化必须重新取数（DEF-ITEMS-01 回归锁） @P1 @items @defect', async ({ page }) => {
+  await openItems(page);
+  const grid = page.locator(SEL.toolGrid).first();
+  await expect(grid).toBeVisible({ timeout: 20_000 });
+  const before = await grid.locator('a').count();
+  expect(before, '基线：未筛选时智能体栅格应有卡').toBeGreaterThan(0);
+
+  const reqs: string[] = [];
+  page.on('request', (r) => { if (/portal\/public\/agents\?/.test(r.url())) reqs.push(r.url()); });
+
+  await page.evaluate(() => { location.hash = '#/items?q=%E4%B8%8D%E5%AD%98%E5%9C%A8%E7%9A%84qa%E5%85%B3%E9%94%AE%E5%AD%97zzz'; });
+  await expect
+    .poll(() => page.locator('[role="tabpanel"] .search-box input').first().inputValue(), { timeout: 15_000 })
+    .toBe('不存在的qa关键字zzz'); // 回填这一步是通的——所以界面看起来「已经筛过了」
+
+  const after = await grid.locator('a').count();
+  const sentQ = reqs.some((u) => /[?&]q=/.test(u));
+  test.info().annotations.push({
+    type: 'DEF-ITEMS-01',
+    description: `hash 改 q 后：请求串=${JSON.stringify(reqs.map((u) => u.split('?')[1]))} 带q=${sentQ} 卡片数 ${before}→${after} 空态数=${await page.locator(SEL.emptyState).count()}`,
+  });
+  expect(sentQ, 'DEF-ITEMS-01：URL 已带 q 且输入框已回填，但首屏请求没带 q → 列表与可见筛选态不一致').toBe(true);
+  expect(after, 'DEF-ITEMS-01：列表未按新关键词重取，仍留全量').toBe(0);
+});
+
+
+/** TC-IT04 facets 拉失败时工具箱列表仍可用（降级不阻断） */
 test('TC-IT04 facets 拉失败时工具箱列表仍可用（降级不阻断） @P1 @items', async ({ page }) => {
   await page.route('**/portal/public/toolbox/facets**', (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 500, msg: '注入：facets 不可用' }) }),
@@ -123,18 +187,25 @@ test('TC-IT04 facets 拉失败时工具箱列表仍可用（降级不阻断） @
   await openItems(page, '?tab=toolbox');
   await expect(page.locator('#items-tab-toolbox')).toHaveAttribute('aria-selected', 'true', { timeout: 20_000 });
 
-  const grid = page.locator(SEL.itemsCardGrid).first();
+  const grid = page.locator(SEL.toolboxGrid).first();
   await expect(grid, 'facets 失败只该少掉筛选组，目录列表必须仍渲染').toBeVisible({ timeout: 25_000 });
+  await g5ContentGrid(page, grid);
   await expect(page.locator(SEL.failState)).toHaveCount(0);
   const cards = await grid.locator('a').count();
   test.info().annotations.push({ type: 'facets 异常下目录行数', description: String(cards) });
   expect(cards, 'facets 异常不得把列表打成 0 行').toBeGreaterThan(0);
 });
 
-test('TC-IT05 三断点栅格列数 4 → 2 → 1（实测 computed style，不用目测） @P1 @items @responsive', async ({ page }) => {
+/**
+ * TC-IT05 智能体 Tab 栅格：**3 → ≤980 2 → ≤768 1**（`57ae199` 实码 CSS :685/:969/:975）。
+ * 黄飞鸿 seq=230 §五 硬提醒已吃进：两侧**收口断点不同**（智能体 768、工具箱 640），
+ * 共用一套阈值会在 640–768 之间误判——这是本页最容易复读成假缺陷的地方。
+ */
+test('TC-IT05 智能体栅格 3→2→1 且收口在 768（实测 computed style） @P1 @items @responsive', async ({ page }) => {
   await openItems(page);
-  const grid = page.locator(SEL.itemsCardGrid).first();
+  const grid = page.locator(SEL.toolGrid).first();
   await expect(grid).toBeVisible({ timeout: 20_000 });
+  await g5ContentGrid(page, grid);
 
   const colsAt = async (w: number) => {
     await page.setViewportSize({ width: w, height: 900 });
@@ -143,29 +214,28 @@ test('TC-IT05 三断点栅格列数 4 → 2 → 1（实测 computed style，不�
   };
 
   const c1280 = await colsAt(1280);
-  const c768 = await colsAt(768);
-  const c390 = await colsAt(390);
-  test.info().annotations.push({ type: '栅格实测', description: `1280=${c1280} 列 / 768=${c768} 列 / 390=c${c390} 列（实码断点阈值 1080、640）` });
+  const c900 = await colsAt(900);
+  const c700 = await colsAt(700); // 768 已收口、640 未到 → 智能体应已是 1 列
+  test.info().annotations.push({ type: '智能体栅格实测', description: `1280=${c1280} / 900=${c900} / 700=${c700}（阈值 980、768）` });
 
-  expect(c1280, '1280 智能体列数：client.css:216 是 4 列、docs/02:112 写三列，口径冲突待貂蝉裁（叶问 seq=193 §三）').toBe(4);
-  expect(c768, '768 应为 2 列（≤1080）').toBe(2);
-  expect(c390, '390 应为 1 列（≤640）').toBe(1);
+  expect(c1280, '桌面 `.tool-grid` 应为原型 3 列（client.css:391，非首页的 4 列）').toBe(3);
+  expect(c900, '≤980 应为 2 列（:969）').toBe(2);
+  expect(c700, '≤768 智能体侧应收到 1 列（:975，比工具箱早一档）').toBe(1);
 
-  // 移动断点不得产生横向溢出（G8 同口径）
+  await page.setViewportSize({ width: 390, height: 844 });
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow, `390 断点横向溢出 ${overflow}px`).toBeLessThanOrEqual(0);
 });
 
 /**
- * TC-IT05b 工具箱 Tab 桌面列数（按**原型口径**验收：3 → 2 → 1）。
- * 依据：`client.css:955/.955→:1044→:1072`（黄飞鸿 seq=190 自查 + 叶问 seq=193 §一 逐字复核）。
- * 现实现与他 v1.1.7 §2.6 登记的 4 列**不作验收锚点**（叶问已自纠：「§2.6 列数结论自本条起作废」）——
- * 所以本例在 v1.1.10 重钉后按 3 列判，跑绿才算收口；本轮整体由 `QA_ITEMS_READY` 闸门挡住。
+ * TC-IT05b 工具箱 Tab 栅格：**3 → ≤980 2 → ≤640 1**（`57ae199` 实码 :685/:969/:982）。
+ * 关键差异点：700px 时工具箱**仍应是 2 列**（智能体侧已 1 列）——这条专门盯住「两侧断点不同」不被并档。
  */
-test('TC-IT05b 工具箱栅格按原型 3→2→1 验收（现网 4 列属待修） @P1 @items', async ({ page }) => {
+test('TC-IT05b 工具箱栅格 3→2→1 且收口在 640（700px 必须仍是 2 列） @P1 @items @responsive', async ({ page }) => {
   await openItems(page, '?tab=toolbox');
-  const grid = page.locator(SEL.itemsCardGrid).first();
+  const grid = page.locator(SEL.toolboxGrid).first();
   await expect(grid, '工具箱目录栅格必须渲染').toBeVisible({ timeout: 20_000 });
+  await g5ContentGrid(page, grid); // G5：先证内容态，再读 3/2/2/1 四档
 
   const colsAt = async (w: number) => {
     await page.setViewportSize({ width: w, height: 900 });
@@ -173,11 +243,13 @@ test('TC-IT05b 工具箱栅格按原型 3→2→1 验收（现网 4 列属待修
   };
 
   const c1280 = await colsAt(1280);
-  const c980 = await colsAt(900);
-  const c640 = await colsAt(600);
-  test.info().annotations.push({ type: '工具箱栅格实测', description: `1280=${c1280} / 900=${c980} / 600=${c640}` });
+  const c900 = await colsAt(900);
+  const c700 = await colsAt(700);
+  const c600 = await colsAt(600);
+  test.info().annotations.push({ type: '工具箱栅格实测', description: `1280=${c1280} / 900=${c900} / 700=${c700} / 600=${c600}（阈值 980、640）` });
 
   expect(c1280, '原型 `.toolbox-grid` 桌面为 3 列（client.css:955）').toBe(3);
-  expect(c980, '≤980 应为 2 列（client.css:1044）').toBe(2);
-  expect(c640, '≤640 应为 1 列（client.css:1072）').toBe(1);
+  expect(c900, '≤980 应为 2 列（client.css:1044）').toBe(2);
+  expect(c700, '700px 工具箱**不该**提前收到 1 列（收口是 640，不是 768）').toBe(2);
+  expect(c600, '≤640 应为 1 列（client.css:1072）').toBe(1);
 });

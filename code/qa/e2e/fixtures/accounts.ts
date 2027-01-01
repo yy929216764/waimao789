@@ -9,11 +9,21 @@ export function env(name: string): string {
   return v;
 }
 
-const RUN = `${Date.now()}`;
+/**
+ * 命名空间与防碰撞（赵飞燕 seq=235 §七：`Date.now()` + 进程内 seq 是跨进程同毫秒碰撞，不是稳判据）。
+ * 位段全部定长，local_part 恒 21 字符 ≤ 现网 `user_name` 的 24 字符截断窗口（seq=235 §一：该列被应用层截断）
+ * → 归属一律读 `login_email`，不读 `user_name`；前缀默认 `qa2`，与赵飞燕 `qa1_` 清理谓词天然不相交。
+ */
+const NS = process.env.QA_NS ?? 'qa2';
+const c36 = (n: number, w: number) => n.toString(36).padStart(w, '0').slice(-w);
 let seq = 0;
 
 export function newQaEmail(): string {
-  return `qa-e2e-${RUN}-${++seq}@${env('QA_MAIL_DOMAIN')}`;
+  // 秒级 stamp(6) + pid(4) + 进程内 seq(2) + 随机段(4) → 定长 21
+  const stamp = c36(Math.floor(Date.now() / 1000), 6);
+  const pid = c36(process.pid ?? 0, 4);
+  const rnd = c36(Math.floor(Math.random() * 36 ** 4), 4);
+  return `${NS}-${stamp}${pid}-${c36(++seq, 2)}${rnd}@${env('QA_MAIL_DOMAIN')}`;
 }
 
 export function oneTimePassword(): string {
@@ -93,8 +103,18 @@ export async function portalSessionViaApi(
   password: string,
 ): Promise<Record<string, unknown>> {
   const base = process.env.QA_API_BASE ?? 'http://192.168.31.183:6039';
-  let body = await (await request.post(`${base}/auth/portal/register`, { data: { email, password } })).json();
-  if (body?.code !== 200) {
+  const reg = await (await request.post(`${base}/auth/portal/register`, { data: { email, password } })).json();
+  let body = reg;
+  if (reg?.code !== 200) {
+    // 只有「邮箱已存在」这一种注册失败才允许退化到登录；限流/校验类失败必须原样抛出——
+    // 否则账号根本没建成，兜底登录必返「邮箱或密码错误」，会把**环境限流**误读成**凭据缺陷**（2027-01-02 07:15 实测踩到）。
+    const exists = reg?.code === 500 && /已注册|已存在/.test(String(reg?.msg ?? ''));
+    if (!exists) {
+      throw new Error(
+        `BLOCKED（夹具身份注入受阻）：注册未成 code=${reg?.code} msg=${reg?.msg ?? ''} ` +
+          '——非「已注册」分支，不退化登录，避免误判成凭据缺陷',
+      );
+    }
     body = await (await request.post(`${base}/auth/portal/login`, { data: { email, password } })).json();
   }
   if (body?.code !== 200) throw new Error(`apiLogin 失败 code=${body.code} msg=${body.msg ?? ''}`); // 不含凭据
