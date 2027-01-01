@@ -484,7 +484,7 @@ ALTER TABLE chat_model
 
 | 序 | 脚本（建议名） | 内容 | 幂等要求 |
 |---|---|---|---|
-| 1 | 基线 `code/ruoyi-ai/docs/script/sql/ruoyi-ai.sql` | 74 张基线表与基线种子 | 基线自带 |
+| 1 | 基线 `code/ruoyi-ai/docs/script/sql/ruoyi-ai.sql` | 85 张基线表与基线种子（主库段实测：62 张业务/系统/追踪表 + 23 张 `sj_*` 调度表；`snail_job` 独立库段 23 张不计入） | 基线自带；以实际导入为准（114 实测 `waimao789` 85 张，一致） |
 | 2 | `V1.0.0__portal_schema.sql` | §3 + §4 共 13 张 `portal_*` 表 | `CREATE TABLE IF NOT EXISTS` |
 | 3 | `V1.0.1__baseline_ext.sql` | §5 E1 `sys_user.login_email` + UK、E2 `chat_model.status`/`max_output`、E3 门户 `sys_client` 行 | 先查 `information_schema` 再 DDL；`INSERT ... ON DUPLICATE KEY UPDATE` |
 | 4 | `V1.0.2__portal_dict_config.sql` | §6 字典 13 类型 + §7 参数 11 键 | `INSERT ... ON DUPLICATE KEY UPDATE` |
