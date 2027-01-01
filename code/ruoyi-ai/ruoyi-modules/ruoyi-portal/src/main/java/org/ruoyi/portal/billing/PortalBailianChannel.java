@@ -122,6 +122,13 @@ public class PortalBailianChannel implements IPortalInvokeChannel {
         if (route.getMaxOutput() != null && route.getMaxOutput() > 0) {
             payload.put("max_tokens", route.getMaxOutput());
         }
+        // 07 已签口径透传（BE-2 A/B 实证：不传时开关失效，非流式重尾撞 120s 超时线）：
+        // '0'→false、'1'→true、null/其他→省略键随模型默认，不改变存量未配置行语义
+        if ("0".equals(route.getEnableThinking())) {
+            payload.put("enable_thinking", false);
+        } else if ("1".equals(route.getEnableThinking())) {
+            payload.put("enable_thinking", true);
+        }
         payload.put("stream", false);
         return payload;
     }

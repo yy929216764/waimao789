@@ -23,4 +23,10 @@ public class PortalModelRoute implements Serializable {
 
     private Integer maxOutput;
 
+    /**
+     * 思考模式开关（agent_info.enable_thinking：'0' 关 / '1' 开 / null 未配置随模型默认）。
+     * 07 已签口径：调用链路必须透传该位，否则库内开关失效、非流式重尾超时风险放大。
+     */
+    private String enableThinking;
+
 }
