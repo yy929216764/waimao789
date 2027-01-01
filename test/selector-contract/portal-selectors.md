@@ -68,10 +68,11 @@
 | `itemsSkeletonGrid` | `.tool-grid` / `.toolbox-grid` 骨架容器 | :385/:486 | 加载态 |
 
 - **列数断言阈值两侧不同（本轮最容易复读成缺陷处，黄飞鸿 seq=230 §五）**：智能体 1280=3 / 980=2 / **768**=1；工具箱 1280=3 / 980=2 / **640**=1。`768–640` 之间两侧列数不同，共用一个断点判两页必误判。`4→2→1` 从此**只属于首页** `.ai-grid`。
-- **TXT 键（本笔定版，三页三值不再混用）**：`btnItemsClearAll`＝**「清除全部筛选」**（:403/:504，逐字对齐原型 `app.js:887/973`；既有 `btnClearFilters`＝「清空筛选」**继续有效但只属 Contents/Courses**（`ContentsView.vue:155`/`CoursesView.vue:148`），NavsView 是第三值 `btnNavViewAll`＝「浏览全部站点」（:190））；空态标题两态分叉——有筛选零结果＝「没有找到匹配的 AI 工具」/「没有找到匹配的工具」（:401/:502），**无筛选零结果＝FE-2 自创句**「暂未上线可展示的智能体」/「工具箱暂未收录」（:402/:503 分支）——原型只建模「搜不到」一态，此分叉为**已注记偏离、非虚报**，QA 按 `anyFilter` 态选文案断言。
+- **TXT 键（v1.1.12 定版）**：`btnItemsClearAll`＝**「清除全部筛选」**（:403/:504，逐字对齐原型 `app.js:887/973`；**只在有筛选分支断言**——无筛选零结果走 FE-2 自创句（下注），首刷即用本键必假红，貂蝉 seq=245 §五）；`btnClearFilters` **自 v1.1.12 废弃**——冻结原型 grep「清空筛选」=0 命中，登记实码偏离为合法值会让还原度核对永真（貂蝉 seq=245 §三.2 改判，推翻我 v1.1.10 的「收窄继续有效」），Contents/Courses canonical 改两页各一键：`btnContentsViewAll`＝「查看全部资讯」（`app.js:1148`）/ `btnCoursesViewAll`＝「查看全部课程」（`app.js:1236`），**现网偏离挂账 UI-R1.2-04**（`ContentsView.vue:155`/`CoursesView.vue:148` 仍是「清空筛选」），FE-1 改齐笔之前 QA 按现文断言、记待账不判绿也不判红；NavsView 仍是 `btnNavViewAll`＝「浏览全部站点」（:190 ↔ `app.js:1061`）。空态标题两态分叉——有筛选零结果＝「没有找到匹配的 AI 工具」/「没有找到匹配的工具」（:401/:502），**无筛选零结果＝FE-2 自创句**「暂未上线可展示的智能体」/「工具箱暂未收录」（:402/:503 分支）——原型只建模「搜不到」一态且按钮一枚两态共用（三元只管 `h3`/`p`），此分叉为**已注记偏离、非虚报**，QA 按 `anyFilter` 态选文案断言。
 - `emptyState`/`failState` 覆盖 `#/items` 继续有效（空态为 section 级 + `.state-icon` + `btn-primary` + `h2`，与原型 `:412` grid 内 `h3` 挂法不同构——**结构缺口之一，待貂蝉按 §八 裁定，未裁前 QA 只断文案与可达性，不断空态内部件类名**）。
 - URL 参数口径不变：`?tab=` 默认 `agents` 不落 URL；`sort=popular` 默认不落；关键词仅提交入 URL。
 - 本笔未验面（如实报）：FE-2 无真浏览器通道，390 横滚手感/渲染未验（构建与产物级反查已做）——**需貂蝉 R1.3 或陈圆圆 Playwright 补签后才可记视觉通过**。
+- **§7.7 五裁定入册（貂蝉 seq=245 §四；黄飞鸿待序笔落地后键名/行号随 v1.1.13 实码核验，本段只记裁定不提前核真）**：① `#/items` 布局壳须改原型 `.container.catalog-layout`（`client.css:431` 232px+minmax）+ 左 `aside.filter-panel` + 右 `.catalog-main`，P1 结构偏离（NavsView :144/:165 现成参照）；② 智能体 Tab **一期不显示实时计数**＝PM V3.65 ⑧ 定版口径、非缺失不判缺陷，`.count` 缺失整只不渲染、禁拿筛选结果数/前端全量凑数；③ `outputFormat` 筛选接线准（三处已就绪，纯 UI 一笔）；④ 排序判**改回原生 `<select class="sort-select" aria-label="排序方式">`**（`app.js:904`；此为形态偏离不给工程显式类豁免）；⑤ 空态部件采原型：`.empty-state` 挂 grid 容器内 `grid-column:1/-1`（实测 `client.css:413`，非 412）+ `.empty-ico`（:414）+ `btn btn-ghost btn-sm` + `h3`。时序：陈圆圆 items 出数 → FE-2 一笔 ①③④⑤ → v1.1.13 重登 → R1.3 补渲染签；**现网靶 `57ae199` 形态在此之前不再动**。
 
 ## 2.7 v1.1.8 类名双轨收口（`docs/ui/04` §7.2 裁定 → FE-1 改名与契约同笔，§7.1 规则 3）
 
@@ -147,8 +148,10 @@
 | `btnLoginSubmit` | 登录 | AuthModal 登录 Tab 实码 |
 | `btnStartNow` | 立即开始使用 | `AuthModal.vue:143` |
 | `btnNavViewAll`（v1.1.10 新） | 浏览全部站点 | `NavsView.vue:190` ↔ 原型 `app.js:1061`；Navs 空态回退唯一值 |
-| `btnClearFilters`（v1.1.10 收窄） | 清空筛选 | **仅** `ContentsView.vue:155` / `CoursesView.vue:148`；不再声明覆盖 Navs/Items |
-| `btnItemsClearAll`（v1.1.10 新） | 清除全部筛选 | `ItemsView.vue:403/:504` ↔ 原型 `app.js:887/973` |
+| `btnClearFilters`（**v1.1.12 废弃**） | ~~清空筛选~~ | 原型 0 命中（貂蝉 seq=245 §三.2）；现网 `ContentsView.vue:155`/`CoursesView.vue:148` 偏离挂账 **UI-R1.2-04**，改齐笔前 QA 按现文断言记待账 |
+| `btnContentsViewAll`（v1.1.12 新，待落地） | 查看全部资讯 | canonical＝原型 `app.js:1148`；实码待 FE-1 改齐笔，落地当契约步升版并翻转断言 |
+| `btnCoursesViewAll`（v1.1.12 新，待落地） | 查看全部课程 | canonical＝原型 `app.js:1236`；同上 |
+| `btnItemsClearAll`（v1.1.10 新，v1.1.12 限态） | 清除全部筛选 | `ItemsView.vue:403/:504` ↔ 原型 `app.js:887/973`；**只在有筛选分支断言** |
 | `msgItemsEmptyAgent/Tool`（v1.1.10 新，有筛选态） | 没有找到匹配的 AI 工具 / 没有找到匹配的工具 | `ItemsView.vue:401/:502`；无筛选零结果为 FE-2 自创句（见 §2.6 注记），两态分开断 |
 | `btnUse`（**v1.1 已拆分**） | `btnUseGuest`=登录后使用 · `btnUseAuthed`=开始使用 · `btnGenerating`=生成中… | `ItemDetailView.vue:249` 实码三态；工具详情页 CTA 另有「去使用」（`ToolDetailView.vue:121`，登记为 `btnGoUse`）。fixtures 替换键名走 QA PR |
 
