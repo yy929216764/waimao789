@@ -101,7 +101,7 @@
 
 | ID | P | 来源 | 步骤 | 期望 | 自动化 | 状态 |
 |---|---|---|---|---|---|---|
-| ADM-01 | P0 | 03 §1/§12.4 | /auth/login+clientid:pc→getInfo；后台令牌访 /auth/portal/me | 登录 200 LoginVo；门户账户接口 401/403 | 50-admin | 基线可用·需凭据 |
+| ADM-01 | P0 | 03 §1/§12.4 | /auth/login+clientid:pc→getInfo；后台令牌访 /auth/portal/me | 登录 200 LoginVo；门户账户接口 401/403 | 50-admin | 基线已可用·需凭据 |
 | ADM-02 | P0 | 03 §6.3 | 调账：空 reason/越界/合法 | `调整原因不能为空`；越界 500；成功 recordId+余额≥0+admin_adjust 流水 | 50-admin | 待 WP-05 |
 | ADM-03 | P1 | 03 §6.3 | record/list 过滤 | changeType 精确；operatorName 仅 admin_adjust | 50-admin | 待 WP-05 |
 | ADM-04 | P0 | 03 §6.4 | list?status&outputFormat；keyword=qa1；detail | 行含 outputFormat/requestNo；keyword 跨字段命中；records 配对；>20000 contentOmitted | 50-admin | 待 WP-05 |
@@ -131,7 +131,7 @@
 | 资讯三频道/12 条/详情字段+免责 | PUB-06、PUB-07 | 免责文案渲染归 WP-12 |
 | 课程 6 门/简介+有序大纲 | PUB-08 | — |
 | 全局搜索五类命中/空结果快捷入口 | PUB-12 | 快捷入口渲染归 WP-12 |
-| 游客可浏/点用弹登录回跳保留输入 | PUB-14、QUO-06、INV-08(401 口径) | 弹窗与回跳归 WP-12 |
+| 游客可浏览、点用弹登录回跳保留输入 | PUB-14、QUO-06、INV-08(401 口径) | 弹窗与回跳归 WP-12 |
 | 弹窗登录注册/无验证码/无演示一键登录 | AUTH-01…06、ENV-01 | 「无一键登录」=无对应接口（已按 ui/02 §2.1 登记）+UI 检查 WP-12 |
 | 额度优先/超出扣积分/余额不足禁用/失败退回可见 | QUO-01…04、INV-01/02/03/05/06、BILL-02 | 按钮禁用=前端映射 shortagePoints |
 | 结果页 Markdown/HTML 展示 | INV-01/INV-08（outputFormat/resultContent） | 沙箱渲染归 WP-12 |
@@ -176,6 +176,6 @@
 1. 401 响应形态（HTTP vs R.code）首轮联调实测后固化断言，当前双形态兼容。
 2. INV-05/06 依赖 WP-06 桩的 error/delay 注入开关；无开关则提「桩可控性」缺陷单。
 3. QUO-04 低余额、BILL-03 跨周期、INV-10 超长输出需后台造数配合（调账/改 period/长文本桩）。
-4. 测试账号凭据（门户/后台）待 PM 线下注入环境变量，当前脚本支持自注册兑底。
+4. 测试账号凭据（门户/后台）待 PM 线下注入环境变量，当前脚本支持自注册兕底。
 5. ADM-05 prod 禁用、ADM-16 脚本幂等需环境/DB 配合，PM 窗口执行。
 6. 远端分支经 GitHub MCP 创建（git 443 从 183 间歇不可达），基线为推送时 develop 头 `3bccb28`（含契约冻结 4fe4919 后续合入），纯新增目录 `code/qa/` 与 develop 无冲突；本地等价提交 `95f6a3c`（基 4fe4919）。
