@@ -83,6 +83,16 @@ public class ChatProviderVo implements Serializable {
     private String remark;
 
     /**
+     * 该供应商下的模型数（03-api-admin §10 最小扩展，实时 count 不落库）
+     */
+    private Integer modelCount;
+
+    /**
+     * 绑定该供应商模型的门户智能体数（实时 count 不落库）
+     */
+    private Integer agentCount;
+
+    /**
      * 更新IP
      */
     @ExcelProperty(value = "更新IP")

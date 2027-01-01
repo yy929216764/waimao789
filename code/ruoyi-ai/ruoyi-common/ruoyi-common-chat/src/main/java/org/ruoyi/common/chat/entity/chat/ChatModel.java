@@ -58,6 +58,16 @@ public class ChatModel extends TenantEntity {
      */
     private String modelShow;
 
+    /**
+     * 状态：0 正常 1 停用（01-db-schema §5 E2，模型管理单状态开关列）
+     */
+    private String status;
+
+    /**
+     * 单次输出上限（token，可空，01-db-schema §5 E2）
+     */
+    private Integer maxOutput;
+
     /** 是否支持图片理解。 */
     private Boolean supportsVision;
 
