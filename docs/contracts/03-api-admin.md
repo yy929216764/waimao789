@@ -1,6 +1,6 @@
 # API 契约 · 03 管理后台接口（新建 `/portal/admin/**` + 基线复用映射）
 
-> 版本：v1.0-draft（2027-01-01，WP-C01 草案，待 PM 评审后随 PR 合入 `develop` 冻结）
+> 版本：v1.0（2027-01-01，WP-C01 定稿；冻结生效时点 = PM 合并 PR #5 至 `develop`）
 > 来源与优先级：`docs/04` §4/§4.1/§5/§6/§7 > `docs/05` §3/§7/§9 > `docs/02` §5 与 `docs/ui/02` §3 > 基线控制器源码实测；字段名与类型对齐 `01-db-schema.md`（DB 列 → 出参同名驼峰）。
 > 范围：后台 20 页（5 分组）所需接口。**直接复用**基线页面只列映射（§10）；**扩展**（模型管理、用户管理、AI 工具管理）与**新建**（运营概览、分类管理、资源导航、资讯内容、公开课程、积分规则、调用记录）给出完整新接口。
 
@@ -139,13 +139,15 @@
 | PUT | `/changeStatus` | `portal:course:edit` | `{ id, status }`：`0` 上架 / `1` 下架 |
 | DELETE | `/{ids}` | `portal:course:remove` | 批量逻辑删除；已上架须先下架（`500 已上架课程不可删除，请先下架`） |
 
+> **课程「首页固定位」口径（v1.0）**：`portal_course` **不新增列**——一期不做首页推荐位可配置（`docs/02` §5 注 / `docs/05` §16）；首页课程固定位由种子常量决定（`02-api-portal.md` §3.1：已上架课程按 `sort_order asc, id asc` 取 3）；课程管理页该列仅只读展示 / 不提供配置入口。
+
 ## 5. AI 工具管理 `/portal/admin/agent`（扩展 + 组合保存）
 
 > `agent_info` 为基线表；门户扩展在 `portal_agent_ext`（1:1 `agent_id`）与 `portal_agent_field`（1:N），见 `01-db-schema.md` §4.1–§4.2。**基线实测**：`agent_info.agent_show` 是 `varchar(255)` 图标/头像 URL（不是上下架开关）、`agent_info.status` 只有 `0 正常 / 1 停用` 两态。因此门户三态发布由 `portal_agent_ext.publish_status` 承载：`0` 上架（在线）/ `1` 草稿 / `2` 下架；`agent_info.status` 保持 `0 正常`（种子全部 `0`）。基线 `/agent/agent` 保持可用，后台页面一律走下列新接口（组合保存三表一致）。
 
 | 方法 | 路径 | 权限 | 说明 |
 |---|---|---|---|
-| GET | `/list` | `portal:agent:list` | 入参 `agentName`、`categoryCode`、`publishStatus`（`0 上架 / 1 草稿 / 2 下架`）、`pageNum`、`pageSize`；`rows`: `AgentAdminRow` = `{ id, slug, agentName, subtitle, summary, icon, categoryCode, categoryName, outputFormat, pointsPerCall, quotaType, quotaCount, homeFlag, publishStatus, modelId, modelName, providerCode, providerName, enableThinking, mcpToolIds[], heatScore, rating, invocationCount, sortOrder, createTime, updateTime }` |
+| GET | `/list` | `portal:agent:list` | 入参 `agentName`、`categoryCode`、`providerCode`（可选，按绑定模型所属供应商编码过滤：`agent_info.model_id ∈ chat_model(id)` 且 `chat_model.provider_code = providerCode`；与模型管理 `providerCode` 同口径）、`publishStatus`（`0 上架 / 1 草稿 / 2 下架`）、`pageNum`、`pageSize`；`rows`: `AgentAdminRow` = `{ id, slug, agentName, subtitle, summary, icon, categoryCode, categoryName, outputFormat, pointsPerCall, quotaType, quotaCount, homeFlag, publishStatus, modelId, modelName, providerCode, providerName, enableThinking, mcpToolIds[], heatScore, rating, invocationCount, sortOrder, createTime, updateTime }` |
 | GET | `/{id}` | `portal:agent:query` | 详情 `AgentAdminDetail` = `AgentAdminRow` + `{ description, highlights[], tags[], systemPrompt, platformAppCode, fields: [FieldDef], remark }`；`agent_info` 无行 → 601 |
 | POST | `` | `portal:agent:add` | 组合保存（事务，见下） |
 | PUT | `` | `portal:agent:edit` | 同 POST + `id` |
@@ -204,7 +206,7 @@
 | `modelId` 存在、`chat_model.category='chat'`、`chat_model.provider_code` 与所选供应商一致、模型 `status='0'`（`docs/03` §5.2 第 5 条） | `仅支持绑定对话类模型` / `所选模型与供应商不匹配` / `所选模型已停用` |
 | `mcpToolIds` 每个 ID 存在且 `mcp_tool_info.status='ENABLED'`（停用工具不可新选） | `所选 MCP 工具不存在或已停用` |
 
-**模型管理扩展（复用 `/system/model`）**：列表/详情 VO 增加 `status`（`0 正常 / 1 停用`，单状态开关列，`docs/04` §6.1）与 `maxOutput`（可空）；其余沿用基线 `GET /system/model/list`、`GET /system/model/{id}`、`POST /system/model`、`PUT /system/model`、`DELETE /system/model/{ids}`、`PUT /system/model/batchKeyByProvider`、`GET /system/model/modelList`、`GET /system/model/providerOptions`、`POST /system/model/export`。`apiKey` 出参不回显（基线 `WRITE_ONLY`），未配置密钥前端显示「待配置」（按 `apiKey` 为空判断）；模型 `status='1'` 时不可被新绑定、调用前置校验返回 601 `该工具已下架或不存在` 或 500 `模型已停用`（实现按调用前校验统一口径）。
+**模型管理扩展（复用 `/system/model`）**：列表/详情 VO 增加 `status`（`0 正常 / 1 停用`，单状态开关列，`docs/04` §6.1）、`maxOutput`（可空）与 `agentCount`（**实时 count，非落库列**：绑定该模型的智能体数 = `agent_info.model_id = chat_model.id` 且对应 `portal_agent_ext.del_flag='0'` 的智能体数，含草稿/下架）；「可见范围」即基线 `chat_model.model_show`（`Y` ↔ 开关开（可见）/ `N` ↔ 关（隐藏），不改列名与语义）；其余沿用基线 `GET /system/model/list`、`GET /system/model/{id}`、`POST /system/model`、`PUT /system/model`、`DELETE /system/model/{ids}`、`PUT /system/model/batchKeyByProvider`、`GET /system/model/modelList`、`GET /system/model/providerOptions`、`POST /system/model/export`。`apiKey` 出参不回显（基线 `WRITE_ONLY`），未配置密钥前端显示「待配置」（按 `apiKey` 为空判断）；模型 `status='1'` 时不可被新绑定、调用前置校验返回 601 `该工具已下架或不存在` 或 500 `模型已停用`（实现按调用前校验统一口径）。
 
 ## 6. 用户与计费（3 页）
 
@@ -216,12 +218,14 @@
 
 | 方法 | 路径 | 权限 | 说明 |
 |---|---|---|---|
-| GET | `/portal/admin/user/portal/list` | `portal:user:list` | 入参 `email`、`nickname`、`status`、`pageNum`、`pageSize`；仅 `user_type='app_user'` 且 `del_flag='0'`；`rows`: `{ userId, email, nickname, avatar, status, points, totalEarned, totalUsed, invocationCount, registerTime, lastLoginTime }`（`email` 取 `login_email`，空时回退 `user_name`；`points` 来自 `portal_credit_account`，无账户显示 `0`；`lastLoginTime` 取 `sys_user.login_date`，可为 null） |
+| GET | `/portal/admin/user/portal/list` | `portal:user:list` | 入参 `email`、`nickname`、`status`、`pageNum`、`pageSize`；仅 `user_type='app_user'` 且 `del_flag='0'`；`rows`: `{ userId, email, nickname, avatar, status, points, totalEarned, totalUsed, freeQuotaSummary, invocationCount, registerTime, lastLoginTime, lastLoginIp }`（`email` 取 `login_email`，空时回退 `user_name`；`points` 来自 `portal_credit_account`，无账户显示 `0`；`lastLoginTime` 取 `sys_user.login_date`、`lastLoginIp` 取 `sys_user.login_ip`，均可为 null/空串；`freeQuotaSummary` 见下注） |
 | GET | `/portal/admin/user/portal/{userId}` | `portal:user:query` | 详情 = 上行 + `{ quotas: [QuotaRow], recentRecords: [LedgerRow × ≤5] }` |
 | POST | `/portal/admin/user/portal/export` | `portal:user:export` | 导出（不含口令/令牌） |
 | PUT | `/portal/admin/user/portal/{userId}/status` | `portal:user:edit` | `{ status }`（`0 正常 / 1 停用`），仅门户用户；同步 `sys_user.status` |
 
-> 后台账号（`user_type='sys_user'`）的增删改查/角色/重置密码/启停全部走基线 `/system/user/**`，不改基线字段语义；用户管理页以两个 Tab（后台账号 / 门户用户）分别对接两组接口。门户用户积分调整在 6.3 `/portal/admin/credit/adjust`。
+> `freeQuotaSummary`（最小可用结构，实时汇总 `portal_free_quota` 当前有效行）：`{ "dailyRemaining": 1, "totalRemaining": 3, "unlimitedCount": 1 }`——`dailyRemaining` = `quota_type='0'` 且 `period` 为当日 `yyyyMMdd` 的行 `GREATEST(total_count - used_count, 0)` 之和（旧周期行按惰性重置口径不计）；`totalRemaining` = `quota_type='1'`（`period='ALL'`）的行 `GREATEST(total_count - used_count, 0)` 之和；`unlimitedCount` = `quota_type='2'`（不限）的有效行数；无有效行时三项均为 `0`；仅作列表展示，明细以详情 `quotas` 为准。
+
+> 后台账号（`user_type='sys_user'`）的增删改查/角色/重置密码/启停全部走基线 `/system/user/**`，不改基线字段语义；用户管理页以两个 Tab（后台账号 / 门户用户）分别对接两组接口（后台账号 Tab 传 `userType=sys_user`，见 §10 最小扩展汇总）。门户用户积分调整在 6.3 `/portal/admin/credit/adjust`。
 
 ### 6.2 积分规则 `/portal/admin/rule`
 
@@ -247,8 +251,8 @@
 
 | 方法 | 路径 | 权限 | 说明 |
 |---|---|---|---|
-| GET | `/list` | `portal:invocation:list` | 入参 `userId`、`email`、`agentId`、`agentName`、`status`（`0/1/2/3`）、`requestNo`、`beginTime`、`endTime`、`pageNum`、`pageSize`；默认 `create_time desc`；`rows`: `{ id, requestNo, userId, userNickname, userEmail, agentId, agentName, status, statusLabel, costPoints, costQuota, refundFlag(boolean), durationMs, failReason, createTime, finishTime }` |
-| GET | `/{id}` | `portal:invocation:query` | 详情 = 行 + `{ outputFormat, inputValues: {…}, resultContent, contentOmitted(boolean), totalTokens, sessionId, messageId, clientIp, records: [{ id, changeType, changeTypeLabel, points, balanceAfter, reason, createTime }] }`；`resultContent` 超 20000 字符时截断返回并 `contentOmitted=true`（防前端卡死，DB 存全量）；`records` 为该调用关联的扣费/退回流水；加载失败提示 + 重试（`docs/ui/02` §3） |
+| GET | `/list` | `portal:invocation:list` | 入参 `userId`、`email`、`agentId`、`agentName`、`status`（`0/1/2/3`）、`outputFormat`（可选 `"0"` Markdown / `"1"` HTML）、`requestNo`、`keyword`（可选，跨用户检索：模糊匹配调用编号 `request_no` / 用户邮箱 `login_email` 与昵称 `nick_name` / 智能体名称 `agent_name` / 输入 `input_json`，命中任一即匹配）、`beginTime`、`endTime`、`pageNum`、`pageSize`；默认 `create_time desc`；`rows`: `{ id, requestNo, userId, userNickname, userEmail, agentId, agentName, outputFormat, status, statusLabel, costPoints, costQuota, refundFlag(boolean), durationMs, failReason, createTime, finishTime }` |
+| GET | `/{id}` | `portal:invocation:query` | 详情 = 行 + `{ inputValues: {…}, resultContent, contentOmitted(boolean), totalTokens, sessionId, messageId, clientIp, records: [{ id, changeType, changeTypeLabel, points, balanceAfter, reason, createTime }] }`；`resultContent` 超 20000 字符时截断返回并 `contentOmitted=true`（防前端卡死，DB 存全量）；`records` 为该调用关联的扣费/退回流水；加载失败提示 + 重试（`docs/ui/02` §3） |
 | POST | `/export` | `portal:invocation:export` | 导出（不含 `resultContent`） |
 | POST | `/reconcile/timeout` | `portal:invocation:reconcile` | 手动触发「扫描超时/遗留调用中记录」（与定时任务同一逻辑，幂等）：出参 `{ scanned, failedCount, timeoutCount }` |
 
@@ -293,6 +297,8 @@
 | 复用页 | `system:provider:*`、`system:model:*`、`mcp:tool:*`、`system:user:*`、`system:dept:*`、`system:role:*`、`system:menu:*`、`system:tenant:*`、`system:dict:*`、`system:config:*`、`monitor:logininfor:*`、`monitor:operlog:*` | 沿用基线既有权限标识（`docs/04` §7 第 1 条） |
 
 - 菜单与按钮种子由 `V1.0.4__portal_menu_perm.sql` 写入 `sys_menu` / `sys_role_menu`（`01-db-schema.md` §5 E6、§8；`docs/03` §5.2 重置口径 81 条菜单）：5 个一级分组目录（工作台、门户内容、AI 能力、用户与计费、系统管理）+ 20 个页面菜单 + 各页按钮；角色授权按 `docs/02` §5 权限矩阵（3 类角色）落 `sys_role_menu`。
+- **路由对齐口径（v1.0）**：菜单种子的 `path` / `component` 与 admin-web 静态路由 key 对齐（`dashboard` / `categories` / `navs` / `contents` / `courses` / `items` / `providers` / `models` / `mcp` / `users` / `rules` / `invocations` / `depts` / `roles` / `menus` / `tenants` / `dict` / `configs` / `loginlogs` / `logs`，仅作权限载体，admin-web 不动态加载组件）；admin-web 按 `getRouters` / `getInfo` 返回的菜单与权限集合过滤侧栏可见性与按钮显隐。
+- **`portal:credit:*` 挂载口径（v1.0）**：`portal:credit:*` 按钮挂在用户管理 / 积分规则菜单下（作为其子菜单按钮），保证 `GET /system/user/getInfo` 能返回对应权限集合。
 
 ## 9. 重置演示数据 `POST /portal/admin/demo/reset`
 
@@ -307,10 +313,10 @@
 
 | 页面 | 基线接口（前缀与代表端点，均以基线控制器实测为准） | 前端行为要点 |
 |---|---|---|
-| 模型供应商 | `GET/POST/PUT /system/provider`、`GET /system/provider/{id}`、`DELETE /system/provider/{ids}`、`POST /system/provider/export`、`GET /system/provider/list` | 7 列：供应商 / 接入协议 / 网关地址 / 模型数 / 绑定智能体数 / 状态 / 操作；**无密钥字段**（`docs/03` §5.2 第 3 条）；删除前查引用（§7） |
-| 模型管理 | `GET /system/model/list`、`/modelList`、`/providerOptions`、`/{id}`；`POST/PUT /system/model`、`DELETE /system/model/{ids}`、`PUT /system/model/batchKeyByProvider`、`POST /system/model/export` | 扩展 `status`（单开关列）与 `maxOutput`；密钥按模型配置、出参不回显、未配置显示「待配置」；「网关地址」「深度思考」对百炼不生效——表单说明文案（`docs/04` §5.5）；`status` 需落列（`01-db-schema.md` E2） |
+| 模型供应商 | `GET/POST/PUT /system/provider`、`GET /system/provider/{id}`、`DELETE /system/provider/{ids}`、`POST /system/provider/export`、`GET /system/provider/list` | 7 列：供应商 / 接入协议 / 网关地址 / 模型数 / 绑定智能体数 / 状态 / 操作；**无密钥字段**（`docs/03` §5.2 第 3 条）。**最小扩展**：`GET /system/provider/list`（及 `GET /system/provider/{id}`）出参在基线 `ChatProviderVo` 字段外补 `modelCount`（该供应商下 `chat_model.provider_code` 匹配的模型数，`chat_model` 无 `del_flag`，按行数实时 count）与 `agentCount`（绑定该供应商下模型的智能体数：`agent_info.model_id ∈ 该供应商模型` 且 `portal_agent_ext.del_flag='0'`，实时 count），均**非落库列**；**状态开关沿用 `PUT /system/provider` 提交完整 Bo**（不新增 `changeStatus` 接口：列表开关切换时先按 `/{id}` 取详情再回写完整 Bo）；删除守卫见 §7（`{n}` 个模型、`{m}` 个智能体） |
+| 模型管理 | `GET /system/model/list`、`/modelList`、`/providerOptions`、`/{id}`；`POST/PUT /system/model`、`DELETE /system/model/{ids}`、`PUT /system/model/batchKeyByProvider`、`POST /system/model/export` | 扩展 `status`（单开关列）、`maxOutput`（可空）与 `agentCount`（**实时 count，非落库列**：`agent_info.model_id = chat_model.id` 且 `portal_agent_ext.del_flag='0'` 的智能体数），列表/详情 VO 同步返回；「可见范围」即基线 `chat_model.model_show`（`Y` ↔ 开关开（可见）、`N` ↔ 关（隐藏））；密钥按模型配置、出参不回显、未配置显示「待配置」；「网关地址」「深度思考」对百炼不生效——表单说明文案（`docs/04` §5.5）；`status` / `maxOutput` 需落列（`01-db-schema.md` E2） |
 | MCP 工具 | `GET /mcp/tool/list`、`/all`、`/options`、`/{id}`；`POST/PUT /mcp/tool`、`DELETE /mcp/tool/{ids}`、`PUT /mcp/tool/{id}/status`、`POST /mcp/tool/{id}/test`、`POST /mcp/tool/export` | `config_json` 拆为服务地址 + 传输方式展示/回写（`docs/04` §5.4）；删除前查 `agent_info.mcp_tool_ids` 引用 |
-| 用户管理（后台账号） | `GET /system/user/list`、`/list/dept/{deptId}`、`/{userId}`、`/getInfo`、`/optionselect`、`/authRole/{userId}`、`/deptTree`；`POST/PUT /system/user`、`DELETE /system/user/{userIds}`、`PUT /system/user/resetPwd`、`PUT /system/user/changeStatus`、`PUT /system/user/authRole`、`POST /system/user/export` | 新增后台账号：部门 + 角色 + 只读初始密码；门户用户走 §6.1 新接口；积分调整走 §6.3 |
+| 用户管理（后台账号） | `GET /system/user/list`、`/list/dept/{deptId}`、`/{userId}`、`/getInfo`、`/optionselect`、`/authRole/{userId}`、`/deptTree`；`POST/PUT /system/user`、`DELETE /system/user/{userIds}`、`PUT /system/user/resetPwd`、`PUT /system/user/changeStatus`、`PUT /system/user/authRole`、`POST /system/user/export` | 新增后台账号：部门 + 角色 + 只读初始密码；门户用户走 §6.1 新接口；积分调整走 §6.3；后台账号 Tab 传 `GET /system/user/list?userType=sys_user` 与门户用户隔离（**最小扩展**：基线不支持 `userType` 过滤，见下汇总） |
 | 组织架构 | `GET /system/dept/list`、`/list/exclude/{deptId}`、`/{deptId}`、`/optionselect`；`POST/PUT /system/dept`、`DELETE /system/dept/{deptId}` | 部门树增删改与守卫（有子级/在职账号拦截） |
 | 角色权限 | `GET /system/role/list`、`/{roleId}`、`/optionselect`、`/authUser/allocatedList`、`/authUser/unallocatedList`、`/deptTree/{roleId}`；`POST/PUT /system/role`、`PUT /system/role/dataScope`、`PUT /system/role/changeStatus`、`DELETE /system/role/{roleIds}`、`PUT /system/role/authUser/cancel|cancelAll|selectAll`；菜单树 `GET /system/menu/roleMenuTreeselect/{roleId}` | 权限树形级联、取消目录取消其下菜单与按钮、全选/清空、全部权限回显不丢失（`docs/03` §5.2 第 9 条） |
 | 菜单权限 | `GET /system/menu/list`、`/{menuId}`、`/treeselect`、`/getRouters`、`/roleMenuTreeselect/{roleId}`；`POST/PUT /system/menu`、`DELETE /system/menu/{menuId}`、`DELETE /system/menu/cascade/{menuIds}` | 三级树与按钮类型字段联动；新菜单种子（§8） |
@@ -320,19 +326,36 @@
 | 登录日志 | `GET /monitor/logininfor/list`、`DELETE /monitor/logininfor/{infoIds}`、`DELETE /monitor/logininfor/clean`、`GET /monitor/logininfor/unlock/{userName}`、`POST /monitor/logininfor/export` | 解锁与清空 |
 | 审计日志 | `GET /monitor/operlog/list`、`DELETE /monitor/operlog/{operIds}`、`DELETE /monitor/operlog/clean`、`POST /monitor/operlog/export` | 关键操作检索（含门户新接口的 `@Log` 记录） |
 
-> 复用接口为满足本项目验收如需补扩展（模型 `status`/`maxOutput`、用户 `loginEmail`、门户用户筛选），只**加列与可选入参**，不改基线既有字段语义与出参结构（`docs/04` §7 第 3 条）。
+> 复用接口扩展只**加列、加实时 count 出参字段与可选入参**，不改基线既有字段语义与出参结构（`docs/04` §7 第 3 条）。
 
-## 11. 待评审确认项（本文件相关）
+**基线最小扩展汇总（WP-02 门面补丁，v1.0 定稿）**
 
-1. 用户管理页采用「两 Tab」：门户用户走 `/portal/admin/user/portal/**`，后台账号走基线 `/system/user/**`；需前端 B 确认。
-2. 模型 / 供应商 / MCP 删除守卫需在基线服务层补拦截（`docs/03` §5.2 第 6 条），属对基线行为的最小扩展，由后端在 WP-02/WP-07 落地时确认实现层（门面层补丁优先，`docs/04` §7）。
-3. 重置演示数据接口环境限制：暂定 `dev/test` 允许、`prod` 禁用；如验收需在 `test` 执行按此口径。
-4. 权限标识 `portal:*` 为新模块命名（`docs/04` §7 第 1 条示例为 `agent:agent:*`）；新建领域统一 `portal:<实体>:<动作>`，复用 AI 能力沿用基线标识，需 PM 确认后写入种子 SQL。
-5. 智能体三态发布依赖 `portal_agent_ext.publish_status`（对 `docs/06` 的第 7 个增量列，见 `01-db-schema.md` §2.1 / `02-api-portal.md` §8 第 5 条），需评审确认。
+| 扩展项 | 基线现状（2027-01-01 实测） | 最小扩展 | 落点 |
+|---|---|---|---|
+| `/system/user/list` 按 `userType` 过滤 | **未支持**：`SysUserBo.userType` 字段存在，但 `SysUserServiceImpl.buildQueryWrapper`（L89–109）与 `selectUserExportList` 均无 `userType` 条件，`SysUserMapper.xml` 无 `user_type` 引用；`sys_user.user_type` 列存在（默认 `sys_user`） | `GET /system/user/list`（及 `POST /system/user/export`）增加可选入参 `userType`；`buildQueryWrapper` 在 `user.getUserType()` 非空时追加 `.eq(SysUser::getUserType, ...)`，不传时行为不变 | WP-02 门面补丁 |
+| 模型 `status` / `maxOutput` 落列 + `agentCount` 出参 | `chat_model` 仅有 `model_show`（Y/N）；无 `status` / `max_output` 列、无绑定智能体数 | 加列 `status`、`max_output`（`01-db-schema.md` E2）；列表/详情 VO 补 `agentCount`（实时 count，不落列）；`model_show` 映射为「可见范围」开关 | WP-02 |
+| 供应商 `modelCount` / `agentCount` 出参 + 状态开关 | `ChatProviderVo` 无引用计数；无 `/changeStatus` 接口 | `/system/provider/list` 与 `/{id}` VO 补 `modelCount`、`agentCount`（实时 count，不落列）；状态开关不新增接口，沿用 `PUT /system/provider` 提交完整 Bo | WP-02 / WP-07 |
+| 模型 / 供应商 / MCP 工具删除守卫 | 模型、供应商删除校验为 TODO；MCP 仅过滤内置工具（§7、§12.1） | 门面层补引用校验，`R.msg` 返回含 `{n}` 的具体原因 | WP-02 / WP-07 |
+
+## 11. 评审确认结论（v1.0 定稿，本文件相关）
+
+> 2027-01-01 定稿：PM 决策与前端 B（黄飞鸿）回执均已到齐，以下各项按结论落入本文件相应章节。
+
+| # | 事项 | 结论 |
+|---|---|---|
+| 1 | 用户管理「两 Tab」 | **已确认**。PM 同意；黄飞鸿确认与 WP-07a 路由 `users` 一致（门户用户走 `/portal/admin/user/portal/**`，后台账号走基线 `/system/user/**`） |
+| 2 | 模型 / 供应商 / MCP 删除守卫在门面层补拦截 | **已确认**。PM 决策 A2 同意（不改基线既有成功路径）；黄飞鸿确认 §12.1 口径（其 `http.ts` 已统一 `code≠200` 走业务 toast，`601` 无需特判） |
+| 3 | 重置演示数据环境限制 | **已确认**。PM 决策 A3：`dev/test` 允许、`prod` 禁用 |
+| 4 | 权限标识 `portal:*` 命名 | **已确认**。PM 决策 A4：新建领域统一 `portal:<实体>:<动作>`，复用 AI 能力沿用基线标识；黄飞鸿确认 §8 可落菜单，路由对齐与 `portal:credit:*` 挂载口径见 §8（v1.0 补充） |
+| 5 | 智能体三态发布 `publish_status` | **已确认**。PM 决策 P5/A5 同意，写入 `WP-01` 种子 SQL（`V1.0.x`） |
+| 6 | §12 四项（12.1 守卫与 601 / 12.2 模型按 `providerCode` 过滤 / 12.3 角色展开 `menuIds` / 12.4 后台登录与会话锚定）与 §2 20 页总览 | **已确认**。黄飞鸿逐项确认可落地、无阻塞项；§2 20 个页面 key 与 WP-07a `src/router/routes.ts` 一一对应 |
+| 7 | 黄飞鸿 7 项字段/入参最小增量（PM 全部同意） | **已采纳并落入 v1.0**：① §5 `GET /portal/admin/agent/list` 入参补 `providerCode`；② §10 供应商出参补 `modelCount` / `agentCount`（实时 count，非落库列）+ 状态开关定版沿用 `PUT /system/provider` 完整 Bo；③ §5/§10 模型补 `agentCount`（实时 count）+「可见范围」= `modelShow`（Y/N ↔ 开关）；④ §6.1 门户用户行补 `lastLoginIp` 与 `freeQuotaSummary`（最小结构见 §6.1 注）；⑤ §6.4 调用记录入参补 `outputFormat` + `keyword`（跨用户检索口径见 §6.4），列表行补 `outputFormat`；⑥ §4.4 课程「首页固定位」不新增列（只读展示 / 不提供配置入口，由种子常量决定）；⑦ §8 菜单种子 `path`/`component` 对齐 admin-web 静态路由 key + `portal:credit:*` 挂用户管理 / 积分规则菜单下 |
+| 8 | `SysUserServiceImpl.buildQueryWrapper` 是否支持 `userType` 过滤（待复核） | **已实测（2027-01-01）**：基线**未支持**（`SysUserBo.userType` 字段存在但 `buildQueryWrapper` L89–109 无该条件，`SysUserMapper.xml` 无 `user_type` 引用）→ 登记**最小扩展**：`/system/user/list`（及导出）增加可选 `userType` 入参，列入 WP-02 门面补丁（见 §10 基线最小扩展汇总） |
 
 ## 12. FE 骨架落地确认口径（2027-01-01 补充，回应 WP-C01 补充输入 seq=138）
 
 > 以下 4 项均基于基线源码实测（`code/ruoyi-ai` @ 998adf9），前端 B（admin-web）按此口径对接即可；不新增独立接口、不改基线既有出参结构。
+> v1.0 定稿注（2027-01-01）：以下 4 项经黄飞鸿回执逐项确认可落地、无阻塞项。
 
 ### 12.1 数据守卫引用校验（逐项见 §7）
 
