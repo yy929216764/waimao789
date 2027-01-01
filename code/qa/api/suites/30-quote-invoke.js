@@ -102,6 +102,11 @@ test('INV-01', 'invoke 成功：SSE 序列 meta→content→done、终态字段�
   const qb = await http.get(`/portal/tool/agents/${agent.id}/quote`, { token: t });
   ctx.cache.quoteBefore = (qb.r && qb.r.data) || null;
   ctx.cache.invokedAgentId = agent.id;
+  // 增量⑨（PM V3.55 六.2 + BE-2 seq=160 二 的定窗协议）：把 user_id 与 UTC 时刻戳打进取证串，
+  // 让 DB 侧同窗快照能按 user_id 键控——否则「快照」和「调用」对不上号，三轨合成不了。
+  const mePre = await d.me(t);
+  ctx.cache.userId = mePre.r && mePre.r.data && mePre.r.data.userId;
+  ctx.cache.t0Utc = new Date().toISOString();
   // 增量③：真调计费点（PM V3.46②.3 要求补挂）。仅在通道为 real 时计费，stub 记 0；
   // 超限/≥90 停线由 lib/budget.js 抛 BLOCKED，绝不越界发起调用。
   budget.reserve(1, 'INV-01 真调端到端取证');
@@ -123,7 +128,8 @@ test('INV-01', 'invoke 成功：SSE 序列 meta→content→done、终态字段�
     const fresh = (await d.fullLedger(t)).filter((x) => !ctx.cache.ledgerBefore.has(ledgerKey(x)));
     failTrail = `｜终态追证 rec.code=${rec.r && rec.r.code} rec.status=${rd.status}`
       + ` rec.refundFlag=${rd.refundFlag} rec.costPoints=${rd.costPoints} rec.costQuota=${rd.costQuota}`
-      + `｜本轮新增流水=${JSON.stringify(fresh.map((x) => ({ type: x.changeType, points: x.points, inv: x.invocationId })))}`;
+      + `｜本轮新增流水=${JSON.stringify(fresh.map((x) => ({ type: x.changeType, points: x.points, inv: x.invocationId })))}`
+      + `｜同窗指纹 user=${ctx.cache.userId} agent=${ctx.cache.invokedAgentId} t0=${ctx.cache.t0Utc}`;
   }
   assert(lastEvt === 'done',
     `真调未成功（终态=${lastEvt}）｜error 载荷=${JSON.stringify(lastData).slice(0, 400)}` +
@@ -157,7 +163,8 @@ test('INV-01', 'invoke 成功：SSE 序列 meta→content→done、终态字段�
   const ua = ctx.cache.quoteAtDone && Number((ctx.cache.quoteAtDone.freeQuota || {}).usedCount);
   return `events=${names.join(',')} keepalive=${s.keepalives} inv=${ctx.cache.invocationId || '-'}`
     + ` costQuota=${ctx.cache.costQuota} costPoints=${ctx.cache.costPoints} usedCount ${ub}→${ua}`
-    + ` 额度行窗口内在档=${ctx.cache.quotaRowAlive ? 'yes' : 'no（DEF-RST-02 风险，INV-02 将判 BLOCKED）'}`;
+    + ` 额度行窗口内在档=${ctx.cache.quotaRowAlive ? 'yes' : 'no（DEF-RST-02 风险，INV-02 将判 BLOCKED）'}`
+    + `｜同窗指纹 user=${ctx.cache.userId} agent=${ctx.cache.invokedAgentId} t0=${ctx.cache.t0Utc}`;
 });
 
 test('INV-02', '计费顺序：有额度→costQuota=1/costPoints=0 且无积分流水', 'contracts/02 §2.3 第 1 条/§5.4.3 · docs/05 §7.1', async (ctx) => {
