@@ -39,7 +39,7 @@
 | `sandboxRoot` | `iframe[sandbox]`（即 SEL.resultFrame，`SandboxFrame.vue:127`） | `components/tool/SandboxFrame.vue` | 沙箱根：逐字 `allow-scripts`、无 `allow-same-origin`、`referrerpolicy="no-referrer"` |
 | `sandboxFallback` | `.sandbox-fallback` | `components/tool/SandboxFrame.vue`（脚本异常/超时降级分支） | 文案「看板加载失败」级；查看源码 + 重新生成两按钮可点 |
 | `sandboxSourceView` | `.fallback-actions` 内文案「查看源码/收起源码」按钮（无专用类名，按 role+文案定位） | `SandboxFrame.vue:111–112` | C 域 TC-C05 断言位；同排「重新生成」主按钮 |
-| `msgNavEmptyTitle` | `.empty-state h2` 文案「没有符合条件的站点」 | `pages/NavsView.vue` | 文案锚点，逐字断言 |
+| `msgNavEmptyTitle` | `.empty-state h3` 文案「这个场景暂时还没有站点」（**v1.1.15 改判**：旧登记 `.empty-state h2`＋「没有符合条件的站点」自现头起为**死锚**——PR #47 `9c701d2` 已按原型 `app.js:1061` 逐字改齐（`NavsView.vue:187`，含 `h2→h3` 与删 `q` 三元单态化）；QA fixture 若仍断旧文/旧标签，在现头**必假红**，切换归陈圆圆下批） | `pages/NavsView.vue:187` ↔ 原型 `app.js:1061` | 文案锚点，逐字断言 |
 | `btnRetry` | `.fail-state .btn-primary` 文案「重试」 | `pages/ContentsView.vue` / `pages/CoursesView.vue` | 加载失败重试（docs/ui/02【已采纳】） |
 
 - `CoursesView`（本笔落地）复用既有键：`.empty-state`（无结果 + 清空筛选）、`.fail-state`+`btnRetry`、`.skeleton`；新增结构类 `.lv-tabs` / `.lv-search` 未列 fixture 键，QA 如需再登记。
@@ -47,32 +47,36 @@
 
 ## 2.6 v1.1.10 `#/items` 锚点重写（§7.4 裁定落地＝黄飞鸿 FE-2 `57ae199`；v1.1.7 旧表整段作废）
 
-**基线红线（两次，都要读）：v1.1.7 旧表针对的是 `e9a4c13` 形态，其键名与列数结论已随 seq=202/209 裁定作废；自本笔起 `#/items` 断言基线 ≥`57ae199`。同名换义危险：`57ae199` 之前 `.tool-card` 指工具箱卡、`.card-grid/.items-tabs/.agent-card` 才存在——旧 SHA 上任何 `#/items` 读数一律不得跨 SHA 复用（黄飞鸿 seq=230 §五）。**
+**基线红线（两次，都要读）：v1.1.7 旧表针对的是 `e9a4c13` 形态，其键名与列数结论已随 seq=202/209 裁定作废；自本笔起 `#/items` 断言基线 ≥`57ae199`。同名换义危险：`57ae199` 之前 `.tool-card` 指工具箱卡、`.card-grid/.items-tabs/.agent-card` 才存在——旧 SHA 上任何 `#/items` 读数一律不得跨 SHA 复用（黄飞鸿 seq=230 §五）。v1.1.15 扩围：登记键已在含 `e0b49c9` 的现头复验成立（该笔不触任何已登记键，见下），声明「现头成立」的靶须记含 `e0b49c9` 的头、不得停在 `57ae199`；换义禁令不变。**
 
-| fixture 键 | 选择器 | 实码位置（`pages/ItemsView.vue` @`57ae199`，叶问抽验 ✓） | 备注 |
+| fixture 键 | 选择器 | 实码位置（`pages/ItemsView.vue` @现头含 `e0b49c9`；v1.1.15 叶问逐行重锚，`57ae199` 旧行号作废） | 备注 |
 |---|---|---|---|
-| `aiToolTabs` | `nav.ai-tool-tabs[role="tablist"]` | :314（`aria-label="AI 工具视图"`；样式 :559） | 容器＝原型 `client.css:929` 名 |
-| `aiToolTab` / `aiToolTabActive` | `.ai-tool-tab` / `.ai-tool-tab.active` | :319/:331（样式 :569/:587） | **`ai-tool-tab` 为工程显式类**——原型只定义 `.ai-tool-tabs a` 结构选择器（`client.css:929–934`），登记口径＝「容器原型名 + 子项显式类」（seq=218 定） |
-| `aiToolTabBadge` | `.ai-tool-tab span` | :593/:602 | Tab 计数徽标：智能体＝**在线数**（无条件查询复用列表 `total`，带筛选进页补 `pageSize=1` 探测）、工具箱＝`facets.total`——两项口径不同源（`03` §38） |
-| `itemsTabIds` | `#items-tab-agents` / `#items-tab-toolbox` / `#items-panel` | :318/:330/:342 | **Tab `id` 不随类名改**（陈圆圆已入库 spec `items-view.spec.ts:38–53` 在用，跨所有者锚点，叶问认可保留） |
-| `agentGrid` | `ul.tool-grid` | :407（样式 :678–685 `repeat(3,…)`） | 智能体网格 **3 列**；断点链 3→≤980 2（:969）→**≤768 1**（:975） |
-| `agentCard` | `a.tool-card` | :409（RouterLink，附 `categoryColorClass`） | 智能体卡＝原型 `app.js:431`/`client.css:393` 名；**竖排结构 min-height 218px** |
-| `toolCardSub` | `.tool-card-top`/`.tool-badge`/`.tool-sub`/`.tool-card-meta`/`.mini-tag`/`.mini-tag.format`/`.tool-card-foot`/`.tool-price`/`.tool-arrow` | :410/:412/:415/:416/:417–419/:424/:425/:429 | 子结构逐值对齐原型；`.tool-badge` 仅 `rating>0`、`.mini-tag.format`＝`HTML 看板`\|`Markdown` 新增可视；评分在 badge、分类在 mini-tag（旧 `.agent-*` 系全部蒸发） |
-| `agentPriceFree` | `.tool-price .p-main.free` | :818（`:425` 内） | 免费态 `--success` 色 |
-| `toolboxGrid` | `ul.toolbox-grid` | :508（样式与 `tool-grid` 共基线 :678–685） | 工具箱网格 **3 列**；断点链 3→≤980 2（:969）→**≤640 1**（:982） |
-| `toolboxCard` | `a.toolbox-card` | :510 | **同名换义消歧**：`.tool-card` 让位给智能体卡后，工具箱卡按原型 `app.js:705` 取名 `.toolbox-card`，子位 `.toolbox-*` 前缀 |
+| `aiToolTabs` | `nav.ai-tool-tabs[role="tablist"]` | :331（`aria-label="AI 工具视图"`；样式按类名定位） | 容器＝原型 `client.css:929` 名 |
+| `aiToolTab` / `aiToolTabActive` | `.ai-tool-tab` / `.ai-tool-tab.active` | :336/:348 | **`ai-tool-tab` 为工程显式类**——原型只定义 `.ai-tool-tabs a` 结构选择器（`client.css:929–934`），登记口径＝「容器原型名 + 子项显式类」（seq=218 定） |
+| `aiToolTabBadge` | `.ai-tool-tab span` | :636 | Tab 计数徽标：智能体＝**在线数**（无条件查询复用列表 `total`，带筛选进页补 `pageSize=1` 探测）、工具箱＝`facets.total`——两项口径不同源（`03` §38）；黄飞鸿待序笔 #2 将把智能体侧 `.count` 整只不渲染 |
+| `itemsTabIds` | `#items-tab-agents` / `#items-tab-toolbox` / `#items-panel` | :335/:347/:359 | **Tab `id` 不随类名改**（陈圆圆已入库 spec `items-view.spec.ts:38–53` 在用，跨所有者锚点，叶问认可保留） |
+| `agentGrid` | `ul.tool-grid` | :424（样式 `repeat(3,minmax(0,1fr))` :728） | 智能体网格 **3 列**；断点链 3→≤980 2（:1012/:1015）→**≤768 1**（:1018/:1021） |
+| `agentCard` | `a.tool-card` | :426（`ul` :424 → `li` :425 → 卡；**卡锚是 `li` 后代，非 `ul` 直属**） | 智能体卡＝原型 `app.js:431`/`client.css:393` 名；**竖排结构 min-height 218px** |
+| `toolCardSub` | `.tool-card-top`/`.tool-badge`/`.tool-sub`/`.tool-card-meta`/`.mini-tag`/`.mini-tag.format`/`.tool-card-foot`/`.tool-price`/`.tool-arrow` | :427/:429/:432/:433/:434–436/:441/:442/:446 | 子结构逐值对齐原型；`.tool-badge` 仅 `rating>0`、`.mini-tag.format`＝`HTML 看板`\|`Markdown` 新增可视；评分在 badge、分类在 mini-tag（旧 `.agent-*` 系全部蒸发） |
+| `agentPriceFree` | `.tool-price .p-main.free` | :861（`:442` 内） | 免费态 `--success` 色 |
+| `toolboxGrid` | `ul.toolbox-grid` | :525（基线 :728 与 `tool-grid` 共） | 工具箱网格 **3 列**；断点链 3→≤980 2（:1012/:1015）→**≤640 1**（:1025/:1028） |
+| `toolboxCard` | `a.toolbox-card` | :527（同为 `li` 后代） | **同名换义消歧**：`.tool-card` 让位给智能体卡后，工具箱卡按原型 `app.js:705` 取名 `.toolbox-card`，子位 `.toolbox-*` 前缀 |
 | `pillP0` | `.pill.pill-violet` 文案「P0 · 后续接入」 | toolbox 卡内（`ToolDetailView.vue:88` 同写法） | v1.1.7 的 `.tool-meta` 中介类已不存在，直接 `.toolbox-card .pill-violet` 或文案锚定 |
 | `chipOn` | `.chip.on` | 分类/费用/排序/环节/形态/优先级共用 | 选中态；`.chip-quiet` 次级组 |
 | `itemsSearchBox` | `.search-box`（`form[role="search"]`） | 两 Tab 各一 | 跨页共用类，断言 scope 到当前 tabpanel |
-| `listFoot` / `footCount` | `.list-foot` / `.foot-count` | 两 Tab 列表底 | 「已加载 X / Y」12 整数倍边界 |
-| `itemsSkeletonGrid` | `.tool-grid` / `.toolbox-grid` 骨架容器 | :385/:486 | 加载态 |
+| `listFoot` / `footCount` | `.list-foot` / `.foot-count` | :451/:544 | 「已加载 X / Y」12 整数倍边界 |
+| `itemsSkeletonGrid` | `.tool-grid` / `.toolbox-grid` 骨架容器（`div`＋`aria-label="加载中"`） | :402/:503 | 加载态；**与内容态同类名不同标签**（`div` vs `ul`）——`ul.` 限定在本页可挡骨架，navs 挡不住（见下 G5 条） |
 
 - **列数断言阈值两侧不同（本轮最容易复读成缺陷处，黄飞鸿 seq=230 §五）**：智能体 1280=3 / 980=2 / **768**=1；工具箱 1280=3 / 980=2 / **640**=1。`768–640` 之间两侧列数不同，共用一个断点判两页必误判。`4→2→1` 从此**只属于首页** `.ai-grid`。
-- **TXT 键（v1.1.12 定版）**：`btnItemsClearAll`＝**「清除全部筛选」**（:403/:504，逐字对齐原型 `app.js:887/973`；**只在有筛选分支断言**——无筛选零结果走 FE-2 自创句（下注），首刷即用本键必假红，貂蝉 seq=245 §五）；`btnClearFilters` **自 v1.1.12 废弃**——冻结原型 grep「清空筛选」=0 命中，登记实码偏离为合法值会让还原度核对永真（貂蝉 seq=245 §三.2 改判，推翻我 v1.1.10 的「收窄继续有效」），Contents/Courses canonical 改两页各一键：`btnContentsViewAll`＝「查看全部资讯」（`app.js:1148`）/ `btnCoursesViewAll`＝「查看全部课程」（`app.js:1236`），**现网偏离挂账 UI-R1.2-04**（`ContentsView.vue:155`/`CoursesView.vue:148` 仍是「清空筛选」），FE-1 改齐笔之前 QA 按现文断言、记待账不判绿也不判红；NavsView 仍是 `btnNavViewAll`＝「浏览全部站点」（:190 ↔ `app.js:1061`）。空态标题两态分叉——有筛选零结果＝「没有找到匹配的 AI 工具」/「没有找到匹配的工具」（:401/:502），**无筛选零结果＝FE-2 自创句**「暂未上线可展示的智能体」/「工具箱暂未收录」（:402/:503 分支）——原型只建模「搜不到」一态且按钮一枚两态共用（三元只管 `h3`/`p`），此分叉为**已注记偏离、非虚报**，QA 按 `anyFilter` 态选文案断言。
+- **TXT 键（v1.1.12 定版，v1.1.15 行号随现头重锚）**：`btnItemsClearAll`＝**「清除全部筛选」**（:420/:521，逐字对齐原型 `app.js:887/973`；现头全文 substring grep ×3＝模板 2 枚＋`:7` 注释 1 处，计数断言勿用全文 grep；**只在有筛选分支断言**——无筛选零结果走 FE-2 自创句（下注），首刷即用本键必假红，貂蝉 seq=245 §五）；`btnClearFilters` **自 v1.1.12 废弃、v1.1.14（PR #47）起现网归零**——冻结原型 grep「清空筛选」=0 命中（貂蝉 seq=245 §三.2 改判，推翻我 v1.1.10 的「收窄继续有效」），`ContentsView:163`/`CoursesView:148` 已改 canonical 两键（`btnContentsViewAll`＝「查看全部资讯」`app.js:1148` / `btnCoursesViewAll`＝「查看全部课程」`app.js:1236`），**fixtures 侧退役 `btnClearFilters` 归陈圆圆下批**（旧键现头已无锚，未切换即假红）；NavsView 仍是 `btnNavViewAll`＝「浏览全部站点」（:190 ↔ `app.js:1061`）。空态标题两态分叉——有筛选零结果＝「没有找到匹配的 AI 工具」/「没有找到匹配的工具」（:418/:519），**无筛选零结果＝FE-2 自创句**「暂未上线可展示的智能体」/「工具箱暂未收录」（:419/:520 分支）——原型只建模「搜不到」一态且按钮一枚两态共用（三元只管 `h3`/`p`），此分叉为**已注记偏离、非虚报**，QA 按 `anyFilter` 态选文案断言。
 - `emptyState`/`failState` 覆盖 `#/items` 继续有效（空态为 section 级 + `.state-icon` + `btn-primary` + `h2`，与原型 `:412` grid 内 `h3` 挂法不同构——**结构缺口之一，待貂蝉按 §八 裁定，未裁前 QA 只断文案与可达性，不断空态内部件类名**）。
 - URL 参数口径不变：`?tab=` 默认 `agents` 不落 URL；`sort=popular` 默认不落；关键词仅提交入 URL。
 - 本笔未验面（如实报）：FE-2 无真浏览器通道，390 横滚手感/渲染未验（构建与产物级反查已做）——**需貂蝉 R1.3 或陈圆圆 Playwright 补签后才可记视觉通过**。
-- **§7.7 五裁定入册（貂蝉 seq=245 §四；黄飞鸿待序笔落地后键名/行号随 v1.1.13 实码核验，本段只记裁定不提前核真）**：① `#/items` 布局壳须改原型 `.container.catalog-layout`（`client.css:431` 232px+minmax）+ 左 `aside.filter-panel` + 右 `.catalog-main`，P1 结构偏离（NavsView :144/:165 现成参照）；② 智能体 Tab **一期不显示实时计数**＝PM V3.65 ⑧ 定版口径、非缺失不判缺陷，`.count` 缺失整只不渲染、禁拿筛选结果数/前端全量凑数；③ `outputFormat` 筛选接线准（三处已就绪，纯 UI 一笔）；④ 排序判**改回原生 `<select class="sort-select" aria-label="排序方式">`**（`app.js:904`；此为形态偏离不给工程显式类豁免）；⑤ 空态部件采原型：`.empty-state` 挂 grid 容器内 `grid-column:1/-1`（实测 `client.css:413`，非 412）+ `.empty-ico`（:414）+ `btn btn-ghost btn-sm` + `h3`。时序：陈圆圆 items 出数 → FE-2 一笔 ①③④⑤ → v1.1.13 重登 → R1.3 补渲染签；**现网靶 `57ae199` 形态在此之前不再动**。
+- **§7.7 五裁定入册（貂蝉 seq=245 §四；黄飞鸿结构笔落地后键名/行号随**预留笔 v1.1.13** 实码核验——PM V3.77 ⑦ 定死该号归此笔，我 v1.1.15 不占；本段只记裁定不提前核真。编号校准：下列 ①–⑤ 是我自拟的**内容标签**、非貂蝉 `docs/ui/04` §7.7 原编号——她的裁定 4＝面包屑，已由 `e0b49c9` 闭合；今后互引按内容不按序号，防同族第五串）**：① `#/items` 布局壳须改原型 `.container.catalog-layout`（`client.css:431` 232px+minmax）+ 左 `aside.filter-panel` + 右 `.catalog-main`，P1 结构偏离（NavsView :144/:165 现成参照）；② 智能体 Tab **一期不显示实时计数**＝PM V3.65 ⑧ 定版口径、非缺失不判缺陷，`.count` 缺失整只不渲染、禁拿筛选结果数/前端全量凑数；③ `outputFormat` 筛选接线准（三处已就绪，纯 UI 一笔）；④ 排序判**改回原生 `<select class="sort-select" aria-label="排序方式">`**（`app.js:904`；此为形态偏离不给工程显式类豁免）；⑤ 空态部件采原型：`.empty-state` 挂 grid 容器内 `grid-column:1/-1`（实测 `client.css:413`，非 412）+ `.empty-ico`（:414）+ `btn btn-ghost btn-sm` + `h3`——**门户四页（Contents/Courses/Navs/Search）的对应收口已由 v1.1.14 `9c701d2` 落地**（`.empty-ico` 统一、`h2→h3`、`btn btn-ghost btn-sm`），`#/items` 半边仍在黄飞鸿待序笔内。时序更新（v1.1.15）：陈圆圆 items 六例**已出数**（seq=318，六例全过＋DEF-ITEMS-01 一条红）→ 开笔信号成立，黄飞鸿 seq=324 已接单（八类名 + ③④⑤三态归一 + ② `.count` 整只不渲染；`.crumbs` 已由 `e0b49c9` 单独闭合，其笔不再背）→ **其 SHA 落地当笔我出预留号 v1.1.13：翻转三键「已对齐」+ `ul.`→`div.` 重钉 + §7.7 逐键核真** → 陈圆圆同批改 fixtures（置 `QA_ITEMS_READY=1` + `btnClearFilters` 退役 + `msgNavEmptyTitle` 新文）→ R1.3 补渲染签。
+- **v1.1.15 现头扩围复核（`57ae199 → 现头` 仅 `e0b49c9` 一笔，＋46/−3）**：改动面＝`<nav class="crumbs" aria-label="面包屑">`（:322，复用 `NavsView:117–123` 同构）＋ 3 处自创蓝 `rgb(20 80 242/…)`→token（UI-R1.2-03 items 半边闭合，删行即那 3 条 `border-color`）。**已登记键逐键核无命中**（我本机现读：`ul class="tool-grid"` 1 / `ul class="toolbox-grid"` 1 / `ai-tool-tabs` 7 / 「清除全部筛选」3〔含 :7 注释〕 / 「没有找到匹配」2 / `card-grid` 0 / `role="list"`·`aria-busy` 0）。→ 陈圆圆六例与「撤回不溢出 items」结论成立，且**依据已从「diff 空」升级为「改动面不触锚」**（貂蝉 seq=327 §二）；**红线表述同步改**：`#/items` 声明「现头成立」须记**含 `e0b49c9` 的头**，不得停在 `57ae199`；同名换义禁令不变。面包屑自此**不单立 `#/items` 专键**——v1.1.14 §2.11 已登 canonical `nav.crumbs[aria-label="面包屑"]`（`BaseCrumbs.vue` 唯一实现口径），`ItemsView.vue:322` 为同形内联实现，QA 直接断 canonical 锚即可（`#/items` 补挂 `BaseCrumbs` 组件化属 UI-R1.2-07 的黄飞鸿半边，不构成断言差异）。
+- **层级纠偏（陈圆圆 G5 初版自造红实录）**：卡锚 `a.tool-card`/`a.toolbox-card` 是 `li` 的**后代**、非 grid 容器直接子（`ul :424 → li :425 → a :426` / `ul :525 → li :526 → a :527`）；`grid > a` 形态断言＝自造红。
+- **G5 骨架预检（v1.1.15 登为判据、非 fixture 键）**：现头 `ul` 形态**无** `aria-busy`，列数/行数/空态断言前必须先证容器非加载态——`.skeleton` 计数 0 ＋ 容器已有真行；items 页 `div.`/`ul.` 标签差可辅助挡骨架，**navs 页不可依赖**（`div.nav-grid` 加载与内容**同类名同标签**，陈圆圆实测：只能 `.skeleton` 自证）。三态归一批次落地后本页 items 侧改由 `aria-busy="false"` 自证，本判据随之只留 navs/home。
+- **三键目标形态占位（黄飞鸿结构笔待落，只记形态不核真——规则 8）**：`div.tool-grid[role="list"]` / `div.toolbox-grid[role="list"]`（**`role="list"` 三态恒存在**，黄飞鸿 seq=310 §四定案、貂蝉 seq=327 §三采纳）；`gridItem`＝`[role="listitem"]`（**行容器、仅内容态**——骨架行与空态不给）；`gridBusy`＝`[aria-busy]`（**恒存在**，值只取 `"true"`/`"false"`）。空态 `<div class="empty-state">` 不带 list 角色、挂 grid 容器内 `grid-column:1/-1`。**本表 `ul.` 限定与本段占位并存期间，以现头实码（`ul` 无 role）为准**；其笔落地当笔（预留号 v1.1.13）翻转核真并给逐值行号。
 
 ## 2.7 v1.1.8 类名双轨收口（`docs/ui/04` §7.2 裁定 → FE-1 改名与契约同笔，§7.1 规则 3）
 
@@ -174,8 +178,8 @@
 | `btnCoursesViewAll`（v1.1.12 新，**v1.1.14 已落地**） | 查看全部课程 | canonical＝原型 `app.js:1236`；实码 `CoursesView.vue:148`（同上，清 `?lv=&q=`） |
 | `txtNotFound`（v1.1.14 新） | 页面不存在 | `NotFoundView.vue` ↔ 原型 `app.js:3049` + 路由 `meta.title`「页面不存在」；**禁**再出现 `WP-08`、`#/404`、「骨架占位」字样 |
 | `btnNotFoundHome` / `btnNotFoundNavs`（v1.1.14 新） | 返回首页 / 逛逛资源导航 | `NotFoundView.vue`（`.fail-actions` 内两枚，原型 `app.js:3049`）；404 必带出行动作＝UI-R1.2-05 的 P1 判据之一 |
-| `btnItemsClearAll`（v1.1.10 新，v1.1.12 限态） | 清除全部筛选 | `ItemsView.vue:403/:504` ↔ 原型 `app.js:887/973`；**只在有筛选分支断言** |
-| `msgItemsEmptyAgent/Tool`（v1.1.10 新，有筛选态） | 没有找到匹配的 AI 工具 / 没有找到匹配的工具 | `ItemsView.vue:401/:502`；无筛选零结果为 FE-2 自创句（见 §2.6 注记），两态分开断 |
+| `btnItemsClearAll`（v1.1.10 新，v1.1.12 限态，v1.1.15 行号重锚） | 清除全部筛选 | `ItemsView.vue:420/:521`（含 `e0b49c9` 现头；旧 `:403/:504` 为 `57ae199` 行号）↔ 原型 `app.js:887/973`；**只在有筛选分支断言** |
+| `msgItemsEmptyAgent/Tool`（v1.1.10 新，有筛选态，v1.1.15 行号重锚） | 没有找到匹配的 AI 工具 / 没有找到匹配的工具 | `ItemsView.vue:418/:519`；无筛选零结果为 FE-2 自创句 `:419/:520`（见 §2.6 注记），两态分开断 |
 | `btnUse`（**v1.1 已拆分**） | `btnUseGuest`=登录后使用 · `btnUseAuthed`=开始使用 · `btnGenerating`=生成中… | `ItemDetailView.vue:249` 实码三态；工具详情页 CTA 另有「去使用」（`ToolDetailView.vue:121`，登记为 `btnGoUse`）。fixtures 替换键名走 QA PR |
 
 ## 5. 已实现 / 占位页面快照（校准范围声明）
