@@ -1,13 +1,25 @@
 // 门户域通用动作：注册/登录/查额度/查流水/取在线智能体等（全部走契约接口，不触库）。
 'use strict';
+const fs = require('fs');
+const path = require('path');
 const http = require('./http');
 const { cfg } = require('./config');
 
+// 夹具账号落位（仅本机，.gitignore:63 的 .local-creds/ 已忽略，绝不出现在仓库/群消息/文档 —— 红线 C6）
+const FIXTURE_FILE = path.join(__dirname, '..', '..', '..', '..', '.local-creds', 'portal-fixture.json');
+
 let seq = 0;
+let nonce = null;
+function emailNonce() {
+  // 防撞号（2027-01-02 06:16 实测自伤）：stamp 只到分钟，同一分钟内的两条会话/探针脚本
+  // 会取到同一个邮箱，注册恒回「该邮箱已注册」，把 QUO-/INV- 整组推成假 BLOCKED。
+  if (!nonce) nonce = Math.random().toString(36).slice(2, 6);
+  return nonce;
+}
 function uniqueEmail(base) {
   seq += 1;
   const stamp = new Date().toISOString().replace(/[-:TZ.]/g, '').slice(0, 12);
-  return `${cfg.prefix}${base || 'u'}${stamp}${seq}@qa.example.com`;
+  return `${cfg.prefix}${base || 'u'}${stamp}${emailNonce()}${seq}@qa.example.com`;
 }
 
 function strongPassword() {
@@ -35,19 +47,54 @@ async function registerUser(email, password) {
 let sharedAccount = null;
 async function portalFixture() {
   if (sharedAccount && sharedAccount.token) return sharedAccount;
-  const email = uniqueEmail('fx');
-  const password = strongPassword();
-  const r = await registerUser(email, password);
-  if (r && r.r && r.r.code === 200 && r.r.data && r.r.data.access_token) {
-    sharedAccount = { email, password, token: r.r.data.access_token };
-    return sharedAccount;
+  // ① 优先复用已落盘的夹具账号：让跨进程复跑用同一属主，成功/超时的 invocation 事后仍能按本人查询复核
+  //    （06:16 实测反例：夹具口令只存内存 → 进程一退，invocationId=1017 成孤儿记录，超时侧证无法回查）。
+  const cached = fixtureRead();
+  if (cached) {
+    const lg = await loginUser(cached.email, cached.password);
+    if (lg && lg.r && lg.r.code === 200 && lg.r.data && lg.r.data.access_token) {
+      sharedAccount = { email: cached.email, password: cached.password, token: lg.r.data.access_token, reused: true };
+      return sharedAccount;
+    }
   }
-  const msg = r && r.r ? String(r.r.msg) : `HTTP ${r && r.http}`;
+  // ② 新建：命中「该邮箱已注册」按跨进程撞号处理 → 换号重试；限流/其它原因不硬试，照旧抛 BLOCKED
+  let msg = '';
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const email = uniqueEmail('fx');
+    const password = strongPassword();
+    const r = await registerUser(email, password);
+    if (r && r.r && r.r.code === 200 && r.r.data && r.r.data.access_token) {
+      fixtureWrite({ email, password, createdAt: new Date().toISOString() });
+      sharedAccount = { email, password, token: r.r.data.access_token };
+      return sharedAccount;
+    }
+    msg = r && r.r ? String(r.r.msg) : `HTTP ${r && r.http}`;
+    if (!/该邮箱已注册/.test(msg)) break;
+  }
   const err = new Error(/操作过于频繁/.test(msg)
     ? `命中 register IP 限流（10 次/分钟），共享夹具未建成——请等 60s 或与注册类用例错窗复跑`
     : `门户注册夹具不可用（非接口缺失，WP-04 已入库）：${msg}`);
   err.rateLimited = /操作过于频繁/.test(msg);
   throw err;
+}
+
+/** 夹具账号只落本机 .local-creds/（.gitignore:63 已忽略）；写失败不阻断测试，只丢跨进程可复核性 */
+function fixtureRead() {
+  try {
+    const j = JSON.parse(fs.readFileSync(FIXTURE_FILE, 'utf8'));
+    return j && j.email && j.password ? j : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function fixtureWrite(v) {
+  try {
+    fs.mkdirSync(path.dirname(FIXTURE_FILE), { recursive: true });
+    fs.writeFileSync(FIXTURE_FILE, JSON.stringify(v));
+  } catch (e) {
+    console.log(`  [夹具落盘失败，不阻断] ${e.message}`);
+  }
 }
 
 async function loginUser(email, password) {
@@ -100,15 +147,27 @@ async function pickAgent(token, mode) {
   const r = await listAgents();
   if (!r.r || r.r.code !== 200) return null;
   const rows = r.r.rows || [];
+  let fallback = null;
   for (const a of rows) {
     const q = await http.get(`/portal/tool/agents/${a.id}/quote`, { token });
     if (!q.r || q.r.code !== 200) return { probe: q, agents: rows };
     const v = q.r.data || {};
-    if (mode === 'free' && v.costPreview === 'free') return { agent: a, quote: v };
+    // 增量⑥（2027-01-02 06:25 24 例实扫）：mode='free' 优先取**有限额度**样本。
+    // 原实现取首个 costPreview=free，实测恒命中 20003/tariff-lookup（quotaType=2 不限、
+    // totalCount=0/usedCount=0）→ 调用成功也只会得到 costQuota=0/costPoints=0、usedCount 不涨，
+    // INV-02 的「额度抵扣」侧就成了恒真的空断言，证明不了扣费；而它又恰是 3/3 超时的长输出样本。
+    // 实扫可用有限额度样本 14 例（如 20005/listing-optimizer total=3、20001/country-market-radar total=3）。
+    const finite = String(v.quotaType) !== '2' && Number((v.freeQuota || {}).totalCount) > 0;
+    if (mode === 'free' && v.costPreview === 'free') {
+      if (finite) return { agent: a, quote: v };
+      if (!fallback) fallback = { agent: a, quote: v };
+      continue;
+    }
     if (mode === 'free_tool' && v.costPreview === 'free_tool') return { agent: a, quote: v };
     if (mode === 'points' && v.costPreview === 'points' && v.canInvoke) return { agent: a, quote: v };
     if (mode === 'shortage' && v.costPreview === 'points' && !v.canInvoke) return { agent: a, quote: v };
   }
+  if (mode === 'free' && fallback) return fallback;
   return { agent: null, agents: rows };
 }
 

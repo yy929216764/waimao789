@@ -6,6 +6,12 @@ const { test, assert, skip, blocked } = require('../lib/testkit');
 const budget = require('../lib/budget');
 const { cfg } = require('../lib/config');
 
+/** 流水行主键（不同基表列名兜底，仅供「本轮新增」差分用） */
+function ledgerKey(x) {
+  const v = x && (x.id !== undefined ? x.id : x.ledgerId);
+  return v === undefined || v === null ? `${x.changeType}:${x.points}:${x.createTime}` : String(v);
+}
+
 async function token(ctx) {
   if (ctx.tokens.portal) return ctx.tokens.portal;
   const r = await d.listAgents();
@@ -88,6 +94,14 @@ test('INV-01', 'invoke 成功：SSE 序列 meta→content→done、终态字段�
   const built = await d.buildInputs(agent.slug);
   if (!built) blocked('agent 详情接口不可用');
   const requestNo = d.uuid();
+  // 增量④（QA-1 自纠，PM V3.53 五.2）：调用前只读快照流水。夹具账号改为跨进程复用后，
+  // INV-02 的「整表无 invoke」会误把历史流水判成本轮缺陷，故按「本轮新增」判定；此读取不打模型、不计台账。
+  ctx.cache.ledgerBefore = new Set((await d.fullLedger(t)).map(ledgerKey));
+  // 增量⑥配套：记下被调样本的调用前额度读数，供 INV-02 做「usedCount 增量 == done.costQuota」自洽判定
+  // （真路径 `/auth/portal/me/quotas` 在新账号上返回空数组，额度消耗只能按 §5.1 quote 的 freeQuota 读）。
+  const qb = await http.get(`/portal/tool/agents/${agent.id}/quote`, { token: t });
+  ctx.cache.quoteBefore = (qb.r && qb.r.data) || null;
+  ctx.cache.invokedAgentId = agent.id;
   // 增量③：真调计费点（PM V3.46②.3 要求补挂）。仅在通道为 real 时计费，stub 记 0；
   // 超限/≥90 停线由 lib/budget.js 抛 BLOCKED，绝不越界发起调用。
   budget.reserve(1, 'INV-01 真调端到端取证');
@@ -100,9 +114,20 @@ test('INV-01', 'invoke 成功：SSE 序列 meta→content→done、终态字段�
   const lastData = s.events[s.events.length - 1].data;
   // 增量①：M2 闭环判据是 done。终态 error 属「链路可达但模型未成功」，必须判 FAIL 并**原样带出 error.data**，
   // 不再当作合法终态记 PASS（首轮取证即因放行 error 而拿不到定因证据）。
+  // 增量⑤（PM V3.53 四.3）：超时/失败不再是白烧——同进程零额外真调补取 §5.3 一手证据
+  // （终态记录 status/refundFlag + 本轮新增流水配对），使 INV-06 判定不再依赖后台凭据与 WP-06 桩开关。
+  let failTrail = '';
+  if (lastEvt !== 'done' && lastData && lastData.invocationId) {
+    const rec = await http.get(`/portal/tool/invocations/${lastData.invocationId}`, { token: t });
+    const rd = (rec.r && rec.r.data) || {};
+    const fresh = (await d.fullLedger(t)).filter((x) => !ctx.cache.ledgerBefore.has(ledgerKey(x)));
+    failTrail = `｜终态追证 rec.code=${rec.r && rec.r.code} rec.status=${rd.status}`
+      + ` rec.refundFlag=${rd.refundFlag} rec.costPoints=${rd.costPoints} rec.costQuota=${rd.costQuota}`
+      + `｜本轮新增流水=${JSON.stringify(fresh.map((x) => ({ type: x.changeType, points: x.points, inv: x.invocationId })))}`;
+  }
   assert(lastEvt === 'done',
     `真调未成功（终态=${lastEvt}）｜error 载荷=${JSON.stringify(lastData).slice(0, 400)}` +
-    `｜keepalive=${s.keepalives}｜事件序列=${names.join(',')}｜requestNo=${requestNo}`);
+    `｜keepalive=${s.keepalives}｜事件序列=${names.join(',')}｜requestNo=${requestNo}${failTrail}`);
   const meta = s.events[0].data;
   assert(meta.invocationId && meta.status === '0', `meta 字段：${JSON.stringify(meta)}`);
   const done = lastData;
@@ -110,6 +135,8 @@ test('INV-01', 'invoke 成功：SSE 序列 meta→content→done、终态字段�
     assert(done.status === '1', `done.status 应为 1：${JSON.stringify(done)}`);
     assert(typeof done.costPoints === 'number' && typeof done.costQuota === 'number');
     ctx.cache.invocationId = done.invocationId;
+    ctx.cache.costQuota = done.costQuota;
+    ctx.cache.costPoints = done.costPoints;
     ctx.cache.requestNo1 = requestNo;
     ctx.cache.inputs1 = built.inputs;
   }
@@ -122,9 +149,24 @@ test('INV-02', '计费顺序：有额度→costQuota=1/costPoints=0 且无积分
   const t = ctx.tokens.portal;
   const me = await d.me(t);
   const ledger = await d.fullLedger(t);
-  const inv = ledger.filter((x) => x.changeType === 'invoke');
-  assert(inv.length === 0, `额度抵扣路径不应产生积分 invoke 流水：${inv.length} 条`);
-  return `points=${me.r.data.points}（额度消耗以 /me/quotas usedCount 复核）`;
+  // 增量④：夹具账号跨进程复用（可复核性需要）后按「本轮新增」判定，不是放宽——
+  // 本轮额度抵扣路径若产生积分 invoke 流水，新增集合里一定出现，判 FAIL 依旧成立。
+  const before = ctx.cache.ledgerBefore || new Set();
+  const fresh = ledger.filter((x) => !before.has(ledgerKey(x)));
+  const inv = fresh.filter((x) => x.changeType === 'invoke');
+  assert(inv.length === 0, `额度抵扣路径不应产生积分 invoke 流水：本轮新增 ${inv.length} 条（全表 ${ledger.filter((x) => x.changeType === 'invoke').length} 条不计入本轮判定）`);
+  // 增量⑥：额度侧自洽——usedCount 增量必须等于 done.costQuota，否则「抵扣」只是字段好看。
+  // 取样已由 lib/domain.pickAgent 改为优先有限额度样本；若仍是 quotaType=2 不限，本笔判 BLOCKED 并说明需换样本/造数。
+  const qa = ctx.cache.quoteBefore;
+  if (!qa || String(qa.quotaType) === '2') {
+    blocked(`本轮被调样本是不限额度（quotaType=${qa && qa.quotaType}），扣费侧不可证——需按增量⑥取有限额度样本或专项造数（WP-15）`);
+  }
+  const after = (await http.get(`/portal/tool/agents/${ctx.cache.invokedAgentId}/quote`, { token: t })).r.data || {};
+  const used0 = Number((qa.freeQuota || {}).usedCount) || 0;
+  const used1 = Number((after.freeQuota || {}).usedCount) || 0;
+  assert(used1 - used0 === Number(ctx.cache.costQuota),
+    `额度消耗与 done.costQuota 不自洽：usedCount ${used0}→${used1}（增量 ${used1 - used0}）但 done.costQuota=${ctx.cache.costQuota}`);
+  return `points=${me.r.data.points} agent=${ctx.cache.invokedAgentId} usedCount ${used0}→${used1}=costQuota${ctx.cache.costQuota}（本轮新增流水 ${fresh.length} 条，类型 ${JSON.stringify(fresh.map((x) => x.changeType))}）`;
 });
 
 test('INV-03', 'invoke·余额不足 → 500「积分不足，还差 {n} 积分」且不建记录不写流水', 'contracts/02 §2.3 第 3 条/§5.2 前置校验④', async (ctx) => {
