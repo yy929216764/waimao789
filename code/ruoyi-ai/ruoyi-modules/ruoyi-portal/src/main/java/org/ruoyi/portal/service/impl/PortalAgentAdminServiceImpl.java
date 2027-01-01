@@ -177,7 +177,9 @@ public class PortalAgentAdminServiceImpl implements IPortalAgentAdminService {
                 .eq(PortalAgentExt::getAgentId, id)
                 .last("limit 1"));
             if (ext == null) {
-                continue;
+                // ADM-06：门户域无该智能体时不得静默返回「操作成功」——与 detail/changeHome/
+                // changePublishStatus 同一 requireExt 口径，避免调用方以为已删除而库里其实没动。
+                throw new ServiceException("智能体不存在或已删除");
             }
             int count = PortalAdminSupport.countOf(invocations, id);
             if (count > 0) {

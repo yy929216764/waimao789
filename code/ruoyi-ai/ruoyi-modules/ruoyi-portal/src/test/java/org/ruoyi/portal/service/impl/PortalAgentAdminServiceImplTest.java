@@ -391,6 +391,17 @@ class PortalAgentAdminServiceImplTest {
         assertEquals(Long.valueOf(1L), service.save(bo));
     }
 
+    @Test
+    void removeRejectsIdWithoutPortalExtension() {
+        // ADM-06：门户域没有该智能体时不得静默 200「操作成功」
+        when(extMapper.selectOne(any())).thenReturn(null);
+
+        assertEquals("智能体不存在或已删除",
+            assertThrows(ServiceException.class, () -> service.remove(List.of(1L))).getMessage());
+        verify(extMapper, never()).deleteById(any());
+        verify(agentMapper, never()).update(isNull(), any());
+    }
+
     private PortalAdminBo.AgentPublish publish(Long id, String publishStatus) {
         PortalAdminBo.AgentPublish bo = new PortalAdminBo.AgentPublish();
         bo.setId(id);
