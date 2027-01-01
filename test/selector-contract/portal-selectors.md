@@ -70,5 +70,5 @@
 
 ## 5. 已实现 / 占位页面快照（校准范围声明）
 
-- 已实现（本表锚点有效）：`ToolDetailView` / `ItemDetailView` / `ResultView` / `SearchView`（v1.1.1 起）/ `NavsView` / `ContentsView` / `CoursesView`（v1.1.3 起） + AuthModal/AppModal/AppToast/SandboxFrame/LegalModal。
-- 占位（契约文本先行，QA 断言**暂缓**）：`HomeView` / `MeView` 系列 / `LoginView` / `RegisterView`（登录以 AuthModal 为准）；详情类 `ContentDetailView` / `CourseDetailView` 随下笔。
+- 已实现（本表锚点有效）：`HomeView`（v1.1.4 起）/ `ToolDetailView` / `ItemDetailView` / `ResultView` / `SearchView`（v1.1.1 起）/ `NavsView` / `ContentsView` / `CoursesView`（v1.1.3 起） + AuthModal/AppModal/AppToast/SandboxFrame/LegalModal。首页新增结构键可注登记：`.announce-pill`（公告胶囊，enabled=false 不渲染）、`.news-panel`（mode=recommend 时标题「为你推荐」）、`.panel-zero`（资讯面板空态文案，0 条时隐藏「全部 0 条」入口）。
+- 占位（契约文本先行，QA 断言**暂缓**）：`MeView` 系列 / `LoginView` / `RegisterView`（登录以 AuthModal 为准）；详情类 `ContentDetailView` / `CourseDetailView` 随下笔。
