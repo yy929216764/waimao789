@@ -563,6 +563,13 @@
 - 证据: tests/admin/e19-model-detail-key.spec.ts；销项判据＝实测响应体 ABSENT，不看注解（PM V3.31 定版）
 - 前置: 183:6039 须按含 454fc15 的 SHA 重建；旧包上本条记 BLOCKED（部署缺口）不记缺陷
 
+### TC-E20 首页资讯面板与公告胶囊口径（v1.1.4 断言位启用）
+- Source: 叶问 8f24c41 HomeView 落地 + 契约 v1.1.4 结构键（.announce-pill / .news-panel / .panel-zero）
+- Priority: P1 ｜ Type: Web E2E
+- 步骤: 打开 /#/ → 读首页聚合渲染结果
+- 预期: 资讯有数据时不出现 .panel-zero；聚合失败必须显性出 .fail-state（不得静默空壳）；公告 enabled=false 时整条胶囊不渲染（不得出现空壳胶囊）
+- 证据: tests/e-states/e20-home-states.spec.ts（含 dev-server 源码自检，前端未同步时记 BLOCKED 不记 FAIL）
+
 ## G 断言口径修正（PM V3.27 冲突 A，2027-01-02）
 
 门户接口无「HTTP 400」口径：`02-api-portal` §1.1 统一 `R<T>`，参数校验失败仍是 **HTTP 200 + 业务 code + 固定文案**。

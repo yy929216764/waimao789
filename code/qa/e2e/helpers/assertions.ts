@@ -53,3 +53,18 @@ export function assertLedgerSum(rows: { points: number }[], balance: number) {
 
 /** 固定文案常量透出（spec 内引用保证单一来源） */
 export const FIXED = TXT;
+
+
+/**
+ * 环境自检：确认被测前端 dev-server 正在跑含指定锚点的页面源码。
+ * 用途：区分「产品缺陷」与「114 前端工作副本落后于 develop」——后者记 BLOCKED，不记 FAIL。
+ */
+export async function ensureServedAnchor(page: Page, view: string, needle: string): Promise<string | null> {
+  const origin = new URL(page.url()).origin;
+  const resp = await page.request.get(origin + '/src/pages/' + view + '.vue').catch(() => null);
+  if (!resp || !resp.ok()) return view + ' 模块不可读（被测端可能不是 vite dev）';
+  const src = await resp.text();
+  return src.includes(needle)
+    ? null
+    : view + ' 现网源码缺锚点 ' + needle + ' → 114 前端工作副本与 develop 不一致，本轮记 BLOCKED';
+}

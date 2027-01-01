@@ -21,22 +21,31 @@ export const SEL = {
   /** v1.1.1 已落地：SearchView.vue:190（空结果文案 + 四快捷入口）→ 断言启用 */
   searchEmpty: '.search-empty',
   searchIdle: '.search-idle',
-  emptyLinks: '.search-empty .empty-link',
+  emptyLinks: '.search-empty .empty-links',
+  emptyLinkItems: '.search-empty .empty-links .empty-link',
   /** 契约 v1.1.1 新登记：单组失败仅该组提示（SearchView.vue:209，role="status"） */
   groupFailed: '.group-failed',
   resultGroup: '.result-group',
   resultCount: '.result-count',
   resultList: '.result-list',
   /** NavsView（v1.1.2，NavsView.vue:112/119/123）站内搜索 + 分类栏 */
-  navsSearch: 'form[role="search"]',
+  navsSearch: '.navs-search, form[role="search"]',
   navsSearchInput: 'input[aria-label="搜索导航站点"]',
-  catBar: 'nav[aria-label="场景分类"]',
+  catBar: '.cat-bar, nav[aria-label="场景分类"]',
   /** 智能体动态字段输入框（ItemDetailView 实码 `id="field-<code>"`，label 文案含单位与 * ） */
   fieldInput: '[id^="field-"]',
   failState: '.fail-state',
   refundNote: '.refund-note',
   sandboxLoading: '.sandbox-loading',
   resultFrame: 'iframe[sandbox]',
+  // HomeView v1.1.4 结构键（契约 portal-selectors §5 注记）
+  announcePill: '.announce-pill',
+  newsPanel: '.news-panel',
+  panelZero: '.panel-zero',
+  /** C 域沙箱（docs/05 §6/§9 + 契约 §5.5）：SandboxFrame 实码锚点 */
+  sandboxRoot: '.sandbox-root',
+  sandboxFallback: '.sandbox-fallback',
+  sandboxSourceView: '.source-view',
 } as const;
 
 /**
@@ -46,8 +55,6 @@ export const SEL = {
  * v1.1.2 已解除：`searchEmpty @ /#/search`（c62fdd5）、`emptyState @ /#/navs`（6d130bf）。
  */
 export const PENDING_PAGES: Record<string, string> = {
-  'emptyState @ /#/': 'HomeView 仍占位',
-  'emptyState @ /#/courses': 'CoursesView 待滚动落地',
   'emptyState @ /#/me/records': 'MeView 系列仍占位（契约 v1.1.2 未覆盖）',
 };
 
