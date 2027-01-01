@@ -118,6 +118,21 @@ async function adminLogin() {
   return r;
 }
 
+/**
+ * 以指定后台账号建会话（QA-1 越权组取证用）。
+ * 口径：越权类断言必须用非超管账号跑——超管跑通不能证明守卫存在（PM V3.40 §四）。
+ * 凭据只从仓库外文件注入的环境变量读取，绝不进消息 / 仓库 / 报告。
+ */
+async function loginAs(username, password, clientId, tenantId) {
+  if (!username) return null;
+  const body = { username, password, clientId, grantType: 'password' };
+  if (tenantId) body.tenantId = tenantId;
+  else if (process.env.QA1_ADMIN_TENANT) body.tenantId = process.env.QA1_ADMIN_TENANT;
+  const r = await http.post('/auth/login', body, { clientid: clientId });
+  const token = r && r.r && r.r.code === 200 && r.r.data ? r.r.data.access_token : null;
+  return { r, token, clientId };
+}
+
 /** 拉全部积分流水（分页聚合），用于账本一致性断言 */
 async function fullLedger(token) {
   const rows = [];
@@ -210,4 +225,4 @@ function uuid() {
 
 const sum = (rows) => rows.reduce((a, x) => a + Number(x.points || 0), 0);
 
-module.exports = { uniqueEmail, strongPassword, registerUser, loginUser, portalFixture, adminLogin, fullLedger, me, listAgents, pickAgent, buildInputs, uuid, sum };
+module.exports = { uniqueEmail, strongPassword, registerUser, loginUser, portalFixture, adminLogin, loginAs, fullLedger, me, listAgents, pickAgent, buildInputs, uuid, sum };

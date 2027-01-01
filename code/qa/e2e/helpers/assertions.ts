@@ -68,3 +68,17 @@ export async function ensureServedAnchor(page: Page, view: string, needle: strin
     ? null
     : view + ' 现网源码缺锚点 ' + needle + ' → 114 前端工作副本与 develop 不一致，本轮记 BLOCKED';
 }
+
+/**
+ * 同上，但任一锚点命中即算「靶已就位」（用于契约名与实码名并存、等 v1.1.7 收口的键）。
+ * 返回 null = 命中；返回字符串 = BLOCKED 原因。
+ */
+export async function ensureServedAnyAnchor(page: Page, view: string, needles: string[]): Promise<string | null> {
+  const origin = new URL(page.url()).origin;
+  const resp = await page.request.get(origin + '/src/pages/' + view + '.vue').catch(() => null);
+  if (!resp || !resp.ok()) return view + ' 模块不可读（被测端可能不是 vite dev）';
+  const src = await resp.text();
+  return needles.some((n) => src.includes(n))
+    ? null
+    : view + ' 现网源码不含任一锚点 ' + needles.join(' / ') + ' → 114 前端工作副本与 develop 不一致，本轮记 BLOCKED';
+}

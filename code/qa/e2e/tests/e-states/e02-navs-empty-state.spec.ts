@@ -3,16 +3,27 @@ import { SEL, TXT } from '../../fixtures/selectors';
 import { ensureServedAnchor } from '../../helpers/assertions';
 
 /**
- * TC-E02 列表空态与清空筛选（首个落地页 `#/navs`，基线 develop=`4dbbf52`；`NavsView` 随 `6d130bf` 入仓）。
- * 依据：`test/selector-contract/conflicts.md` §1（v1.1.2：`.empty-state` 转已落地）、`docs/ui/02` E-列表空态。
- * 真后端驱动，不用桩响应——同时覆盖种子数据与筛选链路；不消耗百炼真调预算（本文件零真调）。
+ * TC-E02 列表空态与自助退出（`#/navs`，靶已钉 develop=`ba8647c`，PM V3.47 ②）。
+ * 依据：`test/selector-contract/portal-selectors.md` v1.1.6 §2.5（`catBar`/`msgNavEmptyTitle`）、`docs/ui/02` E-列表空态。
+ * 真后端驱动，不用桩响应——同时覆盖种子数据与筛选链路；本文件零百炼真调。
+ *
+ * 两处「契约名 vs 现网实码」不符已由叶问 seq=218 裁定（**均判契约错、实码逐字对齐原型**），fixtures 已按裁定收敛单值：
+ *  ① `catBar` ＝ `aside.filter-panel[aria-label="站点分类"]`（`app.js:1047` ↔ `NavsView.vue:145`），
+ *     旧契约行 `nav[aria-label="场景分类"]` 作废——那是当年 fixture 先写错、登记时又拿 fixture 当校准源的双重倒推；
+ *  ② NavsView 空态回退按钮**独立成键** `btnNavViewAll`＝「浏览全部站点」（`app.js:1061` ↔ `:190`），
+ *     「清空筛选」归 ItemsView 专用键（且原型是「清除全部筛选」，待黄飞鸿对齐）；
+ *  另 P3 一条注记：同一按钮在原型 `app.js:1061` 是 `h3`、实码是 `h2`（文案逐字同），归 FE-1 随 M4 死值批收。
  */
 
-test('TC-E02 导航筛选 0 条进空态，清空筛选后可恢复列表 @P1', async ({ page }) => {
+const navAnchorProbe = async (page: import('@playwright/test').Page) => {
+  const stale = await ensureServedAnchor(page, 'NavsView', 'filter-panel');
+  test.skip(Boolean(stale), `BLOCKED：${stale ?? ''}`);
+};
+
+test('TC-E02 导航筛选 0 条进空态，退出入口可回到完整列表 @P1', async ({ page }) => {
   await page.goto('/#/navs');
-  const stale = await ensureServedAnchor(page, 'NavsView', '.cat-bar');
-  test.skip(Boolean(stale), `BLOCKED：`);
-  await expect(page.locator(SEL.catBar)).toBeVisible({ timeout: 20_000 });
+  await navAnchorProbe(page);
+  await expect(page.locator(SEL.catBar).first()).toBeVisible({ timeout: 20_000 });
 
   // 用不可能命中的关键词触发筛选 0 条
   const input = page.locator(SEL.navsSearchInput);
@@ -22,19 +33,32 @@ test('TC-E02 导航筛选 0 条进空态，清空筛选后可恢复列表 @P1', 
 
   const empty = page.locator(SEL.emptyState).first();
   await expect(empty).toBeVisible({ timeout: 20_000 });
-  await expect(empty).toContainText(TXT.msgNavEmptyTitle);
+  await expect(empty, '空态标题须逐字命中契约文案').toContainText(TXT.msgNavEmptyTitle);
+  // 关键词命中时空态提示要指向「换词/清空」，不得泛化为「运营整理中」
+  await expect(empty).toContainText('换个关键词');
 
-  // 空态必须给出可自助退出的入口（契约「清空筛选」）
-  const clear = empty.getByRole('button', { name: TXT.btnClearFilters });
-  await expect(clear).toBeEnabled();
-  await clear.click();
-  await expect(page.locator(SEL.emptyState)).toHaveCount(0);
+  // 叶问 seq=218 裁定 2：NavsView 空态回退键名单独成立＝「浏览全部站点」（app.js:1061 ↔ 实码 :190）
+  const exit = empty.getByRole('button', { name: TXT.btnNavViewAll });
+  await expect(exit, '空态必须给出可自助退出的入口').toBeVisible();
+  await expect(exit).toBeEnabled();
+  await exit.click();
+  await expect(page.locator(SEL.emptyState)).toHaveCount(0, { timeout: 20_000 });
+  await expect(page.locator('.nav-grid a, .nav-grid-wrap')).not.toHaveCount(0);
 });
 
 test('TC-E02b 无关键词时不得渲染空态（列表正常出数据） @P2', async ({ page }) => {
   await page.goto('/#/navs');
-  const stale = await ensureServedAnchor(page, 'NavsView', '.cat-bar');
-  test.skip(Boolean(stale), 'BLOCKED：' + stale);
-  await expect(page.locator(SEL.catBar)).toBeVisible({ timeout: 20_000 });
+  await navAnchorProbe(page);
+  await expect(page.locator(SEL.catBar).first()).toBeVisible({ timeout: 20_000 });
   await expect(page.locator(SEL.emptyState)).toHaveCount(0);
+  // R1-02 面包屑 + R1-01 三列栅格留证（计算样式，不用目测）
+  await expect(page.locator(SEL.navsCrumbs).first(), 'NavsView 应保留面包屑导航（R1-02）').toBeVisible({ timeout: 15_000 });
+  const cols = await page
+    .locator('.nav-grid')
+    .first()
+    .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length)
+    .catch(() => -1);
+  test.info().annotations.push({ type: '站点网格列数', description: `${cols} 列（R1-01 要求 3 列）` });
 });
+
+// 601 停用分类由 TC-E03b 覆盖（e03-fail-states.spec.ts），此处不重复计例。

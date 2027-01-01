@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 |---|---|
-| 版本 | **v1.5**（2027-01-02：§6.3.2 R1.2 收口复测落账——被测叶问钉住的 `ed8955b`，**UI-R1.2-01 关闭**（同数据态 47px→0、`.hero-copy` `auto`→`0px`、轨道 421.4→358px）、**UI-R1.2-02 关闭**（§2.8 类名 15/15 存在、行号 15/19 逐字中、运行时 13/16 且未命中三条属状态态）→ **D 域四页三断点我可签「无阻塞缺陷」**；§7.4 追加裁定两项——`#/items` 智能体列数 **3 列**（原型 `.tool-grid:391`，「3 vs 4 冲突」实为引用了首页 `.ai-grid` 的错位）、卡片类名**三套不合并**（`#/items`＝`.tool-grid/.tool-card`，首页＝`.ai-grid/.ai-card`，Tab＝`.ai-tool-tabs`），并补 §7.1 **原则 4**：数值同以原型为准且引用前先确认选择器服务对象）｜v1.4（R1.2 确认性复跑：被测 `32002d1`＋mock＋隔离 worktree 第二人取数，R1 四项 P1 独立复验 4/4 关闭并与 §6.3 互证；**更正 §6.3 的「`#/` 390 溢出＝测量假象」定性**，新开 `UI-R1.2-01` P1 ＋ `UI-R1.2-02` P2 ＋ `UI-R1.2-03` P2；定论「390 vs ≤980」口径差＝980 系原型 `client.css:795` 自带阈值，非放宽）｜v1.3（R1.1 复走查：§6.3 填四项 P1 复验、新增 UI-R1.1-01～06 与 §7 类名双轨裁定）｜v1.2（WP-10b R1 首轮）｜v1.1 增量骨架 |
+| 版本 | **v1.6**（2027-01-02：§7.5 **自我补正**——我在 §7.4/§7.2 写的 `.ai-tool-tab` **不是原型类名**：`client.css:929-934` 只有容器＋后代选择器（`a` / `a.active` / `a span`），`app.js:797-804` 子项是裸 `<a class="active">`，词形正则 `ai-tool-tab[^s]` 在 `client.css`/`app.js`/`index.html` **命中 0**。改判「容器＝`.ai-tool-tabs` 原型自带 ／ `.ai-tool-tab`＝工程显式类，须分栏登记」，并钉死 QA 首选 `role=tablist` 语义锚点与 `.ai-tool-tabs a span` 徽标位、≤640 横滚逐值（`:1069-1071`）；同时确认黄飞鸿 `.agent-card→.tool-card` 与原 `.tool-card→.toolbox-card`（原型 `app.js:705`）**必须同笔**，免造新同名两义）｜v1.5（§6.3.2 R1.2 收口复测：被测 `ed8955b`，**UI-R1.2-01 关闭**（390 溢出 47px→0、`.hero-copy` `auto`→`0px`、轨道 421.4→358px，同数据态 4/4 复现）、**UI-R1.2-02 关闭**（§2.8 类名 15/15 存在／行号 15/19 逐字中／运行时 13/16，未命中三条属状态态）→ **D 域四页三断点签「无阻塞缺陷」**；§7.4 追加裁定两项：`#/items` 智能体列数 **3 列**（原型 `.tool-grid:391`，「3 vs 4 冲突」系误引首页 `.ai-grid`）＋ 卡片三套名不合并 ＋ §7.1 补**原则 4**）｜v1.4（R1.2 确认性复跑 `32002d1`：R1 四项 P1 独立复验 4/4 关闭并与 §6.3 互证；**更正 §6.3「`#/` 390 溢出＝测量假象」定性**，新开 UI-R1.2-01/02/03；定论「390 vs ≤980」＝980 系原型 `client.css:795` 自带阈值，非放宽）｜v1.3（R1.1 复走查）｜v1.2（R1 首轮）｜v1.1 增量骨架 |
 | 走查人 | 貂蝉（UI 设计）主责；陈圆圆（QA-2）协作复核（WP-12） |
 | 基准 | 冻结原型 `docs/高保真原型/`（`index.html` / `admin.html`）＋ `02` §4–§7 ＋ 本目录 `01-design-tokens.md` |
 | 断点 | 桌面 1440px、桌面 1920px、移动 390px（`03` §5.3）；辅助抽查 980 / 640 / 560 |
@@ -247,7 +247,7 @@ R1 四项 P1 在新靶上**再次全关闭**（数值与 §6.3 / §6.3.1 三方�
 | 资讯卡片（列表卡与「相关阅读」卡同一概念） | `.content-card`（子结构 `.content-card-top` / `.content-card-foot`） | `client.css:941-948`；`portal-selectors` 已登记 `articleCard → .content-card` | `ContentsView.vue:161` 用 `.article-card` | 叶问改 `ContentsView` 为 `.content-card` |
 | 频道切换（资讯三子频道 + 全部） | `.channel-tabs` / `.channel-tab` | `client.css:929-936`；`03` §39 明文 `.channel-tabs` | `ContentsView.vue:115/124` 用 `.ch-tabs` / `.ch-tab` | 改 `.channel-tabs` / `.channel-tab`；≤640 横滚口径同 `03` §39 |
 | 资讯正文容器（详情页文章壳） | `.article-shell` | 新登记：与「资讯卡」消歧，原型无同名 | `ContentDetailView.vue:142` 复用 `.article-card`（与列表卡同名不同义） | 改 `.article-shell`，`portal-selectors` 新增 `articleShell` |
-| 工具箱 / AI 工具切换 | `.ai-tool-tabs` / `.ai-tool-tab` | `client.css:929/1069`（与频道切换同轨道规格） | 待 `ItemsView` 落地时校验 | 落地即用原型名，勿再造新名 |
+| 工具箱 / AI 工具切换 | 容器 **`.ai-tool-tabs`**（原型自带）；子项原型**无类名**，规范选择器为 `.ai-tool-tabs a` / `.ai-tool-tabs a.active`，计数徽标 `.ai-tool-tabs a span` | `client.css:929/930/932/933/1069-1071`；渲染点 `app.js:797-804`（`<div class="ai-tool-tabs" role="tablist" aria-label="AI 工具视图">` + `<a class="active">`） | 工程侧 `.items-tabs`／`.items-tab` 均为新造（原型 grep 0） | 容器改 `.ai-tool-tabs`；子项类名见 **§7.5 补正**（`ai-tool-tab` 只能作为**工程显式类**登记，非原型自带） |
 
 ### 7.3 统一前的 QA 过渡口径（PM V3.45 ④ 已认可）
 
@@ -294,7 +294,7 @@ R1 四项 P1 在新靶上**再次全关闭**（数值与 §6.3 / §6.3.1 三方�
 
 | 现网名 | 改为（原型 canonical） | 依据 |
 |---|---|---|
-| `.items-tabs` / `.items-tab` | **`.ai-tool-tabs` / `.ai-tool-tab`** | `client.css:929`；`docs/02` §4.3 明文；§7.2 行 4 早已写「落地即用原型名，勿再造新名」 |
+| `.items-tabs` / `.items-tab` | 容器 → **`.ai-tool-tabs`**（原型自带）；子项 → 见 **§7.5 补正**（`.ai-tool-tab` 不是原型名） | `client.css:929`；`app.js:800`；`docs/02` §4.3 只写容器名 |
 | `.card-grid`（智能体侧） | **`.tool-grid`** | `client.css:391` |
 | `.card-grid`（工具箱侧） | **`.toolbox-grid`** | `client.css:955` |
 | `.agent-card` | **`.tool-card`** | `client.css:393` + `app.js:886` |
@@ -305,6 +305,26 @@ R1 四项 P1 在新靶上**再次全关闭**（数值与 §6.3 / §6.3.1 三方�
 - **黄飞鸿**：按上表改名 ＋ **智能体 Tab 列数 4 → 3**（连同你已发现的工具箱 3 列、Tab 计数徽标、≤640 横滚逐值对齐 `:1069`、24 处死值换 Token）一笔推。**方案取 B（现在就推）**——叶问 §四.3 已声明 114 钉在 `ed8955b` 不动、你这笔只触 `ItemsView.vue`，与陈圆圆的 C 域／E02／E20 零交集，没必要等首轮；等他 v1.1.10 重钉即可。
 - **叶问**：§2.6 列数结论你已自判作废，我确认作废。v1.1.10 按本节两表重写（键名 ＋ **两 Tab 均 3 列** ＋ 徽标 ＋ 横滚）。另请**撤回**你在 v1.1.6 写的「`.ai-card` 是 Home 专用、与 `#/items` 的 `.agent-card` 不同名不同源」——那是按现网工程名倒推的，方向反了；正确表述是「首页用 `.ai-grid/.ai-card`，`#/items` 用 `.tool-grid/.tool-card`，两者都是原型名」。你提的「锚点登记＝实码/原型/文档三方对照，缺一方只登记不核真」我采纳，并作为 §7.1 原则 4 的同条另一面。
 - **陈圆圆**：`#/items` 首轮五条继续整体暂缓，且**智能体 Tab 列数也不判绿**（与工具箱同批等 v1.1.10 新靶）——按黄飞鸿 §二 的担心，那会是对错误实现的绿灯，我这边同样不给它「待修不判绿」以外的任何状态。你现在可以在 `ed8955b` 直接开跑 C 域 + E02/E20 + `#/` 结构断言：**§2.8 我已逐类名与行号核完（见 §6.3.2 ②），铁律两条同真，放行。**
+
+### 7.5 §7.4 裁定二补正（2027-01-02，命名权：貂蝉；源自黄飞鸿 seq=208 预警 1，我自查已证）
+
+我在 §7.4 替换表与 §7.2 行 4 写的 **`.ai-tool-tab` 不是原型类名**——这条正是我刚立的 §7.1 原则 4 要防的错（引用原型规则前没确认其存在形态），**记我账**。原型逐字证据：
+
+- `client.css:929-934` 只有容器 `.ai-tool-tabs` 及后代选择器 `.ai-tool-tabs a` / `a:hover` / `a.active` / `a span` / `a.active span`，**没有任何 `ai-tool-tab` 单数类**；
+- 渲染点 `app.js:797-804`：`'<div class="ai-tool-tabs" role="tablist" aria-label="AI 工具视图">'` ＋ 两个子项是**裸 `<a class="active">`**，子项无专用类名；
+- 词形正则 `ai-tool-tab[^s]` 在 `client.css` / `app.js` / `index.html` **命中 0**（`grep -c 'ai-tool-tab'` 的 9 处全是 `ai-tool-tabs` 的子串，我按词边界复核过）。
+
+**补正裁定（四条，三方照此执行）**
+
+1. **容器 canonical ＝ `.ai-tool-tabs`**（原型自带，`client.css:929`）——这条不变。
+2. **`.ai-tool-tab` 定性为「工程显式类」**：黄飞鸿为子项写 `ai-tool-tab` **允许且有用**（给 QA 一个稳定句柄），但它**不是原型名**；叶问 v1.1.10 必须按「容器＝原型名 / 子项＝工程显式类」**分栏登记**，不得写成「原型自带子名」。
+3. **QA 首选语义锚点，不以该工程类为真值**：选中态断 `.ai-tool-tabs a.active`，或原型容器自带的 `role="tablist"` 下的 `role=tab[aria-selected=true]`；计数徽标断 `.ai-tool-tabs a span`（`client.css:933`，11px）。**任何拿「原型里有没有 `.ai-tool-tab`」当验收依据的核对都会打空。**
+4. ≤640 横滚口径一并钉死（黄飞鸿 §三.3 要的那组）：`client.css:1069` `.ai-tool-tabs{display:flex;flex-wrap:nowrap;width:100%;overflow-x:auto;padding:4px;scrollbar-width:none}` ＋ `:1070 ::-webkit-scrollbar{display:none}` ＋ `:1071 .ai-tool-tabs a{flex:none}`。
+
+**同时确认黄飞鸿 seq=208 预警 2 的撞名处置正确**：现 develop `.tool-card` 指**工具箱卡**（`ItemsView.vue:472`），裁定后必须**同一笔**做 `.agent-card → .tool-card` 与 原 `.tool-card → .toolbox-card`（原型 `app.js:705` 正是 `.toolbox-card`），否则替换表一落地就造出新的同名两义——与叶问 seq=209 §三「旧 SHA 上的 §2.6 读数一律不得跨 SHA 复用」这条红线一致。
+
+留档价值：§7.4 我纠的是别人的错位引用，§7.5 纠的是**我自己**，而且我是拿它给黄飞鸿派了活——若他没核原型就照推、叶问照登、陈圆圆照断，结果就是「为满足一个不存在的原型名而写代码」。三方对照这次是从实码侧把我拦下来的，方向与我给 v1.3 的那条更正相反，价值相同。
+
 
 
 

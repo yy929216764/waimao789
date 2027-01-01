@@ -2,9 +2,13 @@
  * 契约/UI 派生选择器集中定义（docs/ui/02 状态类名 + docs/03 §5.1 文案锚点）。
  * 页面落地若类名有出入，只改本文件（对不上属缺陷，登记群内而非静默改）。
  * 2027-01-01 只读对齐校准：叶问 feature/WP-08-portal-web（AppModal/AuthModal/AppToast 实码）。
- * 2027-01-02 QA PR 校准（陈圆圆）：以仓内 `test/selector-contract/` **v1.1.1**（`c62fdd5`）为唯一口径，
- *   基线 develop=`8c2ce1f`（`git ls-remote --heads github develop` 服务端读数，详见 ../BASELINE.md）。
- *   只动测试资产，未改生产代码。
+ * 2027-01-02 QA PR 校准 v2（陈圆圆）：以仓内 `test/selector-contract/` **v1.1.6**（`ba8647c`）为唯一口径，
+ *   基线 develop=`7cb365e`（`git ls-remote` 服务端读数，详见 ../BASELINE.md）。只动测试资产，未改生产代码。
+ *   本轮三处按 v1.1.6 校正 + 两处「契约名与现网实码不符」用并集选择器兜住并登记（见 conflicts 归属＝叶问 v1.1.7）：
+ *   ① `emptyLinkItems` 契约值是 `> a` 而非 `.empty-link`；② `sandboxRoot` 契约值＝`iframe[sandbox]`，
+ *   原 `.sandbox-root` 是 SandboxFrame.vue:104 的外壳 div，另存 `sandboxShell`；③ 首页三键
+ *   （`announce-pill`/`news-panel`/`panel-zero`，v1.1.4 §5 注记）在 `e749948` 重写 HomeView 后实名为
+ *   `.hero-notice`/`.hero-news`/`.panel-empty`，且该注记行已被 `41c0f09` 从契约删除 → 键名保留、选择器取并集。
  */
 export const SEL = {
   /** AuthModal 经 AppModal Teleport 渲染：backdrop + panel(role=dialog aria-modal)；移动端加 .drawer-mobile */
@@ -22,7 +26,8 @@ export const SEL = {
   searchEmpty: '.search-empty',
   searchIdle: '.search-idle',
   emptyLinks: '.search-empty .empty-links',
-  emptyLinkItems: '.search-empty .empty-links .empty-link',
+  /** 契约 v1.1.6 登记值为 `> a`（原 `.empty-link` 类名实码不存在） */
+  emptyLinkItems: '.search-empty .empty-links > a',
   /** 契约 v1.1.1 新登记：单组失败仅该组提示（SearchView.vue:209，role="status"） */
   groupFailed: '.group-failed',
   resultGroup: '.result-group',
@@ -31,8 +36,13 @@ export const SEL = {
   /** NavsView（v1.1.2，NavsView.vue:112/119/123）站内搜索 + 分类栏 */
   navsSearch: '.navs-search, form[role="search"]',
   navsSearchInput: 'input[aria-label="搜索导航站点"]',
-  catBar: '.cat-bar, nav[aria-label="场景分类"]',
-  /** 智能体动态字段输入框（ItemDetailView 实码 `id="field-<code>"`，label 含单位与 *）：只取可填写的 input/textarea，同容器还有 `select`，对它 `fill()` 会报「not an input」 */
+  /** 叶问 seq=218 裁定 1：契约 §2.5 旧行作废，唯一口径＝原型 `app.js:1047` 逐字的
+   *  `aside.filter-panel[aria-label="站点分类"]`（实码 `NavsView.vue:145`）。
+   *  旧并集里的 `nav[aria-label="场景分类"]` 分支永不命中（「场景分类」在 navs 域不存在，那是 601 文案），已删。 */
+  catBar: 'aside.filter-panel[aria-label="站点分类"]',
+  /** R1-02 面包屑（NavsView.vue:117 `nav.crumbs[aria-label="面包屑"]`） */
+  navsCrumbs: 'nav.crumbs, nav[aria-label="面包屑"]',
+  /** 智能体动态字段输入框（ItemDetailView 实码 `id="field-<code>"`，label 含单位与 *）：只取可填写的 input/textarea，同容器还有 `select`，对它 `fill()` 会报「not an input」（QA-2 第四轮修正，PM V3.57 ⑧） */
   fieldInput: 'input[id^="field-"], textarea[id^="field-"]',
   failState: '.fail-state',
   refundNote: '.refund-note',
@@ -40,14 +50,42 @@ export const SEL = {
   resultFrame: 'iframe[sandbox]',
   /** 个人中心未登录引导态（FE-1 seq=91 / portal-selectors v1.1.4；PM V3.46 ⑤.2：未登录判它 + 弹窗，禁判 `.fail-state`） */
   authGuide: '.auth-guide',
-  // HomeView v1.1.4 结构键（契约 portal-selectors §5 注记）
-  announcePill: '.announce-pill',
-  newsPanel: '.news-panel',
-  panelZero: '.panel-zero',
-  /** C 域沙箱（docs/05 §6/§9 + 契约 §5.5）：SandboxFrame 实码锚点 */
-  sandboxRoot: '.sandbox-root',
+  // HomeView 锚点：按契约 v1.1.9 §2.8 登记名（叶问 seq=100 申报的 announce-pill/news-panel/panel-zero 为误报名，已废弃）
+  heroRoot: 'section.portal-hero',
+  heroNotice: '.hero-notice',
+  heroNoticeText: '.hero-notice-text',
+  heroSearch: 'form.hero-search[role="search"]',
+  heroTrending: '.hero-trending',
+  heroNewsPanel: 'aside.hero-news',
+  heroNewsItem: '.hero-news-item',
+  panelEmpty: '.panel-empty',
+  homeFail: '.fail-state',
+  /** C 域沙箱（docs/05 §6/§9 + 契约 v1.1.6 §2.5）：SandboxFrame 实码锚点 */
+  sandboxRoot: 'iframe[sandbox]',
+  /** `.sandbox-root` 是组件外壳 div（SandboxFrame.vue:104），与契约 `sandboxRoot` 语义不同，另键保留 */
+  sandboxShell: '.sandbox-root',
   sandboxFallback: '.sandbox-fallback',
+  /** 源码容器实为 `<pre class="source-view">`（SandboxFrame.vue:116）；「查看源码」按钮无专用类名，走 role+文案 */
   sandboxSourceView: '.source-view',
+  sandboxFallbackActions: '.fallback-actions',
+  /** ItemsView（契约 v1.1.7 §2.6 登记，基线 ≥`e9a4c13`；`docs/ui/04` §7.2 轨道偏差按现名断言不判缺陷） */
+  itemsTabs: '.items-tabs[role="tablist"]',
+  itemsTabActive: '.items-tab.active',
+  itemsPanel: '[role="tabpanel"]',
+  agentCard: '.agent-card',
+  agentCostFree: '.agent-cost.free',
+  toolCard: '.tool-card',
+  toolPillP0: '.tool-meta .pill-violet',
+  chipOn: '.chip.on',
+  /** 契约注记：`.search-box` 跨页同名，断言必须 scope 到当前 tabpanel 内 */
+  itemsSearchBox: '.search-box',
+  itemsCardGrid: '.card-grid',
+  listFoot: '.list-foot',
+  footCount: '.foot-count',
+  /** ContentsView/ContentDetailView 契约 v1.1.8 §2.7 收口名（旧 `.article-card`/`.ch-tabs` 已不存在） */
+  articleCard: '.content-card',
+  channelTabs: '.channel-tabs[role="tablist"]',
+  articleShell: 'article.article-shell',
 } as const;
 
 /**
@@ -55,10 +93,11 @@ export const SEL = {
  * 键 = `SEL 名 @ 路由`，值 = 该页面未落地的原因。页面落地当轮从本表删该行即可启用（用例代码不删）；
  * 需要整轮强制启用时用 `QA_ASSERT_PENDING_PAGES=1`。
  * v1.1.2 已解除：`searchEmpty @ /#/search`（c62fdd5）、`emptyState @ /#/navs`（6d130bf）。
+ * v1.1.6 + `e9a4c13` 全部解除：`emptyState @ /#/me/records`（MeRecordsView.vue:160 已实码）、
+ * `#/items`（ItemsView FE-2 落地，含 `.empty-state`/`.fail-state`）。本表清空即「门户域无暂缓断言」，
+ * 后续新页面上线前先在此登记一行，避免打红。
  */
-export const PENDING_PAGES: Record<string, string> = {
-  'emptyState @ /#/me/records': 'MeView 系列仍占位（契约 v1.1.2 未覆盖）',
-};
+export const PENDING_PAGES: Record<string, string> = {};
 
 /** 门户会话存储键（portal-web src/stores/auth.ts 实测，勿与后台混淆） */
 export const STORAGE = {
@@ -105,8 +144,11 @@ export const TXT = {
   searchQuickLinks: ['资源导航', 'AI 工具', '资讯', '公开课程'] as const,
   msgSearchGroupFailed: /加载失败，其他结果不受影响/,
   msgSearchEmptyLead: '换个关键词试试',
-  /** NavsView 空态（v1.1.2，NavsView.vue:154/156） */
+  /** NavsView 空态 h2（v1.1.2，NavsView.vue:187） */
   msgNavEmptyTitle: '没有符合条件的站点',
+  /** 叶问 seq=218 裁定 2 落两个键：NavsView 空态回退按钮＝「浏览全部站点」（app.js:1061 ↔ 实码 :190） */
+  btnNavViewAll: '浏览全部站点',
+  /** ItemsView 专用「清空筛选」（ItemsView.vue:375/466）；原型 `app.js:887/973` 是「清除全部筛选」，待黄飞鸿对齐后二选一 */
   btnClearFilters: '清空筛选',
   msgNavCatFailed: '该场景分类暂未开放',
   msgArticlesFailed: '资讯列表加载失败，可重试或返回首页。',
@@ -114,4 +156,14 @@ export const TXT = {
   /** 后台模型列表密钥指示（契约 03 v1.1 裁定，`8c2ce1f`） */
   pillKeyConfigured: '已配置',
   pillKeyPending: '待配置',
+  /** ↓ ItemsView 实码文案（FE-2 `e9a4c13`；15 锚点键归叶问 v1.1.7，此处按固定文案先行） */
+  itemsTabAgents: 'AI 智能体',
+  itemsTabToolbox: '工具箱',
+  msgItemsAgentsFailed: 'AI 智能体列表加载失败，可重试或返回首页。',
+  msgItemsToolsFailed: '工具箱目录加载失败，可重试或返回 AI 智能体。',
+  msgItemsAgentEmpty: '没有符合条件的 AI 工具',
+  msgItemsToolEmpty: '没有符合条件的工具',
+  btnLoadMore: '加载更多',
+  pillP0Tool: 'P0 · 后续接入',
+  txtFreeQuota: '免费额度',
 } as const;

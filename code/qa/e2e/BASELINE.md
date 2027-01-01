@@ -1,11 +1,15 @@
 # WP-12 E2E 被测基线（QA-2 陈圆圆）
 
-> **被测基线（本报告固定值）：develop = `8094fe5`**
-> 主判据原文（2027-01-02 05:11 +08:00，PM V3.27 新规矩）：
+> **被测基线（第 2 轮固定值）：portal 前端 develop = `ed8955b`（叶问钉靶）｜开工 develop 头 = `fc13546`**
+> 第 1 轮记录值保留在下文（`8094fe5`/`4dbbf52` 等为当时事实，不回填改史）。
+> 主判据口径（PM V3.27/V3.31）：`git ls-remote --heads ssh://git@ssh.github.com:443/yy929216764/waimao789.git`；403 属限流不作「未入库」判据。
+> 第 2 轮探活原文（我只读 GET，2027-01-02 06:2x +08:00）：
 > ```
-> git ls-remote --heads ssh://git@ssh.github.com:443/yy929216764/waimao789.git
-> 4dbbf52… refs/heads/develop      （05:08 复核时同为该值；0fcdcc0/6d130bf/273dadc/217bf49/2790638 均已在链上）
-> 45420d83e9b4e05d8b873650b18917b264b7cf4c	refs/heads/main   ← 红线 4 未动
+> /                                  → 200
+> /src/pages/HomeView.vue            → 200, 88877 B   （第 1 轮同文件 88485 B → 靶确已换版到含 UI-R1.2-01 修复）
+> /src/pages/NavsView.vue            → 200, 65267 B   （含 filter-panel / 站点分类；无 navs-search，与 v1.1.5 重构一致）
+> /src/pages/ItemsView.vue           → 200, 104102 B  （= 黄飞鸿 e9a4c13 版，与叶问/黄飞鸿回执逐字同值）
+> /prod-api/portal/public/home       → 200, 9101 B    （代理目标 192.168.31.183:6039）
 > ```
 > 按 PM 滚动口径：**本轮起测后不再追新号**，跑的过程中新落的功能笔进下一轮回归。
 

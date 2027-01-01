@@ -1,0 +1,1475 @@
+{
+  "config": {
+    "argv": [
+      "D:\\work\\application\\nodejs\\node-v22.19.0-win-x64\\node.exe",
+      "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "--project=portal-sandbox",
+      "--project=portal-states",
+      "--project=portal-items",
+      "--reporter=json"
+    ],
+    "configFile": "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\playwright.config.ts",
+    "rootDir": "C:/Users/92921/.qoderwake/data/cloud-conversations/conv_01mb9fb790vzkrs0tjr25kpk02/workers/13f4e0fa609d/repo/code/qa/e2e/tests",
+    "failOnFlakyTests": false,
+    "forbidOnly": true,
+    "fullyParallel": true,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 12
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/92921/.qoderwake/data/cloud-conversations/conv_01mb9fb790vzkrs0tjr25kpk02/workers/13f4e0fa609d/repo/code/qa/e2e/artifacts/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 12
+        },
+        "id": "portal",
+        "name": "portal",
+        "testDir": "C:/Users/92921/.qoderwake/data/cloud-conversations/conv_01mb9fb790vzkrs0tjr25kpk02/workers/13f4e0fa609d/repo/code/qa/e2e/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/a-golden[\\\\/]/"
+        ],
+        "timeout": 180000
+      },
+      {
+        "outputDir": "C:/Users/92921/.qoderwake/data/cloud-conversations/conv_01mb9fb790vzkrs0tjr25kpk02/workers/13f4e0fa609d/repo/code/qa/e2e/artifacts/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 12
+        },
+        "id": "portal-states",
+        "name": "portal-states",
+        "testDir": "C:/Users/92921/.qoderwake/data/cloud-conversations/conv_01mb9fb790vzkrs0tjr25kpk02/workers/13f4e0fa609d/repo/code/qa/e2e/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/e-states[\\\\/]/"
+        ],
+        "timeout": 180000
+      },
+      {
+        "outputDir": "C:/Users/92921/.qoderwake/data/cloud-conversations/conv_01mb9fb790vzkrs0tjr25kpk02/workers/13f4e0fa609d/repo/code/qa/e2e/artifacts/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 12
+        },
+        "id": "portal-sandbox",
+        "name": "portal-sandbox",
+        "testDir": "C:/Users/92921/.qoderwake/data/cloud-conversations/conv_01mb9fb790vzkrs0tjr25kpk02/workers/13f4e0fa609d/repo/code/qa/e2e/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/c-sandbox[\\\\/]/"
+        ],
+        "timeout": 180000
+      },
+      {
+        "outputDir": "C:/Users/92921/.qoderwake/data/cloud-conversations/conv_01mb9fb790vzkrs0tjr25kpk02/workers/13f4e0fa609d/repo/code/qa/e2e/artifacts/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 12
+        },
+        "id": "portal-items",
+        "name": "portal-items",
+        "testDir": "C:/Users/92921/.qoderwake/data/cloud-conversations/conv_01mb9fb790vzkrs0tjr25kpk02/workers/13f4e0fa609d/repo/code/qa/e2e/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/items[\\\\/]/"
+        ],
+        "timeout": 180000
+      },
+      {
+        "outputDir": "C:/Users/92921/.qoderwake/data/cloud-conversations/conv_01mb9fb790vzkrs0tjr25kpk02/workers/13f4e0fa609d/repo/code/qa/e2e/artifacts/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 12
+        },
+        "id": "portal-mobile",
+        "name": "portal-mobile",
+        "testDir": "C:/Users/92921/.qoderwake/data/cloud-conversations/conv_01mb9fb790vzkrs0tjr25kpk02/workers/13f4e0fa609d/repo/code/qa/e2e/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/mobile[\\\\/]/"
+        ],
+        "timeout": 180000
+      },
+      {
+        "outputDir": "C:/Users/92921/.qoderwake/data/cloud-conversations/conv_01mb9fb790vzkrs0tjr25kpk02/workers/13f4e0fa609d/repo/code/qa/e2e/artifacts/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 12
+        },
+        "id": "admin",
+        "name": "admin",
+        "testDir": "C:/Users/92921/.qoderwake/data/cloud-conversations/conv_01mb9fb790vzkrs0tjr25kpk02/workers/13f4e0fa609d/repo/code/qa/e2e/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/admin[\\\\/]/"
+        ],
+        "timeout": 180000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\artifacts\\test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 12
+        },
+        "name": "portal-states",
+        "testDir": "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\tests",
+        "snapshotDir": "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\tests",
+        "testIgnore": [],
+        "testMatch": {},
+        "timeout": 180000,
+        "use": {
+          "channel": "msedge",
+          "headless": true,
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "trace": "retain-on-failure",
+          "screenshot": "only-on-failure",
+          "video": "retain-on-failure",
+          "actionTimeout": 20000,
+          "ignoreHTTPSErrors": false,
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.8219.4 Safari/537.36",
+          "deviceScaleFactor": 1,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "chromium",
+          "screen": {
+            "width": 1920,
+            "height": 1080
+          },
+          "baseURL": "http://192.168.31.114:5173"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "webServer": [],
+        "__projectId": "portal-states"
+      },
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\artifacts\\test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 12
+        },
+        "name": "portal-sandbox",
+        "testDir": "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\tests",
+        "snapshotDir": "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\tests",
+        "testIgnore": [],
+        "testMatch": {},
+        "timeout": 180000,
+        "use": {
+          "channel": "msedge",
+          "headless": true,
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "trace": "retain-on-failure",
+          "screenshot": "only-on-failure",
+          "video": "retain-on-failure",
+          "actionTimeout": 20000,
+          "ignoreHTTPSErrors": false,
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.8219.4 Safari/537.36",
+          "deviceScaleFactor": 1,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "chromium",
+          "screen": {
+            "width": 1920,
+            "height": 1080
+          },
+          "baseURL": "http://192.168.31.114:5173"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "webServer": [],
+        "__projectId": "portal-sandbox"
+      },
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\artifacts\\test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 12
+        },
+        "name": "portal-items",
+        "testDir": "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\tests",
+        "snapshotDir": "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\tests",
+        "testIgnore": [],
+        "testMatch": {},
+        "timeout": 180000,
+        "use": {
+          "channel": "msedge",
+          "headless": true,
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "trace": "retain-on-failure",
+          "screenshot": "only-on-failure",
+          "video": "retain-on-failure",
+          "actionTimeout": 20000,
+          "ignoreHTTPSErrors": false,
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.8219.4 Safari/537.36",
+          "deviceScaleFactor": 1,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "chromium",
+          "screen": {
+            "width": 1920,
+            "height": 1080
+          },
+          "baseURL": "http://192.168.31.114:5173"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "webServer": [],
+        "__projectId": "portal-items"
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.66.1",
+    "workers": 12,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "e-states\\e02-navs-empty-state.spec.ts",
+      "file": "e-states/e02-navs-empty-state.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "TC-E02 导航筛选 0 条进空态，退出入口可回到完整列表 @P1",
+          "ok": true,
+          "tags": [
+            "P1"
+          ],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "portal-states",
+              "projectName": "portal-states",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 13255,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T22:29:55.749Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "222c11dd71b859dea114-315c87b230932cd22772",
+          "file": "e-states/e02-navs-empty-state.spec.ts",
+          "line": 21,
+          "column": 1
+        },
+        {
+          "title": "TC-E02b 无关键词时不得渲染空态（列表正常出数据） @P2",
+          "ok": true,
+          "tags": [
+            "P2"
+          ],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [
+                {
+                  "type": "站点网格列数",
+                  "description": "3 列（R1-01 要求 3 列）"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "portal-states",
+              "projectName": "portal-states",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 15689,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T22:29:55.977Z",
+                  "annotations": [
+                    {
+                      "type": "站点网格列数",
+                      "description": "3 列（R1-01 要求 3 列）"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "222c11dd71b859dea114-1fa72fe5fcf76639f1cf",
+          "file": "e-states/e02-navs-empty-state.spec.ts",
+          "line": 47,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "e-states\\e03-fail-states.spec.ts",
+      "file": "e-states/e03-fail-states.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "TC-E03a 资讯列表失败 → `.fail-state` + 重试可恢复 @P1",
+          "ok": true,
+          "tags": [
+            "P1"
+          ],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "portal-states",
+              "projectName": "portal-states",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 14586,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T22:29:55.945Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "fca81946a09cecf59ded-31f566b3a8ef7cddd743",
+          "file": "e-states/e03-fail-states.spec.ts",
+          "line": 16,
+          "column": 1
+        },
+        {
+          "title": "TC-E03b 停用分类（601）→ `.fail-state` 具体原因文案，不塌成空态 @P1",
+          "ok": true,
+          "tags": [
+            "P1"
+          ],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "portal-states",
+              "projectName": "portal-states",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 3,
+                  "status": "passed",
+                  "duration": 10473,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T22:29:55.833Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "fca81946a09cecf59ded-5eab5104f5d3db12fe40",
+          "file": "e-states/e03-fail-states.spec.ts",
+          "line": 45,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "e-states\\e12-e13-search.spec.ts",
+      "file": "e-states/e12-e13-search.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "TC-E13 搜索全组 0 命中渲染空态与四快捷入口 @P1 @smoke",
+          "ok": true,
+          "tags": [
+            "P1",
+            "smoke"
+          ],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "portal-states",
+              "projectName": "portal-states",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 4,
+                  "status": "passed",
+                  "duration": 13361,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T22:29:55.963Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "6503b291257948708c7e-36bdf91806908c2b52d8",
+          "file": "e-states/e12-e13-search.spec.ts",
+          "line": 25,
+          "column": 1
+        },
+        {
+          "title": "TC-E12 单组 failed 仅该组提示，其余组与整体渲染不受影响 @P1",
+          "ok": true,
+          "tags": [
+            "P1"
+          ],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "portal-states",
+              "projectName": "portal-states",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 5,
+                  "status": "passed",
+                  "duration": 13184,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T22:29:56.096Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "6503b291257948708c7e-4a345dc6a22d159dcce6",
+          "file": "e-states/e12-e13-search.spec.ts",
+          "line": 41,
+          "column": 1
+        },
+        {
+          "title": "TC-E13b 无关键词不发请求、只渲染输入提示 @P2",
+          "ok": true,
+          "tags": [
+            "P2"
+          ],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "portal-states",
+              "projectName": "portal-states",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 6,
+                  "status": "passed",
+                  "duration": 13122,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T22:29:56.277Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "6503b291257948708c7e-0178af8fc38e6e996bc0",
+          "file": "e-states/e12-e13-search.spec.ts",
+          "line": 60,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "e-states\\e20-home-states.spec.ts",
+      "file": "e-states/e20-home-states.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "TC-E20 首页资讯面板三态自洽（有数据不得落空态、不得静默失败） @P1",
+          "ok": true,
+          "tags": [
+            "P1"
+          ],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [
+                {
+                  "type": "资讯面板 aria-label",
+                  "description": "资讯精选"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "portal-states",
+              "projectName": "portal-states",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 7,
+                  "status": "passed",
+                  "duration": 12264,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T22:29:56.352Z",
+                  "annotations": [
+                    {
+                      "type": "资讯面板 aria-label",
+                      "description": "资讯精选"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aafe1cf3172caad2b960-fb915fc5bf9d89557be2",
+          "file": "e-states/e20-home-states.spec.ts",
+          "line": 20,
+          "column": 1
+        },
+        {
+          "title": "TC-E20b 公告位缺席是 v-if 正常分支（缺席≠缺陷），渲染则必须有文案 @P2",
+          "ok": true,
+          "tags": [
+            "P2"
+          ],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [
+                {
+                  "type": "公告位渲染数",
+                  "description": "0（§2.8：enabled=false 整节点不渲染）"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "portal-states",
+              "projectName": "portal-states",
+              "results": [
+                {
+                  "workerIndex": 8,
+                  "parallelIndex": 8,
+                  "status": "passed",
+                  "duration": 13083,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T22:29:56.221Z",
+                  "annotations": [
+                    {
+                      "type": "公告位渲染数",
+                      "description": "0（§2.8：enabled=false 整节点不渲染）"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aafe1cf3172caad2b960-28d61ceb7df6c69b67c2",
+          "file": "e-states/e20-home-states.spec.ts",
+          "line": 41,
+          "column": 1
+        },
+        {
+          "title": "TC-E20c 390 断点首页零横向溢出（UI-R1.2-01 修复复验，独立于貂蝉 D 组注入） @P1 @responsive",
+          "ok": true,
+          "tags": [
+            "P1",
+            "responsive"
+          ],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [
+                {
+                  "type": "390 实测",
+                  "description": "{\"pageOverflow\":0,\"gridTrack\":\"358px\",\"heroCopyMinWidth\":\"0px\"}"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "portal-states",
+              "projectName": "portal-states",
+              "results": [
+                {
+                  "workerIndex": 9,
+                  "parallelIndex": 9,
+                  "status": "passed",
+                  "duration": 12246,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T22:29:56.396Z",
+                  "annotations": [
+                    {
+                      "type": "390 实测",
+                      "description": "{\"pageOverflow\":0,\"gridTrack\":\"358px\",\"heroCopyMinWidth\":\"0px\"}"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aafe1cf3172caad2b960-89fae28380d27d570a8f",
+          "file": "e-states/e20-home-states.spec.ts",
+          "line": 55,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "c-sandbox\\c01-c05-sandbox.spec.ts",
+      "file": "c-sandbox/c01-c05-sandbox.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "TC-C01 沙箱 iframe 属性精确断言（allow-scripts 且不含 allow-same-origin） @P0 @security",
+          "ok": true,
+          "tags": [
+            "P0",
+            "security"
+          ],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "portal-sandbox",
+              "projectName": "portal-sandbox",
+              "results": [
+                {
+                  "workerIndex": 10,
+                  "parallelIndex": 10,
+                  "status": "passed",
+                  "duration": 10703,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T22:29:56.715Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "16e096ad477df0744320-a0ea77dd04a671fac056",
+          "file": "c-sandbox/c01-c05-sandbox.spec.ts",
+          "line": 28,
+          "column": 1
+        },
+        {
+          "title": "TC-C02 沙箱内读门户 Cookie / 存储 / 父窗口 DOM 全部失败 @P0 @security",
+          "ok": true,
+          "tags": [
+            "P0",
+            "security"
+          ],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [
+                {
+                  "type": "探针原文",
+                  "description": "{\"cookieLen\":-1,\"cookieErr\":\"SecurityError\",\"parentErr\":\"SecurityError\",\"lsErr\":\"SecurityError\",\"storageErr\":\"SecurityError\",\"topErr\":\"CROSS\"}"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "portal-sandbox",
+              "projectName": "portal-sandbox",
+              "results": [
+                {
+                  "workerIndex": 11,
+                  "parallelIndex": 11,
+                  "status": "passed",
+                  "duration": 12038,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T22:29:56.631Z",
+                  "annotations": [
+                    {
+                      "type": "探针原文",
+                      "description": "{\"cookieLen\":-1,\"cookieErr\":\"SecurityError\",\"parentErr\":\"SecurityError\",\"lsErr\":\"SecurityError\",\"storageErr\":\"SecurityError\",\"topErr\":\"CROSS\"}"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "16e096ad477df0744320-e4b8e16a59a75f3ab5e5",
+          "file": "c-sandbox/c01-c05-sandbox.spec.ts",
+          "line": 54,
+          "column": 1
+        },
+        {
+          "title": "TC-C03 srcdoc CSP 逐字断言 + 远程图 / 外链脚本被拦（内联仍可用） @P1 @security",
+          "ok": true,
+          "tags": [
+            "P1",
+            "security"
+          ],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [
+                {
+                  "type": "CSP 实测",
+                  "description": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:;"
+                },
+                {
+                  "type": "CSP 探针",
+                  "description": "{\"inline\":1,\"img\":1}"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "portal-sandbox",
+              "projectName": "portal-sandbox",
+              "results": [
+                {
+                  "workerIndex": 12,
+                  "parallelIndex": 3,
+                  "status": "passed",
+                  "duration": 5940,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T22:30:19.004Z",
+                  "annotations": [
+                    {
+                      "type": "CSP 实测",
+                      "description": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:;"
+                    },
+                    {
+                      "type": "CSP 探针",
+                      "description": "{\"inline\":1,\"img\":1}"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "16e096ad477df0744320-c67b0f57c62e8aeb96a0",
+          "file": "c-sandbox/c01-c05-sandbox.spec.ts",
+          "line": 97,
+          "column": 1
+        },
+        {
+          "title": "TC-C04 伪造 postMessage（错 token / 错 source）被忽略，不触发降级也不改高度 @P0 @security",
+          "ok": true,
+          "tags": [
+            "P0",
+            "security"
+          ],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [
+                {
+                  "type": "iframe 高度",
+                  "description": "502px"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "portal-sandbox",
+              "projectName": "portal-sandbox",
+              "results": [
+                {
+                  "workerIndex": 18,
+                  "parallelIndex": 9,
+                  "status": "passed",
+                  "duration": 6728,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T22:30:27.361Z",
+                  "annotations": [
+                    {
+                      "type": "iframe 高度",
+                      "description": "502px"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "16e096ad477df0744320-484c16e10a7b4a8158fa",
+          "file": "c-sandbox/c01-c05-sandbox.spec.ts",
+          "line": 149,
+          "column": 1
+        },
+        {
+          "title": "TC-C05 看板脚本异常降级 `.sandbox-fallback`，源码可查看、可要求重新生成 @P1",
+          "ok": true,
+          "tags": [
+            "P1"
+          ],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "portal-sandbox",
+              "projectName": "portal-sandbox",
+              "results": [
+                {
+                  "workerIndex": 16,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7902,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T22:30:26.982Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "16e096ad477df0744320-352f01100ba4439a3100",
+          "file": "c-sandbox/c01-c05-sandbox.spec.ts",
+          "line": 168,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "c-sandbox\\c06-c09-markdown.spec.ts",
+      "file": "c-sandbox/c06-c09-markdown.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "TC-C06 Markdown 原始 HTML / onerror / script 一律转义，无脚本执行 @P0 @security",
+          "ok": true,
+          "tags": [
+            "P0",
+            "security"
+          ],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [
+                {
+                  "type": "渲染 DOM 摘要",
+                  "description": "<h1>标题</h1>\n<p>&lt;script&gt;window.__qaXss = 1;alert(\"xss\")&lt;/script&gt;</p>\n<p>&lt;img src=\"https://example.invalid/x.png\" onerror=\"window.__qaXss = 2\"&gt;</p>\n<p>&lt;svg onload=\"window.__qaXss = 3\"&gt;&lt;/svg&gt;</p>\n<p>正文 <code>code</code> 与 <a href=\"https://example.invalid/ok\" target=\"_blank"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "portal-sandbox",
+              "projectName": "portal-sandbox",
+              "results": [
+                {
+                  "workerIndex": 10,
+                  "parallelIndex": 10,
+                  "status": "passed",
+                  "duration": 4376,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T22:30:10.373Z",
+                  "annotations": [
+                    {
+                      "type": "渲染 DOM 摘要",
+                      "description": "<h1>标题</h1>\n<p>&lt;script&gt;window.__qaXss = 1;alert(\"xss\")&lt;/script&gt;</p>\n<p>&lt;img src=\"https://example.invalid/x.png\" onerror=\"window.__qaXss = 2\"&gt;</p>\n<p>&lt;svg onload=\"window.__qaXss = 3\"&gt;&lt;/svg&gt;</p>\n<p>正文 <code>code</code> 与 <a href=\"https://example.invalid/ok\" target=\"_blank"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "72167a36a9104a909a5b-f12b60c283c68028c4c1",
+          "file": "c-sandbox/c06-c09-markdown.spec.ts",
+          "line": 23,
+          "column": 1
+        },
+        {
+          "title": "TC-C07 链接 scheme 白名单：仅 http(s) 成链且带 rel 加固，其余降级为纯文本 @P0 @security",
+          "ok": true,
+          "tags": [
+            "P0",
+            "security"
+          ],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "portal-sandbox",
+              "projectName": "portal-sandbox",
+              "results": [
+                {
+                  "workerIndex": 13,
+                  "parallelIndex": 4,
+                  "status": "passed",
+                  "duration": 3970,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T22:30:21.254Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "72167a36a9104a909a5b-1305d2f44ebcab274733",
+          "file": "c-sandbox/c06-c09-markdown.spec.ts",
+          "line": 62,
+          "column": 1
+        },
+        {
+          "title": "TC-C08 Markdown 图片一律不渲染（防外链追踪），破版由文本兜底 @P2",
+          "ok": true,
+          "tags": [
+            "P2"
+          ],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "portal-sandbox",
+              "projectName": "portal-sandbox",
+              "results": [
+                {
+                  "workerIndex": 15,
+                  "parallelIndex": 5,
+                  "status": "passed",
+                  "duration": 7947,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T22:30:26.558Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "72167a36a9104a909a5b-39f4e0136469b38fcd59",
+          "file": "c-sandbox/c06-c09-markdown.spec.ts",
+          "line": 88,
+          "column": 1
+        },
+        {
+          "title": "TC-C09 结果页链路上令牌绝不进 URL（局部取证，A 域全量 HAR 待真调窗口） @P0 @security",
+          "ok": true,
+          "tags": [
+            "P0",
+            "security"
+          ],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [
+                {
+                  "type": "请求条数",
+                  "description": "51"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "portal-sandbox",
+              "projectName": "portal-sandbox",
+              "results": [
+                {
+                  "workerIndex": 21,
+                  "parallelIndex": 7,
+                  "status": "passed",
+                  "duration": 10770,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T22:30:28.073Z",
+                  "annotations": [
+                    {
+                      "type": "请求条数",
+                      "description": "51"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "72167a36a9104a909a5b-6e1870873f6d363c3a2a",
+          "file": "c-sandbox/c06-c09-markdown.spec.ts",
+          "line": 101,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "items\\items-view.spec.ts",
+      "file": "items/items-view.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "TC-IT01 Tab 切换为 router push：URL 与 tabpanel 的 aria-labelledby 同步 @P1 @items",
+          "ok": true,
+          "tags": [
+            "P1",
+            "items"
+          ],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "BLOCKED：等叶问 v1.1.10 重写 §2.6 + 重钉现网（seq=193 §四.4），本轮不输出注记式读数",
+                  "location": {
+                    "file": "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\tests\\items\\items-view.spec.ts",
+                    "line": 23,
+                    "column": 8
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "portal-items",
+              "projectName": "portal-items",
+              "results": [
+                {
+                  "workerIndex": 22,
+                  "parallelIndex": 8,
+                  "status": "skipped",
+                  "duration": 6,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T22:30:40.035Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "BLOCKED：等叶问 v1.1.10 重写 §2.6 + 重钉现网（seq=193 §四.4），本轮不输出注记式读数",
+                      "location": {
+                        "file": "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\tests\\items\\items-view.spec.ts",
+                        "line": 23,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "917bbded4bd77364fbd2-d9e0badd09837dc40d4a",
+          "file": "items/items-view.spec.ts",
+          "line": 32,
+          "column": 1
+        },
+        {
+          "title": "TC-IT02 「加载更多」在 12 的整数倍边界不重复追加（行集去重 + 计数自洽） @P1 @items",
+          "ok": true,
+          "tags": [
+            "P1",
+            "items"
+          ],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "BLOCKED：等叶问 v1.1.10 重写 §2.6 + 重钉现网（seq=193 §四.4），本轮不输出注记式读数",
+                  "location": {
+                    "file": "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\tests\\items\\items-view.spec.ts",
+                    "line": 23,
+                    "column": 8
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "portal-items",
+              "projectName": "portal-items",
+              "results": [
+                {
+                  "workerIndex": 17,
+                  "parallelIndex": 6,
+                  "status": "skipped",
+                  "duration": 36,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T22:30:27.403Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "BLOCKED：等叶问 v1.1.10 重写 §2.6 + 重钉现网（seq=193 §四.4），本轮不输出注记式读数",
+                      "location": {
+                        "file": "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\tests\\items\\items-view.spec.ts",
+                        "line": 23,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "917bbded4bd77364fbd2-8e3665c36d4ad52960a8",
+          "file": "items/items-view.spec.ts",
+          "line": 56,
+          "column": 1
+        },
+        {
+          "title": "TC-IT03 筛选无结果 → 空态 + 「清空筛选」可回退；默认值不落 URL @P1 @items",
+          "ok": true,
+          "tags": [
+            "P1",
+            "items"
+          ],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "BLOCKED：等叶问 v1.1.10 重写 §2.6 + 重钉现网（seq=193 §四.4），本轮不输出注记式读数",
+                  "location": {
+                    "file": "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\tests\\items\\items-view.spec.ts",
+                    "line": 23,
+                    "column": 8
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "portal-items",
+              "projectName": "portal-items",
+              "results": [
+                {
+                  "workerIndex": 19,
+                  "parallelIndex": 11,
+                  "status": "skipped",
+                  "duration": 32,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T22:30:27.658Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "BLOCKED：等叶问 v1.1.10 重写 §2.6 + 重钉现网（seq=193 §四.4），本轮不输出注记式读数",
+                      "location": {
+                        "file": "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\tests\\items\\items-view.spec.ts",
+                        "line": 23,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "917bbded4bd77364fbd2-e75cf42a63560e5a36b9",
+          "file": "items/items-view.spec.ts",
+          "line": 100,
+          "column": 1
+        },
+        {
+          "title": "TC-IT04 facets 拉失败时工具箱列表仍可用（降级不阻断） @P1 @items",
+          "ok": true,
+          "tags": [
+            "P1",
+            "items"
+          ],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "BLOCKED：等叶问 v1.1.10 重写 §2.6 + 重钉现网（seq=193 §四.4），本轮不输出注记式读数",
+                  "location": {
+                    "file": "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\tests\\items\\items-view.spec.ts",
+                    "line": 23,
+                    "column": 8
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "portal-items",
+              "projectName": "portal-items",
+              "results": [
+                {
+                  "workerIndex": 14,
+                  "parallelIndex": 2,
+                  "status": "skipped",
+                  "duration": 44,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T22:30:23.766Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "BLOCKED：等叶问 v1.1.10 重写 §2.6 + 重钉现网（seq=193 §四.4），本轮不输出注记式读数",
+                      "location": {
+                        "file": "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\tests\\items\\items-view.spec.ts",
+                        "line": 23,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "917bbded4bd77364fbd2-e6f58707c62f10323c83",
+          "file": "items/items-view.spec.ts",
+          "line": 119,
+          "column": 1
+        },
+        {
+          "title": "TC-IT05 三断点栅格列数 4 → 2 → 1（实测 computed style，不用目测） @P1 @items @responsive",
+          "ok": true,
+          "tags": [
+            "P1",
+            "items",
+            "responsive"
+          ],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "BLOCKED：等叶问 v1.1.10 重写 §2.6 + 重钉现网（seq=193 §四.4），本轮不输出注记式读数",
+                  "location": {
+                    "file": "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\tests\\items\\items-view.spec.ts",
+                    "line": 23,
+                    "column": 8
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "portal-items",
+              "projectName": "portal-items",
+              "results": [
+                {
+                  "workerIndex": 23,
+                  "parallelIndex": 1,
+                  "status": "skipped",
+                  "duration": 9,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T22:30:41.277Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "BLOCKED：等叶问 v1.1.10 重写 §2.6 + 重钉现网（seq=193 §四.4），本轮不输出注记式读数",
+                      "location": {
+                        "file": "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\tests\\items\\items-view.spec.ts",
+                        "line": 23,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "917bbded4bd77364fbd2-90d03de0787c9854312a",
+          "file": "items/items-view.spec.ts",
+          "line": 134,
+          "column": 1
+        },
+        {
+          "title": "TC-IT05b 工具箱栅格按原型 3→2→1 验收（现网 4 列属待修） @P1 @items",
+          "ok": true,
+          "tags": [
+            "P1",
+            "items"
+          ],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "BLOCKED：等叶问 v1.1.10 重写 §2.6 + 重钉现网（seq=193 §四.4），本轮不输出注记式读数",
+                  "location": {
+                    "file": "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\tests\\items\\items-view.spec.ts",
+                    "line": 23,
+                    "column": 8
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "portal-items",
+              "projectName": "portal-items",
+              "results": [
+                {
+                  "workerIndex": 20,
+                  "parallelIndex": 10,
+                  "status": "skipped",
+                  "duration": 34,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T22:30:27.756Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "BLOCKED：等叶问 v1.1.10 重写 §2.6 + 重钉现网（seq=193 §四.4），本轮不输出注记式读数",
+                      "location": {
+                        "file": "C:\\Users\\92921\\.qoderwake\\data\\cloud-conversations\\conv_01mb9fb790vzkrs0tjr25kpk02\\workers\\13f4e0fa609d\\repo\\code\\qa\\e2e\\tests\\items\\items-view.spec.ts",
+                        "line": 23,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "917bbded4bd77364fbd2-d379441ab51718b44fe3",
+          "file": "items/items-view.spec.ts",
+          "line": 165,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2027-01-01T22:29:52.946Z",
+    "duration": 49094.623,
+    "expected": 19,
+    "skipped": 6,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

@@ -65,6 +65,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL: PORTAL, channel: CHANNEL },
     },
     {
+      name: 'portal-items',
+      testMatch: /items[\\/]/, // #/items 首轮（PM V3.47 转陈圆圆覆盖，基线 ≥ e9a4c13，现网 ba8647c）
+      use: { ...devices['Desktop Chrome'], baseURL: PORTAL, channel: CHANNEL },
+    },
+    {
       name: 'portal-mobile',
       testMatch: /mobile[\\/]/, // D14 移动黄金链路（第三批落地）
       use: { ...devices['Desktop Chrome'], baseURL: PORTAL, channel: CHANNEL, viewport: { width: 390, height: 844 } },
