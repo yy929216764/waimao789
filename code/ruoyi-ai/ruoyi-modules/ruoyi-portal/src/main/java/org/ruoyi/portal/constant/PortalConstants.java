@@ -65,6 +65,8 @@ public final class PortalConstants {
 
     public static final String CHANGE_TYPE_ADMIN_ADJUST = "admin_adjust";
 
+    /** 03 §6.2：参数缺行（仅按 config_key 更新，不兜底建行，避免同键双行打挂 selectOne） */
+    public static final String MSG_CONFIG_NOT_SEEDED = "参数未初始化";
     /** 03 §6.4 详情未命中（契约未给固定文案，登记为契约缺口） */
     public static final String MSG_INVOCATION_NOT_FOUND = "调用记录不存在或已删除";
 
