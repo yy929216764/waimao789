@@ -13,6 +13,8 @@
 | 1 | 2027-01-02 05:2x | 虚竹(BE-2) | 门禁⑤·真调通道端到端首跑（注册→报价→真调→扣费→渲染），`invocationId=1011` | `custom_api` compatible-mode 真实网关 | PASS（`content len=10092`、`done costPoints=0 costQuota=1 durationMs=80710`、积分保持 100） | 1 | 1 | **1 / 100** |
 | 2 | 2027-01-02 05:53 | 赵飞燕(QA-1) | INV-01 真调端到端取证（被测 183:6041，运行时 HEAD=`2ab8aa4`） | `POST /portal/tool/invoke`（SSE） | **超时终态 `error`**（`meta → error`，120 548 ms，keepalive 8，无 `done`、无 `invocationId`） | 1 | 1 | **2 / 100** |
 | 3 | 2027-01-02 06:03 | 赵飞燕(QA-1) | INV-01 补抓（同用例重跑，同 6041） | `POST /portal/tool/invoke`（SSE） | **PASS：`meta → content → done`**，100 159 ms，keepalive 6，`invocationId=1013`，`done.status=1`，`costPoints/costQuota` 均为数值 → **M2「注册→报价→真调→渲染」实跑通，第 2 行的一次性超时不代表链路不通** | 1 | 2 | **3 / 100** |
+| 4 | 2027-01-02 06:0x | 乔峰(BE-1) | 超时定因 CALL1·生产形态（非流式、`max_tokens=8192`、冷连接） | `POST /chat/completions`（真实网关，授权计时探针） | 200，**39.07 s**，3 411 tokens（≈88 tok/s）；**非流式在生成完前不发响应头 → TTFB==total**，即链路上「120 s 全静默只有 keepalive」的成因 | 1 | 1 | **4 / 100** |
+| 5 | 2027-01-02 06:0x | 乔峰(BE-1) | 超时定因 CALL2·同连接复用 + `stream=true` | 同上 | 响应头 **0.52 s**、首块 **1.03 s**、`[DONE]` **5.04 s**，311 tokens（≈60 tok/s）→ 连接复用成立、流式下首字节秒级 | 1 | 2 | **5 / 100** |
 
 ## 受控真调窗口（PM 批准，`docs/07` V3.38 ⑧ + V3.39 ⑦）
 

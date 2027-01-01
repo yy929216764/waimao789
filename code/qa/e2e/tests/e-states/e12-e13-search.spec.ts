@@ -30,7 +30,8 @@ test('TC-E13 搜索全组 0 命中渲染空态与四快捷入口 @P1 @smoke', as
   await expect(page.locator(SEL.searchEmpty)).toContainText(TXT.msgSearchEmptyLead);
   await expect(page.locator(SEL.resultCount)).toHaveCount(0); // 空态下不渲染结果计数
 
-  const links = page.locator(SEL.emptyLinks);
+  await expect(page.locator(SEL.emptyLinks)).toHaveCount(1); // 契约 v1.1.3 容器键
+  const links = page.locator(SEL.emptyLinkItems);
   await expect(links).toHaveCount(TXT.searchQuickLinks.length);
   for (const label of TXT.searchQuickLinks) {
     await expect(links.filter({ hasText: label })).toHaveCount(1);
@@ -48,7 +49,7 @@ test('TC-E12 单组 failed 仅该组提示，其余组与整体渲染不受影�
 
   await expect(page.locator(SEL.searchEmpty)).toHaveCount(0); // 有命中即不得进空态
   await expect(page.locator(SEL.resultCount)).toContainText('共 2 条结果');
-  await expect(page.locator(SEL.resultGroup)).toHaveCount(2);
+  await expect(page.locator(SEL.resultGroup)).toHaveCount(5); // 契约 §3.15 实测口径：五组恒渲染（空组也出区块），只 mock 两组数据不影响组数
   await expect(page.locator(SEL.groupFailed)).toHaveCount(1);
   await expect(page.locator(SEL.groupFailed)).toContainText(TXT.msgSearchGroupFailed);
   // 失败组自身不出列表，正常组照常出列表（阻塞面隔离）
