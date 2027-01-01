@@ -80,10 +80,6 @@ public class PortalAccountServiceImpl implements IPortalAccountService {
         String password = body == null ? null : body.getPassword();
         validateEmail(email);
         validatePassword(password);
-        String confirm = body.getPasswordConfirm();
-        if (confirm == null || !confirm.equals(password)) {
-            throw PortalApiException.fail(PortalConstants.MSG_PASSWORD_MISMATCH);
-        }
         if (userMapper.countByLoginEmail(email) > 0) {
             throw PortalApiException.fail(PortalConstants.MSG_EMAIL_REGISTERED);
         }

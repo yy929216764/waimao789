@@ -26,9 +26,4 @@ public class PortalRegisterBody implements Serializable {
      */
     private String password;
 
-    /**
-     * 确认密码，必填且须与 {@link #password} 一致
-     */
-    private String passwordConfirm;
-
 }

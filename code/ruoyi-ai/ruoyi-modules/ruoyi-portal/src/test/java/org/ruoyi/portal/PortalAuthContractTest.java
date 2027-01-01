@@ -131,8 +131,6 @@ class PortalAuthContractTest {
             error(() -> accountService.register(body("a@b.co", "Abcd", "Abcd"))).getMessage());
         assertEquals(PortalConstants.MSG_PASSWORD_RULE,
             error(() -> accountService.register(body("a@b.co", "abcdefghij", "abcdefghij"))).getMessage());
-        assertEquals(PortalConstants.MSG_PASSWORD_MISMATCH,
-            error(() -> accountService.register(body("a@b.co", "Abcd1234", "Abcd1235"))).getMessage());
 
         when(userMapper.countByLoginEmail("a@b.co")).thenReturn(1L);
         assertEquals(PortalConstants.MSG_EMAIL_REGISTERED,
@@ -151,6 +149,15 @@ class PortalAuthContractTest {
             error(() -> accountService.register(body("   ", "Abcd1234", "Abcd1234"))).getMessage());
         assertEquals(PortalConstants.MSG_EMAIL_REQUIRED,
             error(() -> accountService.register(null)).getMessage());
+        verify(userService, never()).registerUser(any(), anyString());
+    }
+
+    @Test
+    @DisplayName("注册：旧客户端仍带 passwordConfirm 且不一致 → 字段被忽略，不再报「两次输入的密码不一致」（冲突 B / V3.27）")
+    void legacyPasswordConfirmIgnored() {
+        when(userMapper.countByLoginEmail("x@y.zz")).thenReturn(1L);
+        assertEquals(PortalConstants.MSG_EMAIL_REGISTERED,
+            error(() -> accountService.register(body("x@y.zz", "Abcd1234", "Different!"))).getMessage());
         verify(userService, never()).registerUser(any(), anyString());
     }
 
@@ -342,10 +349,10 @@ class PortalAuthContractTest {
     // ---------------- helpers ----------------
 
     private static PortalRegisterBody body(String email, String password, String confirm) {
+        // 冲突 B 裁定（V3.27）：契约 §4.1 入参无 passwordConfirm，字段已删除；confirm 形参保留兼容旧调用点，值被忽略
         PortalRegisterBody bo = new PortalRegisterBody();
         bo.setEmail(email);
         bo.setPassword(password);
-        bo.setPasswordConfirm(confirm);
         return bo;
     }
 

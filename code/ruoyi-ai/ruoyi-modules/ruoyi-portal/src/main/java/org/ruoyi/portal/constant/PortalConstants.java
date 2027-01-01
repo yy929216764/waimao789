@@ -24,8 +24,6 @@ public final class PortalConstants {
     public static final String MSG_INSUFFICIENT_POINTS = "积分不足，还差 %d 积分";
     public static final String MSG_REQUEST_PROCESSING = "该请求正在处理中，请稍候";
     public static final String MSG_REQUEST_NO_USED = "请求号已被使用";
-    /** 契约 §1.3 未定义两次密码不一致的固定文案，此处按注册场景补充（已在 WP-04 回报中登记为契约缺口） */
-    public static final String MSG_PASSWORD_MISMATCH = "两次输入的密码不一致";
     /** 昵称规则（02 §4.5：1–20 字符，非空白） */
     public static final String MSG_NICKNAME_RULE = "昵称长度需 1-20 个字符";
     /** 契约缺口：02 §3.16 只规定协议/帮助 type 非法返回 601，§1.3 未给固定文案，此处按「资源不存在或不可用」口径补充 */
