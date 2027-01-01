@@ -26,6 +26,30 @@ async function registerUser(email, password) {
   return r;
 }
 
+/**
+ * 套件共享的门户夹具账号。
+ * M4 实证：注册入口有 IP 限流（契约 02 §4.1，10 次/分钟），各套件各自注册会在一分钟内互相打满，
+ * 把 QUO-/INV-/BILL- 整组推成「前置不可用」的假信号。这里全程只建一个账号并复用令牌。
+ * 需要「全新账号」的用例（AUTH-01/02、REG-*）仍自行注册，不受此缓存影响。
+ */
+let sharedAccount = null;
+async function portalFixture() {
+  if (sharedAccount && sharedAccount.token) return sharedAccount;
+  const email = uniqueEmail('fx');
+  const password = strongPassword();
+  const r = await registerUser(email, password);
+  if (r && r.r && r.r.code === 200 && r.r.data && r.r.data.access_token) {
+    sharedAccount = { email, password, token: r.r.data.access_token };
+    return sharedAccount;
+  }
+  const msg = r && r.r ? String(r.r.msg) : `HTTP ${r && r.http}`;
+  const err = new Error(/操作过于频繁/.test(msg)
+    ? `命中 register IP 限流（10 次/分钟），共享夹具未建成——请等 60s 或与注册类用例错窗复跑`
+    : `门户注册夹具不可用（非接口缺失，WP-04 已入库）：${msg}`);
+  err.rateLimited = /操作过于频繁/.test(msg);
+  throw err;
+}
+
 async function loginUser(email, password) {
   const r = await http.post('/auth/portal/login', { email, password });
   return r;
@@ -115,4 +139,4 @@ function uuid() {
 
 const sum = (rows) => rows.reduce((a, x) => a + Number(x.points || 0), 0);
 
-module.exports = { uniqueEmail, strongPassword, registerUser, loginUser, adminLogin, fullLedger, me, listAgents, pickAgent, buildInputs, uuid, sum };
+module.exports = { uniqueEmail, strongPassword, registerUser, loginUser, portalFixture, adminLogin, fullLedger, me, listAgents, pickAgent, buildInputs, uuid, sum };

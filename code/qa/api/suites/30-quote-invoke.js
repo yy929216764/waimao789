@@ -10,10 +10,11 @@ async function token(ctx) {
   const r = await d.listAgents();
   if (http.endpointMissing(r)) blocked('public/agents 未实现，前置依赖缺失');
   if (!cfg.portal) {
-    const reg = await d.registerUser(d.uniqueEmail('inv'), d.strongPassword());
-    if (http.endpointMissing(reg) || reg.r.code !== 200) blocked('门户注册未实现（等 WP-04）');
-    ctx.tokens.portal = reg.r.data.access_token;
-    ctx.users.portal = { email: reg.r.data.email };
+    // 走共享夹具：避免与 AUTH/REG 组在同一分钟内互相打满 register IP 限流
+    let fx;
+    try { fx = await d.portalFixture(); } catch (e) { blocked(e.message); }
+    ctx.tokens.portal = fx.token;
+    ctx.users.portal = { email: fx.email };
   } else {
     const lg = await d.loginUser(cfg.portal.email, cfg.portal.password);
     if (!lg.r || lg.r.code !== 200) blocked('门户主账号登录失败');

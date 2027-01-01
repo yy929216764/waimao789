@@ -1,0 +1,1170 @@
+{
+  "counts": {
+    "PASS": 80,
+    "FAIL": 17,
+    "SKIP": 28,
+    "BLOCKED": 20
+  },
+  "results": [
+    {
+      "id": "ENV-01",
+      "title": "GET /auth/code 返回 captchaEnabled=false",
+      "trace": "派单口径 · WP-00c 实测 · docs/09 §2",
+      "status": "PASS",
+      "detail": "HTTP 200 code=200 captchaEnabled=false",
+      "ms": 46
+    },
+    {
+      "id": "ENV-02",
+      "title": "GET /auth/tenant/list 200 且默认租户 000000（Redis 限流链路可用）",
+      "trace": "WP-00c 复测 · contracts/02 §1.2 单租户",
+      "status": "PASS",
+      "detail": "tenantEnabled=true vo=000000",
+      "ms": 59
+    },
+    {
+      "id": "ENV-03",
+      "title": "基线不存在 /captchaImage（防止按 RuoYi-Vue-Plus 惯例误接）",
+      "trace": "派单口径 · WP-00c 问题清单第 6 条",
+      "status": "PASS",
+      "detail": "HTTP 200（非 200 验证码结构，符合「不存在」口径）",
+      "ms": 3
+    },
+    {
+      "id": "ENV-04",
+      "title": "GET /actuator/health 被 Sa-Token 拦截为 401（不得用作健康检查）",
+      "trace": "派单口径 · WP-00c 问题清单第 4 条",
+      "status": "PASS",
+      "detail": "HTTP 401 已拦截",
+      "ms": 3
+    },
+    {
+      "id": "ENV-05",
+      "title": "R 包装口径抽查：公开接口 JSON 含 code/msg/data 字段",
+      "trace": "contracts/02 §1.1",
+      "status": "PASS",
+      "detail": "code/msg/data 齐全",
+      "ms": 3
+    },
+    {
+      "id": "AUTH-01",
+      "title": "注册成功：自动登录返回门户令牌 + 昵称=邮箱前缀 + 赠送积分流水 1 条",
+      "trace": "contracts/02 §4.1 · docs/03 §5.1(登录注册弹窗/注册赠送)",
+      "status": "PASS",
+      "detail": "giftPoints=100 points=100 ledger=100",
+      "ms": 1361
+    },
+    {
+      "id": "AUTH-02",
+      "title": "重复邮箱注册 → 500「该邮箱已注册，请直接登录」（大小写不敏感）",
+      "trace": "contracts/02 §1.3/§4.1 · docs/03 §5.1",
+      "status": "BLOCKED",
+      "detail": "前置注册未成功：{\"code\":500,\"msg\":\"操作过于频繁，请稍后再试\"}",
+      "ms": 551
+    },
+    {
+      "id": "AUTH-03",
+      "title": "邮箱格式非法 → 500「请输入正确的邮箱地址」",
+      "trace": "contracts/02 §1.3/§4.1",
+      "status": "FAIL",
+      "detail": "期望固定文案：{\"code\":500,\"msg\":\"操作过于频繁，请稍后再试\"}",
+      "ms": 523
+    },
+    {
+      "id": "AUTH-04",
+      "title": "密码规则不符（长度/缺字母/缺数字）→ 500 契约固定文案",
+      "trace": "contracts/02 §1.3/§4.1",
+      "status": "FAIL",
+      "detail": "密码 3 位样本未按文案拒绝：{\"code\":500,\"msg\":\"操作过于频繁，请稍后再试\"}",
+      "ms": 227
+    },
+    {
+      "id": "AUTH-05",
+      "title": "邮箱登录成功：PortalLoginVo 字段与 points 一致；错误密码 → 500「邮箱或密码错误」",
+      "trace": "contracts/02 §4.2/§1.3",
+      "status": "BLOCKED",
+      "detail": "注册后备失败：{\"code\":500,\"msg\":\"操作过于频繁，请稍后再试\"}",
+      "ms": 58
+    },
+    {
+      "id": "AUTH-06",
+      "title": "后台账号邮箱走门户登录 → 统一 500「邮箱或密码错误」（不暴露存在性）",
+      "trace": "contracts/02 §4.2",
+      "status": "PASS",
+      "detail": "邮箱或密码错误",
+      "ms": 49
+    },
+    {
+      "id": "AUTH-07",
+      "title": "登录失败 5 次锁定 → 500「登录失败次数过多，请 {n} 分钟后重试」（专用账号，默认跳过）",
+      "trace": "contracts/02 §4.2/§1.3 · docs/03 §5.4",
+      "status": "SKIP",
+      "detail": "QA1_RUN_LOCK_TEST=0（会锁账号，需专用 qa1_lock 账号）",
+      "ms": 0
+    },
+    {
+      "id": "AUTH-08",
+      "title": "令牌隔离·正向：门户令牌调后台接口 → 401/403",
+      "trace": "contracts/02 §1.2 · docs/03 §5.4(令牌隔离)",
+      "status": "BLOCKED",
+      "detail": "注册后备失败：{\"code\":500,\"msg\":\"操作过于频繁，请稍后再试\"}",
+      "ms": 76
+    },
+    {
+      "id": "AUTH-09",
+      "title": "令牌隔离·反向：后台令牌调 /portal/tool/** → 401/403",
+      "trace": "contracts/02 §1.2 反向锚定 · 03 §1",
+      "status": "PASS",
+      "detail": "拒绝码 403",
+      "ms": 521
+    },
+    {
+      "id": "AUTH-10",
+      "title": "登出后原令牌失效 → /auth/portal/me 401",
+      "trace": "contracts/02 §4.3",
+      "status": "BLOCKED",
+      "detail": "前置注册失败：{\"code\":500,\"msg\":\"操作过于频繁，请稍后再试\"}",
+      "ms": 72
+    },
+    {
+      "id": "AUTH-11",
+      "title": "register 接口 IP 限流（>10 次/分钟）→ 500「操作过于频繁，请稍后再试」（默认跳过，影响同 IP 他人）",
+      "trace": "contracts/02 §4.1/§1.3",
+      "status": "SKIP",
+      "detail": "QA1_RUN_LOCK_TEST=0（限流打满会影响同 IP 全部用例，仅专项跑）",
+      "ms": 0
+    },
+    {
+      "id": "AUTH-12",
+      "title": "PUT /auth/portal/me 昵称 1–20 字符校验与回读",
+      "trace": "contracts/02 §4.5",
+      "status": "BLOCKED",
+      "detail": "注册后备失败：{\"code\":500,\"msg\":\"操作过于频繁，请稍后再试\"}",
+      "ms": 63
+    },
+    {
+      "id": "PUB-01",
+      "title": "home 游客版：结构完整 + 固定位 agents4/sites10/courses3 + hotKeywords 6 词含「报价」",
+      "trace": "contracts/02 §3.1 · docs/03 §5.1(首页/资讯首屏)",
+      "status": "PASS",
+      "detail": "agentTotal=24 siteTotal=44 courseTotal=6",
+      "ms": 17
+    },
+    {
+      "id": "PUB-02",
+      "title": "home 登录版推荐：有调用记录用户 newsPanel.mode=recommend（无偏好回退 featured）",
+      "trace": "contracts/02 §3.1 newsPanel · docs/06 §4.7",
+      "status": "SKIP",
+      "detail": "缺门户登录态",
+      "ms": 0
+    },
+    {
+      "id": "PUB-03",
+      "title": "nav/categories：仅启用分类、sort_order 升序、siteCount 数值",
+      "trace": "contracts/02 §3.2 · docs/03 §5.2(8 分类)",
+      "status": "PASS",
+      "detail": "categories=8",
+      "ms": 21
+    },
+    {
+      "id": "PUB-04",
+      "title": "nav/sites：总数 44、q/categoryId 筛选、siteUrl 仅 http(s)、official/hot 为 boolean；visit 计数匿名可调",
+      "trace": "contracts/02 §3.3/§3.4 · docs/03 §5.1(44 站点免登录)",
+      "status": "PASS",
+      "detail": "total=44 visit=200",
+      "ms": 103
+    },
+    {
+      "id": "PUB-05",
+      "title": "nav/sites?categoryId=停用/不存在 → 601「该场景分类暂未开放」",
+      "trace": "contracts/02 §3.3/§1.3 · docs/ui/02 §2(#/navs)",
+      "status": "PASS",
+      "detail": "该场景分类暂未开放",
+      "ms": 12
+    },
+    {
+      "id": "PUB-06",
+      "title": "news/channels：3 个启用频道 + articleCount 与列表一致",
+      "trace": "contracts/02 §3.5/§3.6 · docs/03 §5.1(三子频道)",
+      "status": "PASS",
+      "detail": "news:4 policy:4 global:4",
+      "ms": 78
+    },
+    {
+      "id": "PUB-07",
+      "title": "news 列表/详情：仅已发布可见；详情含 content/related≤3；未发布 → 601 固定文案",
+      "trace": "contracts/02 §3.6/§3.7 · docs/03 §5.1(12 条/字段)",
+      "status": "FAIL",
+      "detail": "sourceUrl 仅 http(s)",
+      "ms": 50
+    },
+    {
+      "id": "PUB-08",
+      "title": "courses 列表/详情/601：6 门在线、outline 有序、level/q 过滤",
+      "trace": "contracts/02 §3.8/§3.9 · docs/03 §5.1(6 门/简介+大纲)",
+      "status": "PASS",
+      "detail": "courses=6 outline=6",
+      "ms": 81
+    },
+    {
+      "id": "PUB-09",
+      "title": "toolbox：facets 计数与列表一致（128 项/16 环节/5 形态/P0=15）、详情 usage/agentSuggestion、不存在 → 601",
+      "trace": "contracts/02 §3.10–§3.12 · docs/03 §5.1(128 项筛选)",
+      "status": "PASS",
+      "detail": "128/16/5/P0=15 detail OK",
+      "ms": 127
+    },
+    {
+      "id": "PUB-10",
+      "title": "agents 列表：在线=24（status0+publish0+del0+分类启用）；cost/sort 过滤；isFree 口径",
+      "trace": "contracts/02 §3.13 · docs/03 §5.1(24 在线)",
+      "status": "PASS",
+      "detail": "total=24 free=23",
+      "ms": 101
+    },
+    {
+      "id": "PUB-11",
+      "title": "agent 详情：form 字段类型仅 4 类、options 仅 select、invokeHint 文案；草稿/下架 slug → 601",
+      "trace": "contracts/02 §3.14 · docs/03 §5.1(详情字段完整)",
+      "status": "PASS",
+      "detail": "form=3 types OK",
+      "ms": 135
+    },
+    {
+      "id": "PUB-12",
+      "title": "search：五组结构、上限 10/6/8/6/6、group.total 全量、items 截断、空 q=200 空结果、type 单组",
+      "trace": "contracts/02 §3.15 · docs/03 §5.1(五类命中)",
+      "status": "PASS",
+      "detail": "五组口径 OK",
+      "ms": 198
+    },
+    {
+      "id": "PUB-13",
+      "title": "legal 三类型返回新口径内容；非法 type → 601",
+      "trace": "contracts/02 §3.16 · docs/03 §5.1(协议新口径)",
+      "status": "PASS",
+      "detail": "3 类型 OK",
+      "ms": 14
+    },
+    {
+      "id": "PUB-14",
+      "title": "无效/后台令牌访问 public → 按游客 200，不得 401 阻断",
+      "trace": "contracts/02 §1.2 public 行 · docs/ui/02 §1",
+      "status": "PASS",
+      "detail": "无效令牌未阻断",
+      "ms": 52
+    },
+    {
+      "id": "PUB-15",
+      "title": "只读接口 P95 ≤ 300ms（采样 nav/categories + agents）",
+      "trace": "docs/03 §5.4(P95) · contracts/02 §7",
+      "status": "PASS",
+      "detail": "P95=49ms n=40",
+      "ms": 773
+    },
+    {
+      "id": "PUB-16",
+      "title": "后台写操作 → 前台缓存失效同步（下架即隐藏）",
+      "trace": "contracts/02 §3 引言/§1.2 · docs/03 §5.1(停用同步隐藏)/§5.2(实时同步)",
+      "status": "SKIP",
+      "detail": "依赖后台登录（ADM-01，等 WP-02）与内容写接口（WP-02）",
+      "ms": 1
+    },
+    {
+      "id": "QUO-01",
+      "title": "quote·有可用免费额度 → costPreview=free、canInvoke=true、freeQuota.remaining>0",
+      "trace": "contracts/02 §5.1 · docs/03 §5.4(额度优先)",
+      "status": "BLOCKED",
+      "detail": "门户注册未实现（等 WP-04）",
+      "ms": 84
+    },
+    {
+      "id": "QUO-02",
+      "title": "quote·无额度需积分且余额充足 → costPreview=points",
+      "trace": "contracts/02 §5.1/§2.3",
+      "status": "BLOCKED",
+      "detail": "门户注册未实现（等 WP-04）",
+      "ms": 99
+    },
+    {
+      "id": "QUO-03",
+      "title": "quote·免费工具 pointsPerCall=0 → costPreview=free_tool（若存在样本）",
+      "trace": "contracts/02 §5.1",
+      "status": "BLOCKED",
+      "detail": "门户注册未实现（等 WP-04）",
+      "ms": 81
+    },
+    {
+      "id": "QUO-04",
+      "title": "quote·余额不足 → canInvoke=false 且 shortagePoints=pointsPerCall-balance",
+      "trace": "contracts/02 §5.1/§2.3 第 3 条 · docs/ui/02 §1(P-积分不足)",
+      "status": "BLOCKED",
+      "detail": "门户注册未实现（等 WP-04）",
+      "ms": 74
+    },
+    {
+      "id": "QUO-05",
+      "title": "quote·不存在/已下架 agentId → 601「该工具已下架或不存在」",
+      "trace": "contracts/02 §5.1/§1.3",
+      "status": "BLOCKED",
+      "detail": "门户注册未实现（等 WP-04）",
+      "ms": 62
+    },
+    {
+      "id": "QUO-06",
+      "title": "quote·未登录 → 401 固定文案，不整页语义",
+      "trace": "contracts/02 §1.2/§1.3",
+      "status": "PASS",
+      "detail": "401 拦截",
+      "ms": 2
+    },
+    {
+      "id": "INV-01",
+      "title": "invoke 成功：SSE 序列 meta→content→done、终态字段与响应头口径",
+      "trace": "contracts/02 §5.2 · docs/03 §5.4(端到端) · WP-06 桩(C3=B)",
+      "status": "SKIP",
+      "detail": "QA1_RUN_LIVE_INVOKE=0（真实调用产生扣费，联调窗口执行）",
+      "ms": 1
+    },
+    {
+      "id": "INV-02",
+      "title": "计费顺序：有额度→costQuota=1/costPoints=0 且无积分流水",
+      "trace": "contracts/02 §2.3 第 1 条/§5.4.3 · docs/05 §7.1",
+      "status": "SKIP",
+      "detail": "依赖 INV-01 成功调用",
+      "ms": 0
+    },
+    {
+      "id": "INV-03",
+      "title": "invoke·余额不足 → 500「积分不足，还差 {n} 积分」且不建记录不写流水",
+      "trace": "contracts/02 §2.3 第 3 条/§5.2 前置校验④",
+      "status": "SKIP",
+      "detail": "需低余额专用账号 + 真实 invoke 端点（M4 造数）",
+      "ms": 0
+    },
+    {
+      "id": "INV-04",
+      "title": "invoke·输入校验组：必填缺失/select 非法值 → 500 契约文案；多余 key 忽略",
+      "trace": "contracts/02 §5.2 前置校验③ · docs/03 §5.4",
+      "status": "SKIP",
+      "detail": "联调窗口执行",
+      "ms": 0
+    },
+    {
+      "id": "INV-05",
+      "title": "invoke·模型失败 → SSE error「模型调用失败，本次消耗已退回」+ refund 流水成对 + refund_flag",
+      "trace": "contracts/02 §5.2 error/§2.3 第 4 条 · docs/03 §5.4(失败退回)",
+      "status": "SKIP",
+      "detail": "需 WP-06 失败桩开关（C3=B 桩可控）",
+      "ms": 0
+    },
+    {
+      "id": "INV-06",
+      "title": "invoke·超时 → status=3「模型响应超时，本次消耗已退回」；补偿任务扫遗留（>timeout+60s→status2）",
+      "trace": "contracts/02 §5.3 · docs/03 §5.4(超时不挂起)",
+      "status": "SKIP",
+      "detail": "需 WP-06 延迟桩 + 后台 /portal/admin/invocation/reconcile/timeout（ADM-04）",
+      "ms": 0
+    },
+    {
+      "id": "INV-07",
+      "title": "取消生成中调用 → status2 已取消调用+退回；再取消 → 500 当前状态不可取消",
+      "trace": "contracts/02 §5.6 · docs/ui/02 §2(生成中可取消)",
+      "status": "SKIP",
+      "detail": "联调窗口执行（需要长耗时桩制造 status0）",
+      "ms": 0
+    },
+    {
+      "id": "INV-08",
+      "title": "结果仅本人：本人 200 全字段；他人 → 403「无权查看该结果」；不存在 → 601；未登录 401",
+      "trace": "contracts/02 §5.5 · docs/ui/02 §2(仅本人)",
+      "status": "BLOCKED",
+      "detail": "门户注册未实现（等 WP-04）",
+      "ms": 55
+    },
+    {
+      "id": "INV-09",
+      "title": "断线续传：SSE 中途 abort，服务端继续执行落终态，重连以 §5.5 查询为准",
+      "trace": "contracts/02 §5.2 尾注 · docs/03 §5.4",
+      "status": "SKIP",
+      "detail": "联调窗口执行",
+      "ms": 0
+    },
+    {
+      "id": "INV-10",
+      "title": "结果截断：超过 portal.invoke.maxResultLength 的桩输出 → 截断入库、done 仍成功",
+      "trace": "contracts/02 §5.2 done 注 · docs/06 §4.6",
+      "status": "SKIP",
+      "detail": "依赖 WP-06 长文本桩（P2，联调窗口）",
+      "ms": 0
+    },
+    {
+      "id": "INV-11",
+      "title": "用户维度限流：portal.rate.user.perMinute 打满 → 500「操作过于频繁，请稍后再试」",
+      "trace": "contracts/02 §5.2 前置校验⑤ · docs/03 §5.4(限流即时生效)",
+      "status": "BLOCKED",
+      "detail": "门户注册未实现（等 WP-04）",
+      "ms": 71
+    },
+    {
+      "id": "IDEM-01",
+      "title": "成功后同 requestNo 重放：不再扣费，SSE 重放 meta→content→done 且 done.replayed=true",
+      "trace": "contracts/02 §5.4.2 成功分支 · docs/03 §5.4(幂等)",
+      "status": "SKIP",
+      "detail": "QA1_RUN_LIVE_INVOKE=0（幂等组需真实 invoke 端点，随 INV-01 窗口执行）",
+      "ms": 0
+    },
+    {
+      "id": "IDEM-02",
+      "title": "处理中同 requestNo 并发重入 → 普通 JSON 500「该请求正在处理中，请稍候」+data.invocationId",
+      "trace": "contracts/02 §5.4.2 处理中",
+      "status": "SKIP",
+      "detail": "QA1_RUN_LIVE_INVOKE=0（幂等组需真实 invoke 端点，随 INV-01 窗口执行）",
+      "ms": 0
+    },
+    {
+      "id": "IDEM-03",
+      "title": "终态(失败/超时)后同 requestNo → 500 JSON 带 failReason 文案与 status；重试须新号",
+      "trace": "contracts/02 §5.4.2 终态",
+      "status": "SKIP",
+      "detail": "QA1_RUN_LIVE_INVOKE=0（幂等组需真实 invoke 端点，随 INV-01 窗口执行）",
+      "ms": 0
+    },
+    {
+      "id": "IDEM-04",
+      "title": "同 requestNo 不同 agentId/inputs → 500「请求号已被使用」",
+      "trace": "contracts/02 §5.4.2 尾条",
+      "status": "SKIP",
+      "detail": "QA1_RUN_LIVE_INVOKE=0（幂等组需真实 invoke 端点，随 INV-01 窗口执行）",
+      "ms": 0
+    },
+    {
+      "id": "IDEM-05",
+      "title": "uk_biz 唯一性：同一调用 invoke/refund 流水各至多 1 条",
+      "trace": "contracts/02 §5.4.3 · docs/06 §4.4 uk_biz",
+      "status": "SKIP",
+      "detail": "无登录态",
+      "ms": 0
+    },
+    {
+      "id": "BILL-01",
+      "title": "同用户 20 并发（积分近边界）：无超扣、无负余额、记录终态一致",
+      "trace": "contracts/02 §7 并发行 · docs/03 §5.4(并发20路) · 06 §4.3 CHECK",
+      "status": "SKIP",
+      "detail": "无登录态",
+      "ms": 0
+    },
+    {
+      "id": "BILL-02",
+      "title": "账本一致：points == Σ流水；totalEarned/totalUsed 与流水分向累计一致",
+      "trace": "contracts/02 §4.4/§7 账本行 · docs/03 §5.4(账本一致)",
+      "status": "SKIP",
+      "detail": "无登录态",
+      "ms": 0
+    },
+    {
+      "id": "BILL-03",
+      "title": "每日额度惰性重置：period=yyyyMMdd 跨日后旧行过期、新行按配置发放、写 quota_reset 流水",
+      "trace": "contracts/02 §4.8/§2.3 · docs/05 §7.4 · 06 §4.5",
+      "status": "SKIP",
+      "detail": "需后台改 quota 配置 + 时间推进配合（period 造数或次日回归），M4 窗口执行）",
+      "ms": 0
+    },
+    {
+      "id": "BILL-04",
+      "title": "后台对账 /portal/admin/credit/reconcile：正常库 ok=true anomalies=[]；脏数据可检出",
+      "trace": "03-api-admin §6.3 · docs/03 §5.4(对账导出)",
+      "status": "SKIP",
+      "detail": "依赖后台令牌（ADM-01，等 WP-05/07 接口）",
+      "ms": 0
+    },
+    {
+      "id": "ADM-01",
+      "title": "后台登录（/auth/login + clientid:pc + Bearer）与门户令牌互斥复核",
+      "trace": "03 §1/§12.4 · contracts/02 §1.2",
+      "status": "PASS",
+      "detail": "roles=1 反向隔离=403",
+      "ms": 584
+    },
+    {
+      "id": "ADM-02",
+      "title": "积分调账：reason 必填/边界/负余额拦截；成功写 admin_adjust 流水与审计",
+      "trace": "03 §6.3 · docs/03 §5.2(积分调整必填原因)",
+      "status": "SKIP",
+      "detail": "需门户主账号 userId（AUTH 套件后注入）",
+      "ms": 0
+    },
+    {
+      "id": "ADM-03",
+      "title": "积分流水检索（后台）：changeType/userId/time 过滤；operatorName 仅 admin_adjust",
+      "trace": "03 §6.3 record/list",
+      "status": "PASS",
+      "detail": "rows=1",
+      "ms": 69
+    },
+    {
+      "id": "ADM-04",
+      "title": "调用记录：status/outputFormat/keyword 跨用户检索；详情 records 配对与 contentOmitted 截断",
+      "trace": "03 §6.4 · docs/03 §5.2(调用记录查询)",
+      "status": "PASS",
+      "detail": "list=7 detail=1011",
+      "ms": 226
+    },
+    {
+      "id": "ADM-05",
+      "title": "重置演示数据：dev/test 成功且 counts 与 §9 全量口径一致；重置后门户用户 90 积分自洽；prod 禁用以代码评审佐证",
+      "trace": "03 §9 · docs/03 §5.2 末条",
+      "status": "SKIP",
+      "detail": "QA1_RUN_DEMO_RESET=0（整库级危险操作，仅在 PM 指定窗口执行）",
+      "ms": 0
+    },
+    {
+      "id": "ADM-06",
+      "title": "数据守卫文案组：分类/文章/课程/智能体/模型/供应商/MCP/部门(601)/内置参数/角色/字典",
+      "trace": "03 §7/§12.1 · docs/03 §5.2(引用拦截)",
+      "status": "FAIL",
+      "detail": "/portal/admin/agent/1 期望守卫拦截，实际 {\"code\":200,\"msg\":\"操作成功\"}",
+      "ms": 577
+    },
+    {
+      "id": "ADM-07",
+      "title": "供应商列表：modelCount/agentCount 实时出参、无任何密钥字段",
+      "trace": "03 §10 供应商行(增量②) · docs/03 §5.2(7 列无密钥)",
+      "status": "PASS",
+      "detail": "rows=10",
+      "ms": 129
+    },
+    {
+      "id": "ADM-08",
+      "title": "模型管理：modelList?providerCode 过滤生效、agentCount 出参、apiKey 不回显",
+      "trace": "03 §10 模型行(增量③/§12.2)",
+      "status": "PASS",
+      "detail": "models=11",
+      "ms": 191
+    },
+    {
+      "id": "ADM-09",
+      "title": "用户管理两 Tab：userType=sys_user 不混门户用户；门户列表含 lastLoginIp/freeQuotaSummary",
+      "trace": "03 §6.1/§10(增量⑧) · docs/03 §5.2(同表两 Tab)",
+      "status": "PASS",
+      "detail": "sys=0",
+      "ms": 149
+    },
+    {
+      "id": "ADM-10",
+      "title": "权限集合：getInfo 返回 portal:* 权限；低权角色越权 403",
+      "trace": "03 §8 · docs/03 §5.2(权限矩阵)",
+      "status": "SKIP",
+      "detail": "低权角色 403 用例需专建 qa1 只读角色（WP-01 菜单种子合并后执行）；超管 portal:* 全集断言同步启用",
+      "ms": 73
+    },
+    {
+      "id": "ADM-11",
+      "title": "审计日志：调账/发布/上下架等关键操作可在 /monitor/operlog/list 检索",
+      "trace": "03 §6/§9 @Log · docs/03 §5.2(审计检索)",
+      "status": "FAIL",
+      "detail": "{\"code\":403,\"msg\":\"没有访问权限，请联系管理员授权\"}",
+      "ms": 39
+    },
+    {
+      "id": "ADM-12",
+      "title": "AI 工具组合保存守卫：供应商停用/模型跨供应商/类别不符/MCP 停用 → 保存拦截含具体原因",
+      "trace": "03 §5(组合保存) · docs/03 §5.2(AI 接入配置)",
+      "status": "BLOCKED",
+      "detail": "依赖 WP-02 /portal/admin/agent 组合保存接口落地后执行（用例已设计，见 11a 文档 ADM-12）",
+      "ms": 0
+    },
+    {
+      "id": "ADM-13",
+      "title": "课程首页固定位只读：course 无 home_flag 写入口",
+      "trace": "03 §4.4(增量⑥) · docs/03 §5.2(固定位不可配置)",
+      "status": "PASS",
+      "detail": "只读口径初验",
+      "ms": 96
+    },
+    {
+      "id": "ADM-14",
+      "title": "密钥安全扫描：本轮全部接口响应与日志抽样无明文 API Key/口令",
+      "trace": "docs/03 §5.4(密钥安全) · contracts/02 §7",
+      "status": "SKIP",
+      "detail": "M4 回归时对 report/*.json 与后端 logs/ 跑正则扫描（sk-|Bearer [A-Za-z0-9]{20,}|password=）",
+      "ms": 1
+    },
+    {
+      "id": "ADM-15",
+      "title": "参数即时生效：后台改 portal.rate.user.perMinute/portal.invoke.timeout → 短 TTL 后新阈值生效",
+      "trace": "03 §6.2 注 · docs/03 §5.4(限流即时)",
+      "status": "BLOCKED",
+      "detail": "依赖 WP-02 sys_config 写路径与 INV-11/INV-06 复跑（联调窗口执行）",
+      "ms": 0
+    },
+    {
+      "id": "ADM-16",
+      "title": "初始化脚本可重复执行复核：V1.0.0–V1.0.5 复跑幂等、表数 85→98、关键表行数=§9 口径",
+      "trace": "docs/03 §5.4(脚本可重复) · 03-api-admin §9/§8 · WP-01 交付验收",
+      "status": "SKIP",
+      "detail": "WP-01 合入后由 QA 用只读账号连 114 MySQL 复核（information_schema 计数 + 二次执行无报错），脚本在 tools/db-check 补位",
+      "ms": 0
+    },
+    {
+      "id": "WPC-01",
+      "title": "未登录访问后台一律 401（取令牌之前探测）",
+      "trace": "03 §2 · docs/03 §5.2",
+      "status": "PASS",
+      "detail": "2/2 401",
+      "ms": 4
+    },
+    {
+      "id": "WPC-02",
+      "title": "overview 卡片口径：站点 44 / 智能体 26",
+      "trace": "03 §3.1 · V1.0.x 种子",
+      "status": "FAIL",
+      "detail": "agentTotal 期望 26，实际 29",
+      "ms": 721
+    },
+    {
+      "id": "WPC-03",
+      "title": "overview trend 三序列等长 30 且缺日补 0",
+      "trace": "03 §3.1 trend",
+      "status": "PASS",
+      "detail": "30/30/30",
+      "ms": 178
+    },
+    {
+      "id": "WPC-04",
+      "title": "overview days 越界收敛为 7 日窗",
+      "trace": "03 §3.1 days",
+      "status": "PASS",
+      "detail": "7",
+      "ms": 198
+    },
+    {
+      "id": "WPC-05",
+      "title": "category/list 返回 8 个启用分类",
+      "trace": "03 §4.1 · 字典 portal_nav_category_code",
+      "status": "PASS",
+      "detail": "rows=8",
+      "ms": 118
+    },
+    {
+      "id": "WPC-06",
+      "title": "category/list 的 siteCount 合计等于上架站点数 44",
+      "trace": "03 §4.1 siteCount",
+      "status": "PASS",
+      "detail": "sum=44",
+      "ms": 0
+    },
+    {
+      "id": "WPC-07",
+      "title": "category/{id} 详情出参 categoryCode",
+      "trace": "03 §4.1",
+      "status": "PASS",
+      "detail": "market",
+      "ms": 92
+    },
+    {
+      "id": "WPC-08",
+      "title": "nav/list 上架站点 44 条",
+      "trace": "03 §4.2",
+      "status": "PASS",
+      "detail": "total=44",
+      "ms": 133
+    },
+    {
+      "id": "WPC-09",
+      "title": "nav/list?categoryId 过滤数与分类 siteCount 一致",
+      "trace": "03 §4.2 过滤",
+      "status": "PASS",
+      "detail": "categoryId=1 → 6",
+      "ms": 127
+    },
+    {
+      "id": "WPC-10",
+      "title": "nav/{id} 布尔与标签数组型别（official/hot 为 bool，tags 为数组）",
+      "trace": "03 §4.2 出参",
+      "status": "PASS",
+      "detail": "official=false tags=3",
+      "ms": 91
+    },
+    {
+      "id": "WPC-11",
+      "title": "news/channel/list 三频道且 articleCount 合计 12",
+      "trace": "03 §4.3",
+      "status": "PASS",
+      "detail": "channels=3 sum=12",
+      "ms": 106
+    },
+    {
+      "id": "WPC-12",
+      "title": "article/list 12 条且不回显正文 content",
+      "trace": "03 §4.3 列表瘦身",
+      "status": "PASS",
+      "detail": "total=12",
+      "ms": 93
+    },
+    {
+      "id": "WPC-13",
+      "title": "article/{id} 详情返回 content",
+      "trace": "03 §4.3",
+      "status": "PASS",
+      "detail": "len=184",
+      "ms": 86
+    },
+    {
+      "id": "WPC-14",
+      "title": "course/list 6 门且 outlineCount 合计 29",
+      "trace": "03 §4.4",
+      "status": "PASS",
+      "detail": "total=6 sum=29",
+      "ms": 98
+    },
+    {
+      "id": "WPC-15",
+      "title": "course/{id} 大纲 6 节按 sortOrder 升序",
+      "trace": "03 §4.4",
+      "status": "PASS",
+      "detail": "1..6",
+      "ms": 100
+    },
+    {
+      "id": "WPC-16",
+      "title": "agent/list 26 条",
+      "trace": "03 §5",
+      "status": "FAIL",
+      "detail": "期望 26，实际 29",
+      "ms": 135
+    },
+    {
+      "id": "WPC-17",
+      "title": "agent/list?publishStatus=0 命中 24 条上架",
+      "trace": "03 §5 publishStatus",
+      "status": "PASS",
+      "detail": "total=24",
+      "ms": 126
+    },
+    {
+      "id": "WPC-18",
+      "title": "agent/list?providerCode 过滤有效（按绑定模型反查供应商）",
+      "trace": "03 §5 providerCode",
+      "status": "PASS",
+      "detail": "custom_api → 29",
+      "ms": 103
+    },
+    {
+      "id": "WPC-19",
+      "title": "agent/list 行字段型别：mcpToolIds 数组 / homeFlag 布尔 / rating 数值",
+      "trace": "03 §5 出参",
+      "status": "FAIL",
+      "detail": "Cannot read properties of undefined (reading 'slice')",
+      "ms": 1
+    },
+    {
+      "id": "WPC-20",
+      "title": "agent/{id} 详情含 fields 与 highlights",
+      "trace": "03 §5 详情",
+      "status": "PASS",
+      "detail": "fields=4 highlights=3",
+      "ms": 89
+    },
+    {
+      "id": "WPC-21",
+      "title": "agent/{id}/fields 按 sortOrder 非空返回",
+      "trace": "03 §5 fields",
+      "status": "PASS",
+      "detail": "n=4",
+      "ms": 89
+    },
+    {
+      "id": "WPC-22",
+      "title": "【收口②】公开字段候选值实取 portal_agent_field.options_json，且前后台同源",
+      "trace": "03 §5 fields · 02 §3.4 FieldDef",
+      "status": "FAIL",
+      "detail": "公开详情缺字段 country",
+      "ms": 205
+    },
+    {
+      "id": "WPC-23",
+      "title": "user/portal/list 仅 app_user 且带额度汇总",
+      "trace": "03 §6.1",
+      "status": "PASS",
+      "detail": "rows=20",
+      "ms": 89
+    },
+    {
+      "id": "WPC-24",
+      "title": "user/portal/{id} 返回 quotas 与 recentRecords 数组",
+      "trace": "03 §6.1 详情",
+      "status": "PASS",
+      "detail": "quotas=0 records=1",
+      "ms": 167
+    },
+    {
+      "id": "WPC-25",
+      "title": "/system/user/list?userType=sys_user 过滤生效且不少于 4 个后台账号",
+      "trace": "03 §10 门面补丁",
+      "status": "FAIL",
+      "detail": "过滤失败：code=403 total=undefined",
+      "ms": 60
+    },
+    {
+      "id": "WPC-26",
+      "title": "/system/model/list 出参补 status/maxOutput/agentCount",
+      "trace": "03 §10 · §12.2",
+      "status": "PASS",
+      "detail": "3/3",
+      "ms": 107
+    },
+    {
+      "id": "WPC-27",
+      "title": "/system/provider/list 出参补 modelCount/agentCount",
+      "trace": "03 §10 · §12.1",
+      "status": "PASS",
+      "detail": "provider=deepseek",
+      "ms": 99
+    },
+    {
+      "id": "WPC-28",
+      "title": "分类重复编码 → 「已存在」",
+      "trace": "03 §4.1",
+      "status": "PASS",
+      "detail": "分类编码已存在",
+      "ms": 162
+    },
+    {
+      "id": "WPC-29",
+      "title": "分类非法编码 → 「不在允许范围」",
+      "trace": "03 §4.1 字典白名单",
+      "status": "PASS",
+      "detail": "分类编码不在允许范围",
+      "ms": 110
+    },
+    {
+      "id": "WPC-30",
+      "title": "§7 分类删除守卫 → 含被引用站点数 {n}",
+      "trace": "03 §7 · §12.1",
+      "status": "PASS",
+      "detail": "该分类下有 6 个站点，请先移除或迁移站点",
+      "ms": 103
+    },
+    {
+      "id": "WPC-31",
+      "title": "分类编码被站点引用时不可修改",
+      "trace": "03 §4.1",
+      "status": "PASS",
+      "detail": "分类编码已被站点引用，不可修改",
+      "ms": 116
+    },
+    {
+      "id": "WPC-32",
+      "title": "站点非法链接 → http(s) 协议文案",
+      "trace": "03 §4.2",
+      "status": "PASS",
+      "detail": "来源链接须为合法的 http(s) 地址",
+      "ms": 114
+    },
+    {
+      "id": "WPC-33",
+      "title": "站点分类不存在 → 「分类不存在或已停用」",
+      "trace": "03 §4.2",
+      "status": "PASS",
+      "detail": "分类不存在或已停用",
+      "ms": 122
+    },
+    {
+      "id": "WPC-34",
+      "title": "文章发布缺来源 → 「发布必须填写来源」",
+      "trace": "03 §4.3",
+      "status": "PASS",
+      "detail": "发布必须填写来源",
+      "ms": 178
+    },
+    {
+      "id": "WPC-35",
+      "title": "文章日期格式校验提示含 yyyy-MM-dd",
+      "trace": "03 §4.3",
+      "status": "PASS",
+      "detail": "发布日期格式应为 yyyy-MM-dd",
+      "ms": 143
+    },
+    {
+      "id": "WPC-36",
+      "title": "§7 已发布文章须先下架才可删除",
+      "trace": "03 §7 · §12.1",
+      "status": "PASS",
+      "detail": "已发布文章不可删除，请先下架",
+      "ms": 91
+    },
+    {
+      "id": "WPC-37",
+      "title": "课程缺讲师拦截",
+      "trace": "03 §4.4",
+      "status": "PASS",
+      "detail": "讲师不能为空",
+      "ms": 133
+    },
+    {
+      "id": "WPC-38",
+      "title": "§7 已上架课程须先下架才可删除",
+      "trace": "03 §7 · §12.1",
+      "status": "PASS",
+      "detail": "已上架课程不可删除，请先下架",
+      "ms": 78
+    },
+    {
+      "id": "WPC-39",
+      "title": "智能体 slug 格式校验",
+      "trace": "03 §5 SLUG 正则",
+      "status": "PASS",
+      "detail": "平台调用编码格式不正确",
+      "ms": 174
+    },
+    {
+      "id": "WPC-40",
+      "title": "智能体 slug 唯一校验",
+      "trace": "03 §5",
+      "status": "PASS",
+      "detail": "平台调用编码已存在",
+      "ms": 125
+    },
+    {
+      "id": "WPC-41",
+      "title": "智能体计费参数越界拦截",
+      "trace": "03 §5 计费",
+      "status": "PASS",
+      "detail": "计费参数不合法",
+      "ms": 135
+    },
+    {
+      "id": "WPC-42",
+      "title": "智能体绑定不存在模型拦截",
+      "trace": "03 §5 模型守卫",
+      "status": "PASS",
+      "detail": "所选模型不存在",
+      "ms": 179
+    },
+    {
+      "id": "WPC-43",
+      "title": "§7 智能体删除守卫：含调用记录条数 {n}",
+      "trace": "03 §5 DELETE · §12.1",
+      "status": "PASS",
+      "detail": "该智能体已有 3 条调用记录，不可删除，请改为下架",
+      "ms": 135
+    },
+    {
+      "id": "WPC-44",
+      "title": "发布状态枚举校验（非 0/1/2 拒绝）",
+      "trace": "03 §5 publishStatus",
+      "status": "PASS",
+      "detail": "发布状态不合法",
+      "ms": 130
+    },
+    {
+      "id": "WPC-45",
+      "title": "select 字段无候选值拦截「必须提供选项」",
+      "trace": "03 §5 fields",
+      "status": "PASS",
+      "detail": "下拉字段必须提供选项",
+      "ms": 202
+    },
+    {
+      "id": "WPC-46",
+      "title": "§7 模型删除守卫：含被智能体绑定数 {n}（基线门面补丁）",
+      "trace": "03 §7 · §12.1",
+      "status": "PASS",
+      "detail": "该模型已被 29 个智能体绑定，不可删除",
+      "ms": 71
+    },
+    {
+      "id": "WPC-47",
+      "title": "§7 供应商删除守卫：同时返回模型数与智能体数",
+      "trace": "03 §7 · §12.1",
+      "status": "PASS",
+      "detail": "该供应商下存在 3 个模型、0 个智能体，不可删除",
+      "ms": 84
+    },
+    {
+      "id": "WPC-48",
+      "title": "§7 门户用户基线删除被拦截 + 非法启停状态拒绝",
+      "trace": "03 §6.1 · §12.1",
+      "status": "FAIL",
+      "detail": "删除守卫缺失：{\"code\":500,\"msg\":\"没有权限访问用户数据！\"}",
+      "ms": 109
+    },
+    {
+      "id": "WPC-49",
+      "title": "【收口③】/mcp/tool 删除守卫查 agent_info.mcp_tool_ids 引用",
+      "trace": "03 §7 · §12.1 MCP 工具",
+      "status": "PASS",
+      "detail": "tool=7 → 该 MCP 工具已被 2 个智能体引用，不可删除",
+      "ms": 652
+    },
+    {
+      "id": "WPC-50",
+      "title": "【收口①】发布守卫只查 agent_info.status=0、不查 publish_status",
+      "trace": "03 §5 PUT /publishStatus · PM V3.22 ①",
+      "status": "FAIL",
+      "detail": "首次上架应 200：{\"code\":400,\"msg\":\"请求参数格式错误\"}",
+      "ms": 355
+    },
+    {
+      "id": "WPC-51",
+      "title": "§3.3 前台可见站点=44（后台增删后缓存已失效）",
+      "trace": "02 §3.3 · 03 §3.3",
+      "status": "PASS",
+      "detail": "total=44",
+      "ms": 21
+    },
+    {
+      "id": "WPC-52",
+      "title": "站点新增→检索→下架→删除闭环可用",
+      "trace": "03 §4.2",
+      "status": "PASS",
+      "detail": "id=49 已清理",
+      "ms": 652
+    },
+    {
+      "id": "WPC-53",
+      "title": "字段整体覆盖保存后回读顺序与 select 候选值保真",
+      "trace": "03 §5 PUT /{id}/fields",
+      "status": "FAIL",
+      "detail": "覆盖保存失败：{\"code\":500,\"msg\":\"请求参数类型不匹配\"}",
+      "ms": 456
+    },
+    {
+      "id": "WPC-54",
+      "title": "首页固定位保存生效（homeFlag/homeSort）",
+      "trace": "03 §5 PUT /home",
+      "status": "PASS",
+      "detail": "homeFlag=true homeSort=3",
+      "ms": 485
+    },
+    {
+      "id": "WPC-55",
+      "title": "门户用户启停可生效并回滚",
+      "trace": "03 §6.1 status",
+      "status": "FAIL",
+      "detail": "启停链路异常：off=200 status=0 on=200",
+      "ms": 513
+    },
+    {
+      "id": "WPC-56",
+      "title": "§9 demo/reset 计数与 V1.0.x 种子一致且重置后前台仍 44",
+      "trace": "03 §9 · docs/07 V3.5 ③",
+      "status": "SKIP",
+      "detail": "整库级重置需 QA1_RUN_DEMO_RESET=1 且 PM 许可",
+      "ms": 1
+    },
+    {
+      "id": "REG-01",
+      "title": "DEF-REG-01 锁死：契约 02 §4.1 形态（仅 email+password）注册应成功",
+      "trace": "contracts/02 §4.1 · PM V3.27 冲突 B（虚竹待改）",
+      "status": "PASS",
+      "detail": "",
+      "ms": 873
+    },
+    {
+      "id": "REG-02",
+      "title": "D-2·参数缺失计数：缺 email → 200/500「email不能为空」",
+      "trace": "contracts/02 §1.3 参数缺失行 · 04 契约 v1.1",
+      "status": "PASS",
+      "detail": "",
+      "ms": 87
+    },
+    {
+      "id": "REG-03",
+      "title": "D-2·参数缺失计数：空白 email → 200/500「email不能为空」（与缺字段同文案）",
+      "trace": "contracts/02 §1.3/§4.1",
+      "status": "PASS",
+      "detail": "",
+      "ms": 51
+    },
+    {
+      "id": "REG-04",
+      "title": "D-2·格式不符计数：非法格式 → 200/500「请输入正确的邮箱地址」（与缺失文案可区分）",
+      "trace": "contracts/02 §4.1",
+      "status": "PASS",
+      "detail": "",
+      "ms": 357
+    },
+    {
+      "id": "REG-05",
+      "title": "D-2·重复注册计数：已注册邮箱（大小写不敏感）→ 200/500「该邮箱已注册，请直接登录」",
+      "trace": "contracts/02 §4.1 · 与缺失/格式分列计数",
+      "status": "BLOCKED",
+      "detail": "重复邮箱：命中 register IP 限流（契约 02 §4.1，10 次/分钟），本分支未取到样本",
+      "ms": 803
+    },
+    {
+      "id": "REG-06",
+      "title": "计数口径核验：三条 D-2 分支互不串文案（分列计数的依据）",
+      "trace": "PM V3.27 冲突 A",
+      "status": "BLOCKED",
+      "detail": "命中 register IP 限流（缺失 分支未取到样本）——同 IP 60s 内注册调用超阈值所致",
+      "ms": 57
+    },
+    {
+      "id": "E6-01",
+      "title": "基线读数：`portal.*` 是否存在同租户重复行（脏数据核查，不放宽断言）",
+      "trace": "docs/06 §5 第 8 条 · V1.0.6",
+      "status": "BLOCKED",
+      "detail": "联调账号缺权限，GET /system/config/list 不可达（实测 {\"code\":403,\"msg\":\"没有访问权限，请联系管理员授权\"}）",
+      "ms": 564
+    },
+    {
+      "id": "E6-02",
+      "title": "E6 收紧：同租户新增同名 config_key → 应返回唯一键冲突（预期收紧，非缺陷）",
+      "trace": "PM V3.25/V3.27 · 契约 01 v1.1 E6",
+      "status": "BLOCKED",
+      "detail": "联调账号缺权限，POST /system/config 不可达（实测 {\"code\":403,\"msg\":\"没有访问权限，请联系管理员授权\"}）",
+      "ms": 47
+    },
+    {
+      "id": "E6-03",
+      "title": "清理 E6 探针参数行并回读确认",
+      "trace": "测试副作用隔离",
+      "status": "BLOCKED",
+      "detail": "联调账号缺权限，清理回读 不可达（实测 {\"code\":403,\"msg\":\"没有访问权限，请联系管理员授权\"}）",
+      "ms": 43
+    },
+    {
+      "id": "ADM-90",
+      "title": "DEF-ADM-01 锁死：契约 02 §1.1 反向锚定形态（无 tenantId）后台登录应可用",
+      "trace": "contracts/02 §1.1 · PasswordLoginBody",
+      "status": "FAIL",
+      "detail": "DEF-ADM-01 未修：不带 tenantId 的基线形态登录返回 code=500 msg=「请求处理失败」（契约未列该字段，QA 侧靠 QA1_ADMIN_TENANT 绕过）",
+      "ms": 6
+    },
+    {
+      "id": "KEY-01",
+      "title": "模型列表出参含 apiKeyConfigured 布尔位（PM V3.26 裁定 A，乔峰待补）",
+      "trace": "contracts/03 §4.2/§10 v1.1",
+      "status": "FAIL",
+      "detail": "契约 03 v1.1 未落地：23/23 行缺布尔位 apiKeyConfigured（前端「待配置」无权威判据）",
+      "ms": 121
+    },
+    {
+      "id": "KEY-02",
+      "title": "模型出参不得回显 apiKey 或掩码（契约 03 v1.1 硬约束，含详情接口）",
+      "trace": "contracts/03 v1.1 · WRITE_ONLY · 安全",
+      "status": "FAIL",
+      "detail": "DEF-MDL-01 安全越界：GET /system/model/{id} 回显 apiKey 字段（PRESENT len=117 masked=false，非掩码形态），违反契约 03 v1.1「apiKey 一律不回显、掩码也不返回」；值未记录于本报告",
+      "ms": 194
+    },
+    {
+      "id": "SEED-90",
+      "title": "供应商口径：provider_code 三行存在且 custom_api.api_host 指工作区网关",
+      "trace": "PM V3.27 冲突 C",
+      "status": "PASS",
+      "detail": "custom_api.api_host 已落（75 字符）",
+      "ms": 155
+    },
+    {
+      "id": "SEED-91",
+      "title": "库态漂移检测：可见模型数应为种子态 8（model_show=Y），并如实报实测偏差",
+      "trace": "docs/03 §5.2 · PM V3.27",
+      "status": "BLOCKED",
+      "detail": "被测库非种子态：chat_model 合计 23 行（可见 15 / 隐藏 8），供应商 13 行；docs/03 §5.2 口径为 8 可见 + 1 停用。计数类断言须在 demo/reset 后复跑，当前按环境漂移上报，不判产品缺陷",
+      "ms": 250
+    }
+  ]
+}

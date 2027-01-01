@@ -22,12 +22,11 @@ async function ensurePortal(ctx) {
     ctx.users.portal = { email: cfg.portal.email };
     return ctx.tokens.portal;
   }
-  // 无预置账号：现场注册 qa1_ 邮箱账号（接口注册本身是被测项 AUTH-01，这里作为依赖后备）
-  const reg = await d.registerUser(d.uniqueEmail('main'), d.strongPassword());
-  if (http.endpointMissing(reg)) blocked('POST /auth/portal/register 未实现（等 WP-04）');
-  if (!reg.r || reg.r.code !== 200) blocked(`注册后备失败：${reg.redacted}`);
-  ctx.tokens.portal = reg.r.data.access_token;
-  ctx.users.portal = { email: reg.r.data.email };
+  // 无预置账号：取共享夹具账号（接口注册本身由 AUTH-01/02 与 REG-* 直接测，这里只作依赖后备）
+  let fx;
+  try { fx = await d.portalFixture(); } catch (e) { blocked(`注册后备失败：${e.message}`); }
+  ctx.tokens.portal = fx.token;
+  ctx.users.portal = { email: fx.email };
   return ctx.tokens.portal;
 }
 
