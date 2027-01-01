@@ -341,6 +341,63 @@ class PortalAgentAdminServiceImplTest {
             assertThrows(ServiceException.class, () -> service.detail(9L)).getMessage());
     }
 
+    @Test
+    void publishGuardRejectsDisabledAgentInfo() {
+        when(extMapper.selectOne(any())).thenReturn(ext(20003L, 7L));
+        Agent offline = agent(20003L);
+        offline.setStatus("1");
+        when(agentMapper.selectById(20003L)).thenReturn(offline);
+
+        assertEquals("智能体已停用，无法上架",
+            assertThrows(ServiceException.class, () -> service.changePublishStatus(publish(20003L, "0"))).getMessage());
+        verify(extMapper, never()).update(isNull(), any());
+        verify(cacheEvictor, never()).agent();
+    }
+
+    @Test
+    void publishGuardReadsAgentInfoStatusOnlyNotCurrentPublishStatus() {
+        PortalAgentExt draft = ext(20004L, 8L);
+        draft.setPublishStatus("2");
+        when(extMapper.selectOne(any())).thenReturn(draft);
+        when(agentMapper.selectById(20004L)).thenReturn(agent(20004L));
+
+        service.changePublishStatus(publish(20004L, "0"));
+        verify(extMapper).update(isNull(), any());
+        verify(cacheEvictor).agent();
+
+        // 同态重复提交（已上架再上架）幂等放行：守卫不看 publish_status 当前值
+        service.changePublishStatus(publish(20004L, "0"));
+        // 停用智能体允许下架/转草稿
+        Agent offline = agent(20004L);
+        offline.setStatus("1");
+        when(agentMapper.selectById(20004L)).thenReturn(offline);
+        service.changePublishStatus(publish(20004L, "2"));
+    }
+
+    @Test
+    void saveWithPublishStatusAppliesSameAgentInfoStatusGuard() {
+        stubHappyPath();
+        when(extMapper.selectOne(any())).thenReturn(ext(1L, 9L));
+        Agent offline = agent(1L);
+        offline.setStatus("1");
+        when(agentMapper.selectById(1L)).thenReturn(offline);
+
+        PortalAdminBo.AgentSave bo = valid();
+        bo.setId(1L);
+        bo.setPublishStatus("0");
+        assertEquals("智能体已停用，无法上架", assertThrows(ServiceException.class, () -> service.save(bo)).getMessage());
+
+        bo.setPublishStatus("1");
+        assertEquals(Long.valueOf(1L), service.save(bo));
+    }
+
+    private PortalAdminBo.AgentPublish publish(Long id, String publishStatus) {
+        PortalAdminBo.AgentPublish bo = new PortalAdminBo.AgentPublish();
+        bo.setId(id);
+        bo.setPublishStatus(publishStatus);
+        return bo;
+    }
+
     private PortalAdminBo.AgentHome home(Long id) {
         PortalAdminBo.AgentHome bo = new PortalAdminBo.AgentHome();
         bo.setId(id);

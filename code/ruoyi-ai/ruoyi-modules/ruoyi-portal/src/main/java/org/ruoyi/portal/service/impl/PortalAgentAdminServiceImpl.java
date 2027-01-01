@@ -118,6 +118,9 @@ public class PortalAgentAdminServiceImpl implements IPortalAgentAdminService {
             if (agent == null) {
                 throw new ServiceException("智能体不存在或已删除");
             }
+            if ("0".equals(StringUtils.trim(bo.getPublishStatus()))) {
+                requirePublishable(agent);
+            }
             UpdateWrapper<Agent> update = Wrappers.<Agent>update()
                 .eq("id", agent.getId())
                 .set("agent_name", StringUtils.trim(bo.getAgentName()))
@@ -144,6 +147,9 @@ public class PortalAgentAdminServiceImpl implements IPortalAgentAdminService {
         String status = StringUtils.trim(bo.getPublishStatus());
         if (!List.of("0", "1", "2").contains(status)) {
             throw new ServiceException("发布状态不合法");
+        }
+        if ("0".equals(status)) {
+            requirePublishable(agentMapper.selectById(ext.getAgentId()));
         }
         extMapper.update(null, Wrappers.<PortalAgentExt>update()
             .eq("id", ext.getId())
@@ -249,6 +255,16 @@ public class PortalAgentAdminServiceImpl implements IPortalAgentAdminService {
     private void requirePublishStatus(String publishStatus) {
         if (StringUtils.isNotBlank(publishStatus) && !List.of("0", "1", "2").contains(publishStatus)) {
             throw new ServiceException("发布状态不合法");
+        }
+    }
+
+    /**
+     * 发布守卫（03 §5 PUT /publishStatus）：上架仅以 {@code agent_info.status='0'} 为准，
+     * 不参考 {@code portal_agent_ext.publish_status} 当前值（同态提交幂等放行）。
+     */
+    private void requirePublishable(Agent agent) {
+        if (agent == null || !"0".equals(agent.getStatus())) {
+            throw new ServiceException("智能体已停用，无法上架");
         }
     }
 
