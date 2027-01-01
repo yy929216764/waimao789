@@ -35,6 +35,10 @@
 | `resultCount` | `.result-count` | `pages/SearchView.vue`（`aria-live="polite"`） | 顶层命中总数行 |
 | `resultList` | `.result-list` | `pages/SearchView.vue` | 组内结果列表 |
 | `groupFailed` | `.group-failed` | `pages/SearchView.vue`（`role="status"`） | v1.1.1 已登记类名，本笔转正式 fixture 键 |
+| `emptyLinkItems` | `.search-empty .empty-links > a` | `pages/SearchView.vue` | 空态快捷入口计数（容器为 `emptyLinks`） |
+| `sandboxRoot` | `iframe[sandbox]`（即 SEL.resultFrame，`SandboxFrame.vue:127`） | `components/tool/SandboxFrame.vue` | 沙箱根：逐字 `allow-scripts`、无 `allow-same-origin`、`referrerpolicy="no-referrer"` |
+| `sandboxFallback` | `.sandbox-fallback` | `components/tool/SandboxFrame.vue`（脚本异常/超时降级分支） | 文案「看板加载失败」级；查看源码 + 重新生成两按钮可点 |
+| `sandboxSourceView` | `.fallback-actions` 内文案「查看源码/收起源码」按钮（无专用类名，按 role+文案定位） | `SandboxFrame.vue:111–112` | C 域 TC-C05 断言位；同排「重新生成」主按钮 |
 | `msgNavEmptyTitle` | `.empty-state h2` 文案「没有符合条件的站点」 | `pages/NavsView.vue` | 文案锚点，逐字断言 |
 | `btnRetry` | `.fail-state .btn-primary` 文案「重试」 | `pages/ContentsView.vue` / `pages/CoursesView.vue` | 加载失败重试（docs/ui/02【已采纳】） |
 

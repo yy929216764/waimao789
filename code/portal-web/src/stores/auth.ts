@@ -77,7 +77,8 @@ export const useAuthStore = defineStore('auth', () => {
       email: vo.email,
       nickname: vo.nickname,
       avatar: vo.avatar,
-      points: vo.points,
+      // 联调实测（V3.42·乔峰）：登录信封数值字段运行时可能为字符串——Number 容错、不改数值语义
+      points: Number(vo.points) || 0,
     }
     writeStorage(USER_STORAGE_KEY, JSON.stringify(user.value))
   }

@@ -9,7 +9,7 @@ Modes
   preflight    run step 0 only (read-only) and apply the script's own gate
   apply        run steps 1-5 in order, capture the step 3 / step 5 outputs
   verify       re-run the read-only checks (safe to run repeatedly)
-  rollback     run R1.0.6 (drop index -> restore backup rows -> drop backup table)
+  rollback     run R1.0.6 (drop index -> restore backup rows -> drop backup table); requires --yes
 
 Credentials are read from ``.local-creds/db.env`` (gitignored at .gitignore:63)
 and are never printed. Search order: ``--env PATH``, then ``./<.local-creds/db.env>``
@@ -363,11 +363,16 @@ def main():
                     nargs="?", default="split-check")
     ap.add_argument("--env", help="path to db.env (default: ./.local-creds/db.env, then <repo root>/.local-creds/db.env)")
     ap.add_argument("--sql-dir", default=SQL_DIR_DEFAULT, help="directory holding the portal SQL scripts")
+    ap.add_argument("--yes", action="store_true",
+                    help="explicit confirmation, required by 'rollback' (drops the unique index; PM V3.42 suggestion)")
     args = ap.parse_args()
 
     try:
         if args.mode == "split-check":
             return mode_split_check(args.sql_dir)
+        if args.mode == "rollback" and not args.yes:
+            print("BLOCKED: rollback 会删除 uk_config_key_tenant 唯一索引，需显式 --yes 二次确认（V3.42 建议）")
+            return 3
         cfg = load_env(args.env)
         return {"preflight": mode_preflight, "apply": mode_apply,
                 "verify": mode_verify, "rollback": mode_rollback}[args.mode](cfg, args.sql_dir)
