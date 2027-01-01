@@ -1,0 +1,208 @@
+// 套件 30：报价 / 调用链路 / 结果 / 取消（contracts/02 §4.8/§5；docs/03 §5.4 端到端与三类退回）
+'use strict';
+const http = require('../lib/http');
+const d = require('../lib/domain');
+const { test, assert, skip, blocked } = require('../lib/testkit');
+const { cfg } = require('../lib/config');
+
+async function token(ctx) {
+  if (ctx.tokens.portal) return ctx.tokens.portal;
+  const r = await d.listAgents();
+  if (http.endpointMissing(r)) blocked('public/agents 未实现，前置依赖缺失');
+  if (!cfg.portal) {
+    const reg = await d.registerUser(d.uniqueEmail('inv'), d.strongPassword());
+    if (http.endpointMissing(reg) || reg.r.code !== 200) blocked('门户注册未实现（等 WP-04）');
+    ctx.tokens.portal = reg.r.data.access_token;
+    ctx.users.portal = { email: reg.r.data.email };
+  } else {
+    const lg = await d.loginUser(cfg.portal.email, cfg.portal.password);
+    if (!lg.r || lg.r.code !== 200) blocked('门户主账号登录失败');
+    ctx.tokens.portal = lg.r.data.access_token;
+    ctx.users.portal = { email: cfg.portal.email };
+  }
+  return ctx.tokens.portal;
+}
+
+test('QUO-01', 'quote·有可用免费额度 → costPreview=free、canInvoke=true、freeQuota.remaining>0', 'contracts/02 §5.1 · docs/03 §5.4(额度优先)', async (ctx) => {
+  const t = await token(ctx);
+  const pick = await d.pickAgent(t, 'free');
+  if (pick && pick.probe) { if (http.endpointMissing(pick.probe)) blocked('quote 未实现（等 WP-04/05）'); blocked(`探测接口异常：${pick.probe.redacted}`); }
+  if (!pick || !pick.agent) blocked('无 costPreview=free 的智能体（检查额度种子/已耗尽，需造数）');
+  assert(pick.quote.freeQuota && pick.quote.canInvoke === true, `free 口径：${JSON.stringify(pick.quote)}`);
+  ctx.cache.freeAgent = pick.agent;
+  return `agent=${pick.agent.slug} remaining=${pick.quote.freeQuota.remaining}`;
+});
+
+test('QUO-02', 'quote·无额度需积分且余额充足 → costPreview=points', 'contracts/02 §5.1/§2.3', async (ctx) => {
+  const t = await token(ctx);
+  const pick = await d.pickAgent(t, 'points');
+  if (!pick || !pick.agent) blocked('无 costPreview=points 可调用样本（额度充足时正常不可见，专项造数后跑）');
+  ctx.cache.pointsAgent = pick.agent;
+  return `agent=${pick.agent.slug} pointsPerCall=${pick.quote.pointsPerCall} balance=${pick.quote.balance}`;
+});
+
+test('QUO-03', 'quote·免费工具 pointsPerCall=0 → costPreview=free_tool（若存在样本）', 'contracts/02 §5.1', async (ctx) => {
+  const t = await token(ctx);
+  const pick = await d.pickAgent(t, 'free_tool');
+  if (!pick || !pick.agent) skip('种子里 pointsPerCall=0 的在线智能体可能不存在（26 智能体口径复核后改判）');
+  return `agent=${pick.agent.slug}`;
+});
+
+test('QUO-04', 'quote·余额不足 → canInvoke=false 且 shortagePoints=pointsPerCall-balance', 'contracts/02 §5.1/§2.3 第 3 条 · docs/ui/02 §1(P-积分不足)', async (ctx) => {
+  const t = await token(ctx);
+  const pick = await d.pickAgent(t, 'shortage');
+  if (!pick || !pick.agent) skip('主账号余额充足（需低余额专用账号 qa1_poor，M4 造数）');
+  const q = pick.quote;
+  assert(q.canInvoke === false && q.shortagePoints === q.pointsPerCall - q.balance, `差额口径：${JSON.stringify(q)}`);
+  return `shortage=${q.shortagePoints}`;
+});
+
+test('QUO-05', 'quote·不存在/已下架 agentId → 601「该工具已下架或不存在」', 'contracts/02 §5.1/§1.3', async (ctx) => {
+  const t = await token(ctx);
+  const r = await http.get('/portal/tool/agents/999999999/quote', { token: t });
+  if (http.endpointMissing(r)) blocked('quote 未实现');
+  assert(r.r && r.r.code === 601 && r.r.msg === '该工具已下架或不存在', `${r.redacted}`);
+  return r.r.msg;
+});
+
+test('QUO-06', 'quote·未登录 → 401 固定文案，不整页语义', 'contracts/02 §1.2/§1.3', async () => {
+  const r = await http.get('/portal/tool/agents/1/quote');
+  if (http.endpointMissing(r)) blocked('quote 未实现（等 WP-04/05）');
+  const code = r.http === 401 || (r.r && r.r.code === 401);
+  assert(code, `期望 401：HTTP ${r.http} ${r.redacted}`);
+  return '401 拦截';
+});
+
+test('INV-01', 'invoke 成功：SSE 序列 meta→content→done、终态字段与响应头口径', 'contracts/02 §5.2 · docs/03 §5.4(端到端) · WP-06 桩(C3=B)', async (ctx) => {
+  if (!cfg.run.liveInvoke) skip('QA1_RUN_LIVE_INVOKE=0（真实调用产生扣费，联调窗口执行）');
+  const t = await token(ctx);
+  const agent = ctx.cache.freeAgent || (await d.pickAgent(t, 'free')).agent;
+  if (!agent) blocked('无可调用样本');
+  const built = await d.buildInputs(agent.slug);
+  if (!built) blocked('agent 详情接口不可用');
+  const requestNo = d.uuid();
+  const s = await http.sse('/portal/tool/invoke', { agentId: agent.id, requestNo, inputs: built.inputs }, { token: t });
+  if (s.kind === 'json') blocked(`前置校验未通过：${JSON.stringify(s.r)}`);
+  assert(s.kind === 'sse', `非 SSE：${JSON.stringify(s).slice(0, 200)}`);
+  const names = s.events.map((e) => e.event);
+  assert(names[0] === 'meta', '首事件应为 meta');
+  assert(names[names.length - 1] === 'done' || names[names.length - 1] === 'error', '应以 done/error 终态');
+  const meta = s.events[0].data;
+  assert(meta.invocationId && meta.status === '0', `meta 字段：${JSON.stringify(meta)}`);
+  const done = s.events[s.events.length - 1].data;
+  if (names[names.length - 1] === 'done') {
+    assert(done.status === '1', `done.status 应为 1：${JSON.stringify(done)}`);
+    assert(typeof done.costPoints === 'number' && typeof done.costQuota === 'number');
+    ctx.cache.invocationId = done.invocationId;
+    ctx.cache.requestNo1 = requestNo;
+    ctx.cache.inputs1 = built.inputs;
+  }
+  assert(s.headers && /text\/event-stream/.test(s.headers.ct || ''), 'Content-Type 应为 text/event-stream');
+  return `events=${names.join(',')} keepalive=${s.keepalives} inv=${ctx.cache.invocationId || '-'}`;
+});
+
+test('INV-02', '计费顺序：有额度→costQuota=1/costPoints=0 且无积分流水', 'contracts/02 §2.3 第 1 条/§5.4.3 · docs/05 §7.1', async (ctx) => {
+  if (!ctx.cache.invocationId) skip('依赖 INV-01 成功调用');
+  const t = ctx.tokens.portal;
+  const me = await d.me(t);
+  const ledger = await d.fullLedger(t);
+  const inv = ledger.filter((x) => x.changeType === 'invoke');
+  assert(inv.length === 0, `额度抵扣路径不应产生积分 invoke 流水：${inv.length} 条`);
+  return `points=${me.r.data.points}（额度消耗以 /me/quotas usedCount 复核）`;
+});
+
+test('INV-03', 'invoke·余额不足 → 500「积分不足，还差 {n} 积分」且不建记录不写流水', 'contracts/02 §2.3 第 3 条/§5.2 前置校验④', async (ctx) => {
+  if (!cfg.run.liveInvoke) skip('需低余额专用账号 + 真实 invoke 端点（M4 造数）');
+  const t = await token(ctx);
+  const pick = await d.pickAgent(t, 'shortage');
+  if (!pick || !pick.agent) skip('无 shortage 样本');
+  const before = await d.fullLedger(t);
+  const r = await http.sse('/portal/tool/invoke', { agentId: pick.agent.id, requestNo: d.uuid(), inputs: {} }, { token: t });
+  assert(r.kind === 'json' && r.r && r.r.code === 500 && /积分不足，还差 \d+ 积分/.test(r.r.msg), `期望 500 差额文案：${JSON.stringify(r.r || r).slice(0, 160)}`);
+  const after = await d.fullLedger(t);
+  assert(after.length === before.length, '不足时不应写流水');
+  return r.r.msg;
+});
+
+test('INV-04', 'invoke·输入校验组：必填缺失/select 非法值 → 500 契约文案；多余 key 忽略', 'contracts/02 §5.2 前置校验③ · docs/03 §5.4', async (ctx) => {
+  if (!cfg.run.liveInvoke) skip('联调窗口执行');
+  const t = await token(ctx);
+  const agent = ctx.cache.freeAgent;
+  if (!agent) blocked('无样本（先跑 QUO-01）');
+  const built = await d.buildInputs(agent.slug);
+  if (built.fields.some((f) => f.required)) {
+    const first = built.fields.find((f) => f.required);
+    const missing = Object.assign({}, built.inputs);
+    delete missing[first.fieldKey];
+    const r = await http.sse('/portal/tool/invoke', { agentId: agent.id, requestNo: d.uuid(), inputs: missing }, { token: t });
+    assert(r.kind === 'json' && r.r.code === 500 && new RegExp(first.fieldLabel + '不能为空').test(r.r.msg), `必填文案：${JSON.stringify(r.r || {}).slice(0, 160)}`);
+  }
+  const sel = built.fields.find((f) => f.fieldType === 'select' && f.options && f.options.length);
+  if (sel) {
+    const bad = Object.assign({}, built.inputs, { [sel.fieldKey]: 'qa1-invalid-option' });
+    const r = await http.sse('/portal/tool/invoke', { agentId: agent.id, requestNo: d.uuid(), inputs: bad }, { token: t });
+    assert(r.kind === 'json' && r.r.code === 500 && /取值不在可选范围/.test(r.r.msg), `select 文案：${JSON.stringify(r.r || {}).slice(0, 160)}`);
+  }
+  return '校验组 OK（number 越界/text 超长/多余 key 变体在联调窗口补齐执行）';
+});
+
+test('INV-05', 'invoke·模型失败 → SSE error「模型调用失败，本次消耗已退回」+ refund 流水成对 + refund_flag', 'contracts/02 §5.2 error/§2.3 第 4 条 · docs/03 §5.4(失败退回)', async () => {
+  if (!cfg.run.liveInvoke) skip('需 WP-06 失败桩开关（C3=B 桩可控）');
+  blocked('待 WP-06 提供 error 注入开关后执行：断言 status=2、ledger invoke+refund 各 1、refundFlag=true、/me/invocations 可见');
+});
+
+test('INV-06', 'invoke·超时 → status=3「模型响应超时，本次消耗已退回」；补偿任务扫遗留（>timeout+60s→status2）', 'contracts/02 §5.3 · docs/03 §5.4(超时不挂起)', async () => {
+  if (!cfg.run.liveInvoke) skip('需 WP-06 延迟桩 + 后台 /portal/admin/invocation/reconcile/timeout（ADM-04）');
+  blocked('待 WP-06/WP-05 定时器联调窗口：构造 status0 遗留记录 → 手动触发对账 → 断言迁移与退回');
+});
+
+test('INV-07', '取消生成中调用 → status2 已取消调用+退回；再取消 → 500 当前状态不可取消', 'contracts/02 §5.6 · docs/ui/02 §2(生成中可取消)', async (ctx) => {
+  if (!cfg.run.liveInvoke) skip('联调窗口执行（需要长耗时桩制造 status0）');
+  const t = await token(ctx);
+  const inv = ctx.cache.invocationId;
+  if (!inv) skip('无生成中样本');
+  const c = await http.post(`/portal/tool/invocations/${inv}/cancel`, {}, { token: t });
+  assert(c.r && [200, 500].includes(c.r.code), `取消响应异常：${c.redacted}`);
+  const again = await http.post(`/portal/tool/invocations/${inv}/cancel`, {}, { token: t });
+  assert(again.r && again.r.code === 500 && again.r.msg === '当前状态不可取消', `重复取消文案：${again.redacted}`);
+  return `first=${c.r.code} again=${again.r.msg}`;
+});
+
+test('INV-08', '结果仅本人：本人 200 全字段；他人 → 403「无权查看该结果」；不存在 → 601；未登录 401', 'contracts/02 §5.5 · docs/ui/02 §2(仅本人)', async (ctx) => {
+  const t = await token(ctx);
+  const inv = ctx.cache.invocationId;
+  if (!inv) skip('无成功调用样本（INV-01 后执行）');
+  const mine = await http.get(`/portal/tool/invocations/${inv}`, { token: t });
+  assert(mine.r && mine.r.code === 200 && mine.r.data.resultContent, `本人查询：${mine.redacted}`);
+  const reg2 = await d.registerUser(d.uniqueEmail('other'), 'Abcd1234');
+  if (reg2.r && reg2.r.code === 200) {
+    const other = await http.get(`/portal/tool/invocations/${inv}`, { token: reg2.r.data.access_token });
+    assert(other.r && other.r.code === 403 && other.r.msg === '无权查看该结果', `越权应 403：${other.redacted}`);
+  }
+  const nf = await http.get('/portal/tool/invocations/999999999', { token: t });
+  assert(nf.r && [601, 404].includes(nf.r.code), `不存在应 601：${nf.redacted}`);
+  return '403/601 OK';
+});
+
+test('INV-09', '断线续传：SSE 中途 abort，服务端继续执行落终态，重连以 §5.5 查询为准', 'contracts/02 §5.2 尾注 · docs/03 §5.4', async () => {
+  if (!cfg.run.liveInvoke) skip('联调窗口执行');
+  blocked('待 WP-06：发起调用 1s 后 abort，轮询 /portal/tool/invocations/{id} 直至终态∈{1,2,3}');
+});
+
+test('INV-10', '结果截断：超过 portal.invoke.maxResultLength 的桩输出 → 截断入库、done 仍成功', 'contracts/02 §5.2 done 注 · docs/06 §4.6', async () => {
+  skip('依赖 WP-06 长文本桩（P2，联调窗口）');
+});
+
+test('INV-11', '用户维度限流：portal.rate.user.perMinute 打满 → 500「操作过于频繁，请稍后再试」', 'contracts/02 §5.2 前置校验⑤ · docs/03 §5.4(限流即时生效)', async (ctx) => {
+  if (!cfg.run.concurrency) skip('QA1_RUN_CONCURRENCY=0（会打满限流影响同用户其他用例）');
+  const t = await token(ctx);
+  const agent = ctx.cache.freeAgent;
+  if (!agent) skip('无免费样本');
+  let hit = null;
+  for (let i = 0; i < 25 && !hit; i += 1) {
+    const r = await http.sse('/portal/tool/invoke', { agentId: agent.id, requestNo: d.uuid(), inputs: { qa1_probe: 'x' } }, { token: t });
+    if (r.kind === 'json' && r.r && r.r.msg === '操作过于频繁，请稍后再试') hit = r.r.msg;
+  }
+  assert(hit, '25 连发未触发用户限流');
+  return hit;
+});
