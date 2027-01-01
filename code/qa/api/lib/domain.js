@@ -153,12 +153,13 @@ async function pickAgent(token, mode) {
     const q = await http.get(`/portal/tool/agents/${a.id}/quote`, { token });
     if (!q.r || q.r.code !== 200) return { probe: q, agents: rows };
     const v = q.r.data || {};
-    // 增量⑥（2027-01-02 06:25 我扫 24 例 + BE-2 seq=148 库侧实锤 portal_agent_ext 分布 1=15/0=2/2=9）：
-    // mode='free' 只认 quota_type=1 的有限额度样本。原实现取首个 costPreview=free，恒命中
-    // 20003/tariff-lookup（quota_type=2、points_per_call=0、quota_count=0）→ 该 agent 根本不参与计量，
-    // 调用成功也是 costQuota=0/costPoints=0/usedCount 不涨，INV-02 退化成恒真空断言，扣费侧证不了。
-    // quota_type=0（20002/20008）语义契约已覆盖（`contracts/02` 第 20/89/274/292/299 行，PM V3.54 ⑤），不作缺陷；
-    // 但 0=每日额度、period=yyyyMMdd 读取时惰性重置，会把 usedCount 增量抹平 → 同样不作扣费样本（V3.55 ⑤ 黑名单）。
+    // 增量⑥（我 06:25 扫 24 例 + BE-2 seq=148 库侧实锤 + PM V3.54 三 定案）：mode='free' 只认 quota_type=1。
+    // 三态口径按 contracts/02 第 20/89/274/292/299 行：`0=每日(period=yyyyMMdd，读取时惰性重置)`、
+    // `1=总量(period=ALL)`、`2=不限(remaining:-1)` —— 所以排除 0 的理由不是「契约没写」，而是
+    // **每日额度跨日惰性重置会把 usedCount 增量抹平**，扣费侧证留不住（PM 给的黑名单同此：20002/20008）；
+    // 排除 2 的理由是 quota_type=2 结构上不参与计量（实测 20003：points_per_call=0、quota_count=0，
+    // 调用成功也是 costQuota=0/costPoints=0、usedCount 不涨 → INV-02 会退化成恒真空断言）。
+    // 首选样本按 PM 采纳的实扫：20021 cs-email-reply（5/3 点）、20012 expo-invite（5/3 点）。
     const fq = v.freeQuota || {};
     const isFinite = String(v.quotaType) === '1' && Number(fq.totalCount) > 0;
     if (mode === 'free' && v.costPreview === 'free') {

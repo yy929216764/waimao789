@@ -140,18 +140,24 @@ test('INV-01', 'invoke 成功：SSE 序列 meta→content→done、终态字段�
     ctx.cache.requestNo1 = requestNo;
     ctx.cache.inputs1 = built.inputs;
     // 增量⑦（BE-2 seq=148 库侧实锤，③ 的硬前置）：done 之后**立刻**在同一进程取额度行与流水快照。
-    // PortalDemoAdminServiceImpl:73 会 `delete from portal_free_quota where id between …50000 and …59999`，
-    // QA 夹具的额度行实测就落在这个区间（50118–50143）——1011 那笔真调的额度行已被它删掉，事后补读不可证。
-    // 所以扣费侧证必须在调用窗口内取走，不能留给 INV-02 之后再读（中间隔着别人的重置动作）。
+    // PortalDemoAdminServiceImpl 的 `SEED_FREE_QUOTA`（现行 `:62` 常量 + `:101` 删除清单，PM 实测校正）会
+    // `delete from portal_free_quota where id between …50000 and …59999`，而 QA 夹具的额度行实测就落在这段
+    // （BE-2 二次实扫：全表 47 行命中率 **100%**，min=…50001 / max=…50144）——1011 那笔真调的额度行已被它删掉，
+    // 事后补读不可证。所以扣费侧证必须在调用窗口内取走，不能留给 INV-02 之后再读（中间隔着别人的重置动作）。
     const qNow = await http.get(`/portal/tool/agents/${agent.id}/quote`, { token: t });
     ctx.cache.quoteAtDone = (qNow.r && qNow.r.data) || null;
     ctx.cache.ledgerAtDone = await d.fullLedger(t);
+    // 增量⑧（PM V3.54 六 要求的「额度行未被中途清理」自证）：窗口内必须仍读得到额度行本体，
+    // 否则 usedCount 的 0→1 无法区分「没扣」与「扣了但行被演示重置删掉」——DEF-RST-02 的实测区间是 …50000–59999。
+    const fqA = (ctx.cache.quoteAtDone || {}).freeQuota || {};
+    ctx.cache.quotaRowAlive = Number(fqA.totalCount) > 0 && fqA.usedCount !== undefined;
   }
   assert(s.headers && /text\/event-stream/.test(s.headers.ct || ''), 'Content-Type 应为 text/event-stream');
   const ub = ctx.cache.quoteBefore && Number((ctx.cache.quoteBefore.freeQuota || {}).usedCount);
   const ua = ctx.cache.quoteAtDone && Number((ctx.cache.quoteAtDone.freeQuota || {}).usedCount);
   return `events=${names.join(',')} keepalive=${s.keepalives} inv=${ctx.cache.invocationId || '-'}`
-    + ` costQuota=${ctx.cache.costQuota} costPoints=${ctx.cache.costPoints} usedCount ${ub}→${ua}（窗口内已取快照，抗 50000 段清理）`;
+    + ` costQuota=${ctx.cache.costQuota} costPoints=${ctx.cache.costPoints} usedCount ${ub}→${ua}`
+    + ` 额度行窗口内在档=${ctx.cache.quotaRowAlive ? 'yes' : 'no（DEF-RST-02 风险，INV-02 将判 BLOCKED）'}`;
 });
 
 test('INV-02', '计费顺序：有额度→costQuota=1/costPoints=0 且无积分流水', 'contracts/02 §2.3 第 1 条/§5.4.3 · docs/05 §7.1', async (ctx) => {
@@ -166,11 +172,20 @@ test('INV-02', '计费顺序：有额度→costQuota=1/costPoints=0 且无积分
   const fresh = ledger.filter((x) => !before.has(ledgerKey(x)));
   const inv = fresh.filter((x) => x.changeType === 'invoke');
   assert(inv.length === 0, `额度抵扣路径不应产生积分 invoke 流水：本轮新增 ${inv.length} 条（全表 ${ledger.filter((x) => x.changeType === 'invoke').length} 条不计入本轮判定）`);
-  // 增量⑥：额度侧自洽——usedCount 增量必须等于 done.costQuota，否则「抵扣」只是字段好看。
-  // 取样已由 lib/domain.pickAgent 改为优先有限额度样本；若仍是 quotaType=2 不限，本笔判 BLOCKED 并说明需换样本/造数。
+  // 增量⑥/⑧（PM V3.54 三 定案）：三态按 contracts/02 第 20/89/274/292/299 行 —— `0=每日`(period=yyyyMMdd，
+  // 读取时惰性重置)、`1=总量`(period=ALL)、`2=不限`(remaining:-1)。扣费侧证只认 quotaType=1：
+  // 2 结构上不计量（20003 实测 points_per_call=0/quota_count=0），0 会被跨日惰性重置抹平增量（PM 黑名单同此）。
+  // 另：新账号 `/auth/portal/me/quotas` 返回 [] 是 §4.4 合规行为（只列 usedCount>0 或 totalCount>0 的行），
+  // **不是接口缺失**——写成「接口缺失」的读数按 PM 口径一律打回。
   const qa = ctx.cache.quoteBefore;
-  if (!qa || String(qa.quotaType) === '2') {
-    blocked(`本轮被调样本是不限额度（quotaType=${qa && qa.quotaType}），扣费侧不可证——需按增量⑥取有限额度样本或专项造数（WP-15）`);
+  const qt = qa && String(qa.quotaType);
+  if (!qa || qt !== '1') {
+    blocked(`本轮被调样本 quotaType=${qt || '未知'}（非 1=总量），扣费侧不可证——按增量⑥取 20021/20012 一类总量样本，或专项造数走 WP-15`);
+  }
+  // 增量⑧（PM V3.54 六.1）：额度行必须在取证窗口内仍在档，否则 usedCount 的 0→1 分不清
+  // 「没扣」与「扣了但行被演示重置删掉」——这就是 DEF-RST-02 的 …50000–59999 区间。
+  if (!ctx.cache.quotaRowAlive) {
+    blocked('额度行在窗口内读不到（totalCount/usedCount 缺省）——疑被演示重置清理，本轮扣费侧证不成立，待 DEF-RST-02 修复后复跑');
   }
   // 优先用 INV-01 在 done 窗口内取的快照（增量⑦）；没有快照才现读，并在结论里标明是补读（可能已被清理）。
   const after = ctx.cache.quoteAtDone
