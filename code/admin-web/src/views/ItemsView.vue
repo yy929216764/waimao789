@@ -14,12 +14,12 @@ import {
   updateAgent,
 } from '../api/portal'
 import { getModelOptions } from '../api/ai'
-import type { AgentAdminRow, AgentSaveForm, CategoryRow, OptionItem } from '../api/types'
+import type { AgentAdminRow, AgentSaveForm, CategoryRow, FieldOption, OptionItem } from '../api/types'
 import { useTable } from '../composables/useTable'
 import { confirmAction } from '../utils/confirm'
 import { showToast } from '../components/toast'
 import { hasPerm } from '../stores/auth'
-import { AGENT_CATEGORY_COLORS, parseTags, publishStatusText, publishStatusType, outputFormatText, quotaTypeText } from '../utils/format'
+import { AGENT_CATEGORY_COLORS, fieldOptionsToText, parseFieldOptions, parseTags, publishStatusText, publishStatusType, outputFormatText, quotaTypeText } from '../utils/format'
 
 const { query, rows, total, loading, loadError, load, search, reset, onPageChange, onSizeChange } = useTable<AgentAdminRow>(getAgentList)
 
@@ -47,7 +47,7 @@ interface AgentFieldEdit {
   required: boolean
   placeholder?: string
   defaultValue?: string
-  options: string[]
+  options: FieldOption[]
   optionsText?: string
   minValue?: number | null
   maxValue?: number | null
@@ -245,7 +245,7 @@ function fillForm(detail: Awaited<ReturnType<typeof getAgent>>): void {
       placeholder: f.placeholder || '',
       defaultValue: f.defaultValue || '',
       options: f.options || [],
-      optionsText: (f.options || []).join('，'),
+      optionsText: fieldOptionsToText(f.options),
       minValue: f.minValue ?? null,
       maxValue: f.maxValue ?? null,
       sortOrder: f.sortOrder,
@@ -324,7 +324,7 @@ async function onSubmit(): Promise<void> {
         required: f.required,
         placeholder: f.placeholder || '',
         defaultValue: f.defaultValue || '',
-        options: f.fieldType === 'select' ? parseTags(f.optionsText) : [],
+        options: f.fieldType === 'select' ? parseFieldOptions(f.optionsText) : [],
         minValue: f.fieldType === 'number' && f.minValue !== undefined ? f.minValue : null,
         maxValue: f.fieldType === 'number' && f.maxValue !== undefined ? f.maxValue : null,
         sortOrder: i + 1,

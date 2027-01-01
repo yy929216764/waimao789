@@ -1,5 +1,7 @@
 /** 后台展示格式化工具（标签、时间、积分、耗时） */
 
+import type { FieldOption } from '../api/types'
+
 export function fmtDateTime(value?: string | number | null): string {
   if (value === undefined || value === null || value === '') return '—'
   const text = String(value)
@@ -36,6 +38,33 @@ export function parseTags(value?: string[] | string | null): string[] {
     .split(/[,，]/)
     .map((x) => x.trim())
     .filter(Boolean)
+}
+
+/** select 候选项编辑器文本 → 契约 [{label,value}]（按 value 去重、保序） */
+export function parseFieldOptions(value?: FieldOption[] | string[] | string | null): FieldOption[] {
+  let texts: string[]
+  if (Array.isArray(value)) {
+    texts = value.map((x) => (typeof x === 'string' ? x : String((x as FieldOption)?.value ?? (x as FieldOption)?.label ?? '')))
+  } else if (!value) {
+    texts = []
+  } else {
+    texts = String(value).split(/[,，]/)
+  }
+  const seen = new Set<string>()
+  const out: FieldOption[] = []
+  for (const raw of texts) {
+    const t = raw.trim()
+    if (!t || seen.has(t)) continue
+    seen.add(t)
+    out.push({ label: t, value: t })
+  }
+  return out
+}
+
+/** 契约 [{label,value}] → 编辑器逗号文本（优先 value，缺省回落 label） */
+export function fieldOptionsToText(options?: FieldOption[] | string[] | null): string {
+  if (!Array.isArray(options)) return ''
+  return options.map((o) => (typeof o === 'string' ? o : String(o?.value ?? o?.label ?? ''))).filter(Boolean).join('，')
 }
 
 /** 通用启用状态：0 正常 / 1 停用 */

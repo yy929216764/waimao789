@@ -33,6 +33,17 @@ function providerName(code?: string): string {
   return String(providers.value.find((p) => String(p.value) === code)?.label || code || '—')
 }
 
+/**
+ * 密钥「已配置」判定：后端 apiKey 为 WRITE_ONLY 时不回显原值，仅凭 `apiKey` 是否为空会误判。
+ * 优先用显式标志 `apiKeyConfigured`（待后端补，见回报「需 PM 裁定」），
+ * 回落兼容基线仍返回非空 apiKey（明文或掩码串）的情况。
+ */
+function modelKeyConfigured(row: ModelRow | Record<string, unknown>): boolean {
+  const r = row as ModelRow
+  if (typeof r.apiKeyConfigured === 'boolean') return r.apiKeyConfigured
+  return Boolean(r.apiKey && String(r.apiKey).trim())
+}
+
 const dialogVisible = ref(false)
 const dialogMode = ref<'create' | 'edit'>('create')
 const saving = ref(false)
@@ -124,8 +135,8 @@ async function openEdit(row: any): Promise<void> {
       status: detail.status ?? '0',
       maxOutput: detail.maxOutput ?? null,
     })
-    // 记录当前是否已配置密钥（出参不回显，仅按 apiKey 是否为空判断）
-    keyStatus.value = detail.apiKey && String(detail.apiKey).trim() ? 'configured' : 'empty'
+    // 记录当前是否已配置密钥（WRITE_ONLY 出参不回显，优先显式标志，回落 apiKey 非空）
+    keyStatus.value = modelKeyConfigured(detail) ? 'configured' : 'empty'
     formRef.value?.clearValidate()
   } catch {
     dialogVisible.value = false
@@ -304,7 +315,7 @@ async function onBatchSubmit(): Promise<void> {
           </el-table-column>
           <el-table-column label="接入密钥" width="120" align="center">
             <template #default="{ row }">
-              <span v-if="row.apiKey && String(row.apiKey).trim()" class="pill pill-success">已配置</span>
+              <span v-if="modelKeyConfigured(row)" class="pill pill-success">已配置</span>
               <span v-else class="pill pill-warning">待配置</span>
             </template>
           </el-table-column>

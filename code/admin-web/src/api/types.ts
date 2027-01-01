@@ -27,6 +27,12 @@ export interface OptionItem {
 
 export type Id = number | string
 
+/** select 字段候选项：契约 02 §4.6 / 后端 PortalPublicVo.FieldOption = [{label,value}]，options_json 存对象数组 */
+export interface FieldOption {
+  label: string
+  value: string
+}
+
 /* ---------- auth ---------- */
 export interface LoginBody {
   clientId: string
@@ -282,7 +288,7 @@ export interface AgentFieldDef {
   required?: boolean | string
   placeholder?: string
   defaultValue?: string
-  options?: string[]
+  options?: FieldOption[]
   minValue?: number | null
   maxValue?: number | null
   sortOrder?: number
@@ -395,6 +401,8 @@ export interface ModelRow {
   modelDimension?: number
   apiHost?: string
   apiKey?: string
+  /** 后端 apiKey 为 WRITE_ONLY 时不回显原值；若提供显式已配置标志，前端优先据此显示「已配置/待配置」 */
+  apiKeyConfigured?: boolean
   remark?: string
   sortOrder?: number
   status?: string

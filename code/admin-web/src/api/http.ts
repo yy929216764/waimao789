@@ -65,6 +65,18 @@ export function mapErrorToMessage(status: number, payload?: Partial<ApiResult>):
   return ERROR_STATUS_TEXT[status] ?? `请求失败（${status}）`
 }
 
+/**
+ * 大整数安全的 JSON 解析。
+ * 契约 02 §1.1 / 03 §1：所有 `Long` 型 ID（`id`/`userId`/`agentId`/`modelId`/`invocationId` 等）
+ * FE 一律按字符串处理。后端全局 `BigNumberSerializer` 已把超出 JS MAX_SAFE_INTEGER 的 Long 转字符串，
+ * 此处再兜一道：把 JSON 里 16 位及以上的裸整数字面量先加引号再 parse，杜绝任何绕过序列化器导致的精度丢失。
+ * 只命中「裸整数值」，不影响字符串内的数字、小数、13 位时间戳。
+ */
+const BIG_INT_LITERAL = /([:,[]\s*)(-?\d{16,})(\s*[,\]}])/g
+export function parseJsonSafe<T = unknown>(text: string): T {
+  return JSON.parse(text.replace(BIG_INT_LITERAL, '$1"$2"$3')) as T
+}
+
 export interface AuthHandlers {
   onUnauthorized?: (error: ApiError) => void
   onForbidden?: (error: ApiError) => void
@@ -157,7 +169,8 @@ export async function request<T = ApiResult<unknown>>(path: string, options: Req
 
   let payload: (ApiResult<T> & Partial<TableResult<unknown>>) | null = null
   try {
-    payload = (await response.json()) as ApiResult<T> & Partial<TableResult<unknown>>
+    const text = await response.text()
+    payload = text ? parseJsonSafe<ApiResult<T> & Partial<TableResult<unknown>>>(text) : null
   } catch {
     payload = null
   }
