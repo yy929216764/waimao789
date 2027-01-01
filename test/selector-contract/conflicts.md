@@ -9,16 +9,16 @@
 - 裁定：**待落地**，非缺陷。类名以 `docs/ui/02`（E-列表空态 / §搜索）为最终口径；页面实现（WP-08 步骤 5–7）落地当轮，叶问按实码复核并升契约小版，QA-2 之前不得启用这两条断言、也不得删（保留为验收位）。
 - 归属：叶问（复核）/ 陈圆圆（暂缓断言）。
 
-## 2. `TXT.btnUse` 与实码 CTA 文案不符
+## 2. `TXT.btnUse` 与实码 CTA 文案不符 —— **已收口（v1.1）**
 
 - 现象：fixture 为 `/开始使用|立即使用/`；实码 `ItemDetailView.vue:249`＝「开始使用 / 登录后使用（未登录）/ 生成中…（提交中）」，`ToolDetailView.vue:121`＝「去使用」。
-- 裁定：契约以实码+`docs/ui/03` 为准，建议正则扩为 `/开始使用|去使用|登录后使用/` 并按状态拆分键（`btnUseGuest` / `btnUseAuthed` / `btnGenerating`）。**本轮不改 fixtures**（QA 生产断言变更走 QA PR），登记为待校准项。
-- 归属：陈圆圆下轮同步 `selectors.ts`，叶问契约 v1.1 复核。
+- 裁定（v1.1，PM 2027-01-02 派单确认）：契约层拆分为 `btnUseGuest` / `btnUseAuthed` / `btnGenerating` + `btnGoUse`；**fixtures 由陈圆圆 QA PR 同步替换**（允许过渡期保留旧键为 deprecated 别名），本轮不改生产代码。
+- 归属：陈圆圆（QA PR 执行）/ 叶问（v1.1 已登记，本条关闭）。
 
 ## 3. 历史契约 SHA 全部作废（通道事故遗留）
 
 - 现象：旧会话回报的 `98c671e` / `91e9d6a` / `741c34c` / `b33c527` 在真 GitHub 与 114 四本仓库均查无对象（`07` V3.11/V3.15/V3.22 三度实证），仅存在于 183 镜像或已丢失。
-- 裁定：本目录（`test/selector-contract/` 4 文件，直进 develop 首笔）为**唯一有效契约**；PM 按 WP-13 记 v1.0。任何人不得再推镜像分叉或同名目录——**黄飞鸿禁止推 `test/selector-contract`**（V3.22 ④）。
+- 裁定：本目录（`test/selector-contract/` 4 文件，直进 develop 首笔）为**唯一有效契约**；v1.0=`3f6cedc` 已按 WP-13 记入，当前版本 **v1.1**。任何人不得再推镜像分叉或同名目录——**黄飞鸿禁止推 `test/selector-contract`**（V3.22 ④）。
 - 归属：全员。
 
 ## 4. `data-testid` 体系与状态类名体系的口径差

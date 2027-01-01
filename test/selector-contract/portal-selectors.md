@@ -47,7 +47,7 @@
 | `btnRegisterSubmit` | 注册并领取积分 | AuthModal 注册 Tab 实码（已校准） |
 | `btnLoginSubmit` | 登录 | AuthModal 登录 Tab 实码 |
 | `btnStartNow` | 立即开始使用 | `AuthModal.vue:143` |
-| `btnUse` | `/开始使用\|立即使用/` | **待修**：实码为「开始使用/登录后使用」（`ItemDetailView.vue:249`）与「去使用」（`ToolDetailView.vue:121`），见 conflicts 2 |
+| `btnUse`（**v1.1 已拆分**） | `btnUseGuest`=登录后使用 · `btnUseAuthed`=开始使用 · `btnGenerating`=生成中… | `ItemDetailView.vue:249` 实码三态；工具详情页 CTA 另有「去使用」（`ToolDetailView.vue:121`，登记为 `btnGoUse`）。fixtures 替换键名走 QA PR |
 
 ## 4. 已实现 / 占位页面快照（校准范围声明）
 

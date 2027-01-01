@@ -1,8 +1,8 @@
-# 选择器契约（selector-contract）v1.0
+# 选择器契约（selector-contract）v1.1
 
 | 项 | 值 |
 |---|---|
-| 版本 | **v1.0**（首次进入权威仓库；按 WP-13 登记，PM 复核后生效） |
+| 版本 | **v1.1**（v1.0=3f6cedc 首入库；v1.1 按 PM 2027-01-02 裁定收口 conflicts 第 2 条：`TXT.btnUse` 拆分登记） |
 | 基线 | GitHub `develop`（本提交父 SHA 见 `git log -1 --format=%P HEAD`，真仓库 40 位 SHA 以推送后 REST 读数为准） |
 | 起草 | 叶问（FE-1），锚点全部取自 develop 实码与已冻结文档，非推测 |
 | 消费 | 赵飞燕（QA-1，API 断言文案）、陈圆圆（QA-2，Playwright E2E） |
@@ -46,3 +46,4 @@ code/qa/e2e/fixtures/selectors.ts（QA 唯一消费入口：SEL / STORAGE / TXT�
 
 - 新增/变更选择器：先改本契约（追加轮次 + 日期 + 原因），同 PR 同步 `selectors.ts`，PM 复核后生效；QA 用例改动只允许跟随 fixture。
 - 本 v1.0 的校准快照时间：2027-01-02（Asia/Shanghai），基线为 develop=`4ae06ee` 之后的第一位 FE-1 提交。
+- **v1.1 变更**（2027-01-02，PM 裁定）：`TXT.btnUse` 在契约层拆分为 `btnUseGuest`（登录后使用）/ `btnUseAuthed`（开始使用）/ `btnGenerating`（生成中…），并登记工具详情页 CTA「去使用」（`btnGoUse`）；fixtures 同步走陈圆圆 QA PR（conflicts 第 2 条）。其余键不变。
