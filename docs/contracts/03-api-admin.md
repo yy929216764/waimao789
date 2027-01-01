@@ -1,6 +1,6 @@
 # API 契约 · 03 管理后台接口（新建 `/portal/admin/**` + 基线复用映射）
 
-> 版本：v1.0（2027-01-01，WP-C01 定稿；冻结生效时点 = PM 合并 PR #5 至 `develop`）
+> 版本：v1.1（v1.0 = 2027-01-01 WP-C01 定稿，冻结生效时点 = PM 合并 PR #5 至 `develop`；**v1.1 = 2027-01-02 PM 裁定模型 `apiKeyConfigured` 出参口径，修复 §4.2 与 §10 自相矛盾，其余条款逐项未改**）
 > 来源与优先级：`docs/04` §4/§4.1/§5/§6/§7 > `docs/05` §3/§7/§9 > `docs/02` §5 与 `docs/ui/02` §3 > 基线控制器源码实测；字段名与类型对齐 `01-db-schema.md`（DB 列 → 出参同名驼峰）。
 > 范围：后台 20 页（5 分组）所需接口。**直接复用**基线页面只列映射（§10）；**扩展**（模型管理、用户管理、AI 工具管理）与**新建**（运营概览、分类管理、资源导航、资讯内容、公开课程、积分规则、调用记录）给出完整新接口。
 
@@ -206,7 +206,7 @@
 | `modelId` 存在、`chat_model.category='chat'`、`chat_model.provider_code` 与所选供应商一致、模型 `status='0'`（`docs/03` §5.2 第 5 条） | `仅支持绑定对话类模型` / `所选模型与供应商不匹配` / `所选模型已停用` |
 | `mcpToolIds` 每个 ID 存在且 `mcp_tool_info.status='ENABLED'`（停用工具不可新选） | `所选 MCP 工具不存在或已停用` |
 
-**模型管理扩展（复用 `/system/model`）**：列表/详情 VO 增加 `status`（`0 正常 / 1 停用`，单状态开关列，`docs/04` §6.1）、`maxOutput`（可空）与 `agentCount`（**实时 count，非落库列**：绑定该模型的智能体数 = `agent_info.model_id = chat_model.id` 且对应 `portal_agent_ext.del_flag='0'` 的智能体数，含草稿/下架）；「可见范围」即基线 `chat_model.model_show`（`Y` ↔ 开关开（可见）/ `N` ↔ 关（隐藏），不改列名与语义）；其余沿用基线 `GET /system/model/list`、`GET /system/model/{id}`、`POST /system/model`、`PUT /system/model`、`DELETE /system/model/{ids}`、`PUT /system/model/batchKeyByProvider`、`GET /system/model/modelList`、`GET /system/model/providerOptions`、`POST /system/model/export`。`apiKey` 出参不回显（基线 `WRITE_ONLY`），未配置密钥前端显示「待配置」（按 `apiKey` 为空判断）；模型 `status='1'` 时不可被新绑定、调用前置校验返回 601 `该工具已下架或不存在` 或 500 `模型已停用`（实现按调用前校验统一口径）。
+**模型管理扩展（复用 `/system/model`）**：列表/详情 VO 增加 `status`（`0 正常 / 1 停用`，单状态开关列，`docs/04` §6.1）、`maxOutput`（可空）与 `agentCount`（**实时 count，非落库列**：绑定该模型的智能体数 = `agent_info.model_id = chat_model.id` 且对应 `portal_agent_ext.del_flag='0'` 的智能体数，含草稿/下架）；「可见范围」即基线 `chat_model.model_show`（`Y` ↔ 开关开（可见）/ `N` ↔ 关（隐藏），不改列名与语义）；其余沿用基线 `GET /system/model/list`、`GET /system/model/{id}`、`POST /system/model`、`PUT /system/model`、`DELETE /system/model/{ids}`、`PUT /system/model/batchKeyByProvider`、`GET /system/model/modelList`、`GET /system/model/providerOptions`、`POST /system/model/export`。`apiKey` 出参一律不回显（基线 `WRITE_ONLY`，**掩码串也不返回**）；「是否已配置密钥」改由新增出参 **`apiKeyConfigured: boolean`** 表达，后端判据固定为 `chat_model.api_key IS NOT NULL AND api_key <> ''`（列表与详情同源），前端「待配置」只读该布尔位，**不得**用 `apiKey` 空值推断（出参恒为空会导致永远显示「待配置」，v1.0 该行两处表述自相矛盾，PM 2027-01-02 裁定取此口径，见 `07` V3.26）；模型 `status='1'` 时不可被新绑定、调用前置校验返回 601 `该工具已下架或不存在` 或 500 `模型已停用`（实现按调用前校验统一口径）。
 
 ## 6. 用户与计费（3 页）
 
@@ -314,7 +314,7 @@
 | 页面 | 基线接口（前缀与代表端点，均以基线控制器实测为准） | 前端行为要点 |
 |---|---|---|
 | 模型供应商 | `GET/POST/PUT /system/provider`、`GET /system/provider/{id}`、`DELETE /system/provider/{ids}`、`POST /system/provider/export`、`GET /system/provider/list` | 7 列：供应商 / 接入协议 / 网关地址 / 模型数 / 绑定智能体数 / 状态 / 操作；**无密钥字段**（`docs/03` §5.2 第 3 条）。**最小扩展**：`GET /system/provider/list`（及 `GET /system/provider/{id}`）出参在基线 `ChatProviderVo` 字段外补 `modelCount`（该供应商下 `chat_model.provider_code` 匹配的模型数，`chat_model` 无 `del_flag`，按行数实时 count）与 `agentCount`（绑定该供应商下模型的智能体数：`agent_info.model_id ∈ 该供应商模型` 且 `portal_agent_ext.del_flag='0'`，实时 count），均**非落库列**；**状态开关沿用 `PUT /system/provider` 提交完整 Bo**（不新增 `changeStatus` 接口：列表开关切换时先按 `/{id}` 取详情再回写完整 Bo）；删除守卫见 §7（`{n}` 个模型、`{m}` 个智能体） |
-| 模型管理 | `GET /system/model/list`、`/modelList`、`/providerOptions`、`/{id}`；`POST/PUT /system/model`、`DELETE /system/model/{ids}`、`PUT /system/model/batchKeyByProvider`、`POST /system/model/export` | 扩展 `status`（单开关列）、`maxOutput`（可空）与 `agentCount`（**实时 count，非落库列**：`agent_info.model_id = chat_model.id` 且 `portal_agent_ext.del_flag='0'` 的智能体数），列表/详情 VO 同步返回；「可见范围」即基线 `chat_model.model_show`（`Y` ↔ 开关开（可见）、`N` ↔ 关（隐藏））；密钥按模型配置、出参不回显、未配置显示「待配置」；「网关地址」「深度思考」对百炼不生效——表单说明文案（`docs/04` §5.5）；`status` / `maxOutput` 需落列（`01-db-schema.md` E2） |
+| 模型管理 | `GET /system/model/list`、`/modelList`、`/providerOptions`、`/{id}`；`POST/PUT /system/model`、`DELETE /system/model/{ids}`、`PUT /system/model/batchKeyByProvider`、`POST /system/model/export` | 扩展 `status`（单开关列）、`maxOutput`（可空）与 `agentCount`（**实时 count，非落库列**：`agent_info.model_id = chat_model.id` 且 `portal_agent_ext.del_flag='0'` 的智能体数），列表/详情 VO 同步返回；「可见范围」即基线 `chat_model.model_show`（`Y` ↔ 开关开（可见）、`N` ↔ 关（隐藏））；密钥按模型配置、出参一律不回显（含掩码）、「已配置与否」只读新增出参 `apiKeyConfigured`（见 §4.2 模型管理扩展段与 `07` V3.26）；「网关地址」「深度思考」对百炼不生效——表单说明文案（`docs/04` §5.5）；`status` / `maxOutput` 需落列（`01-db-schema.md` E2） |
 | MCP 工具 | `GET /mcp/tool/list`、`/all`、`/options`、`/{id}`；`POST/PUT /mcp/tool`、`DELETE /mcp/tool/{ids}`、`PUT /mcp/tool/{id}/status`、`POST /mcp/tool/{id}/test`、`POST /mcp/tool/export` | `config_json` 拆为服务地址 + 传输方式展示/回写（`docs/04` §5.4）；删除前查 `agent_info.mcp_tool_ids` 引用 |
 | 用户管理（后台账号） | `GET /system/user/list`、`/list/dept/{deptId}`、`/{userId}`、`/getInfo`、`/optionselect`、`/authRole/{userId}`、`/deptTree`；`POST/PUT /system/user`、`DELETE /system/user/{userIds}`、`PUT /system/user/resetPwd`、`PUT /system/user/changeStatus`、`PUT /system/user/authRole`、`POST /system/user/export` | 新增后台账号：部门 + 角色 + 只读初始密码；门户用户走 §6.1 新接口；积分调整走 §6.3；后台账号 Tab 传 `GET /system/user/list?userType=sys_user` 与门户用户隔离（**最小扩展**：基线不支持 `userType` 过滤，见下汇总） |
 | 组织架构 | `GET /system/dept/list`、`/list/exclude/{deptId}`、`/{deptId}`、`/optionselect`；`POST/PUT /system/dept`、`DELETE /system/dept/{deptId}` | 部门树增删改与守卫（有子级/在职账号拦截） |
@@ -334,6 +334,7 @@
 |---|---|---|---|
 | `/system/user/list` 按 `userType` 过滤 | **未支持**：`SysUserBo.userType` 字段存在，但 `SysUserServiceImpl.buildQueryWrapper`（L89–109）与 `selectUserExportList` 均无 `userType` 条件，`SysUserMapper.xml` 无 `user_type` 引用；`sys_user.user_type` 列存在（默认 `sys_user`） | `GET /system/user/list`（及 `POST /system/user/export`）增加可选入参 `userType`；`buildQueryWrapper` 在 `user.getUserType()` 非空时追加 `.eq(SysUser::getUserType, ...)`，不传时行为不变 | WP-02 门面补丁 |
 | 模型 `status` / `maxOutput` 落列 + `agentCount` 出参 | `chat_model` 仅有 `model_show`（Y/N）；无 `status` / `max_output` 列、无绑定智能体数 | 加列 `status`、`max_output`（`01-db-schema.md` E2）；列表/详情 VO 补 `agentCount`（实时 count，不落列）；`model_show` 映射为「可见范围」开关 | WP-02 |
+| 模型 `apiKeyConfigured` 出参（v1.1） | v1.0 §4.2 与 §10 对「apiKey 不回显」与「按 apiKey 空值判断待配置」两处表述自相矛盾；出参恒为空使前端无法区分「未配置」与「已配置但不回显」 | 列表/详情 VO 补 `apiKeyConfigured: boolean`（判据 `api_key IS NOT NULL AND api_key <> ''`），`apiKey` 出参一律不回显且不提供掩码；前端「待配置」只读该布尔位 | WP-02（后端补字段）/ WP-07（前端已防御，待对齐） |
 | 供应商 `modelCount` / `agentCount` 出参 + 状态开关 | `ChatProviderVo` 无引用计数；无 `/changeStatus` 接口 | `/system/provider/list` 与 `/{id}` VO 补 `modelCount`、`agentCount`（实时 count，不落列）；状态开关不新增接口，沿用 `PUT /system/provider` 提交完整 Bo | WP-02 / WP-07 |
 | 模型 / 供应商 / MCP 工具删除守卫 | 模型、供应商删除校验为 TODO；MCP 仅过滤内置工具（§7、§12.1） | 门面层补引用校验，`R.msg` 返回含 `{n}` 的具体原因 | WP-02 / WP-07 |
 
