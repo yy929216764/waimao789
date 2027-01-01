@@ -7,7 +7,11 @@ tool refuses to run against any other schema name.
 Modes
   split-check  offline, no DB needed: prove statement segmentation + ordering
   preflight    run step 0 only (read-only) and apply the script's own gate
-  apply        run steps 1-5 in order, capture the step 3 / step 5 outputs
+  apply        run steps 1-5 in order, capture the step 3 / step 5 outputs;
+               requires --confirm-apply AND re-adjudicates step 0 read-only
+               before any write, so a non-portal.* duplicate group stops the
+               run before the backup table is created or any DELETE is issued
+               (PM V3.43 guard)
   verify       re-run the read-only checks (safe to run repeatedly)
   rollback     run R1.0.6 (drop index -> restore backup rows -> drop backup table); requires --yes
 
@@ -294,17 +298,50 @@ def mode_preflight(cfg, sql_dir):
         conn.close()
 
 
-def mode_apply(cfg, sql_dir):
+def _adjudicate_step0(cur, sql):
+    """Run the read-only step 0 and return (rows, offenders).
+
+    offenders = duplicate groups whose config_key is NOT portal.*, which per the
+    script header must be reported to PM before any de-duplication is allowed.
+    """
+    cols, rows = run(cur, sql)
+    show("第 0 步 执行前重复键清单", cols, rows)
+    return rows, [r for r in rows if not str(r[2] or "").startswith("portal.")]
+
+
+def mode_apply(cfg, sql_dir, confirm):
     roles = plan_v106(sql_dir)
+
+    # --- gate 1: explicit confirmation, because step 2 issues DELETE on sys_config
+    if not confirm:
+        raise Blocked(
+            "apply 的第 1 步建备份表、第 2 步对 sys_config 执行 DELETE 去重，属不可逆写入。"
+            "需带 --confirm-apply 显式二次确认（PM V3.43⑥）。"
+            "先跑 `preflight` 拿第 0 步清单交 PM 判读，再带确认位执行。")
+
     conn = connect(cfg)
     try:
         cur = conn.cursor()
+
+        # --- gate 2: judge step 0 BEFORE touching anything, never after the DELETE
+        print("----- 前置判读（只读，未写入）-----")
+        rows, offenders = _adjudicate_step0(cur, dict(roles)["step0_duplist"])
+        if offenders:
+            print("GATE=STOP 第 0 步出现非 portal.* 的基线键重复组：%d 组。" % len(offenders))
+            for x in offenders:
+                print("   tenant=%s key=%s cnt=%s ids=%s" % (x[1], x[2], x[3], x[4]))
+            raise Blocked("脚本头「执行前必读」规定：此情形须先回报 PM 再决定是否去重。"
+                          "本次未建备份表、未执行 DELETE。")
+        print("GATE=PASS 重复组共 %d，全部为 portal.* 或无重复，允许进入写入。" % len(rows))
+
         phase = None
         for role, sql in roles:
+            if role == "step0_duplist":
+                continue  # already evaluated above
             p = role.split("_")[0]
             if p != phase:
                 phase = p
-                print("\n----- %s -----" % ("第 0 步（只读复算）" if p == "step0" else p.replace("step", "第 ") + " 步"))
+                print("\n----- %s -----" % (p.replace("step", "第 ") + " 步"))
             cols, rows = run(cur, sql)
             if role in READONLY_ROLES:
                 show(role, cols, rows)
@@ -313,6 +350,10 @@ def mode_apply(cfg, sql_dir):
         conn.commit()
         print("\nV1.0.6 apply 完成。按 portal/README:36，sys_config_dupbak_v106 保留至验收通过再删。")
         return 0
+    except Blocked as b:
+        conn.rollback()
+        print("BLOCKED: %s" % b)
+        return 3
     except Exception as exc:
         conn.rollback()
         print("FAILED: %s: %s" % (type(exc).__name__, str(exc)[:300]))
@@ -365,6 +406,8 @@ def main():
     ap.add_argument("--sql-dir", default=SQL_DIR_DEFAULT, help="directory holding the portal SQL scripts")
     ap.add_argument("--yes", action="store_true",
                     help="explicit confirmation, required by 'rollback' (drops the unique index; PM V3.42 suggestion)")
+    ap.add_argument("--confirm-apply", action="store_true", dest="confirm_apply",
+                    help="explicit confirmation, required by 'apply' (step 2 DELETEs sys_config rows; PM V3.43 guard)")
     args = ap.parse_args()
 
     try:
@@ -374,8 +417,10 @@ def main():
             print("BLOCKED: rollback 会删除 uk_config_key_tenant 唯一索引，需显式 --yes 二次确认（V3.42 建议）")
             return 3
         cfg = load_env(args.env)
-        return {"preflight": mode_preflight, "apply": mode_apply,
-                "verify": mode_verify, "rollback": mode_rollback}[args.mode](cfg, args.sql_dir)
+        if args.mode == "apply":
+            return mode_apply(cfg, args.sql_dir, args.confirm_apply)
+        return {"preflight": mode_preflight, "verify": mode_verify,
+                "rollback": mode_rollback}[args.mode](cfg, args.sql_dir)
     except Blocked as b:
         print("BLOCKED: %s" % b)
         return 3
