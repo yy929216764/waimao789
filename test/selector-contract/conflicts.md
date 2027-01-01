@@ -61,3 +61,10 @@
 - 根因（双账）：陈圆圆早期照文档印象把 fixture 写错（记她账）；叶问 v1.1 登记时拿 fixture 当校准源、未查原型渲染点（记我账）——同族第三案见规则 8。
 - 处置：契约行 v1.1.10 改判为单值；fixtures 已随 `d4bcf7f` 单值化并经浏览器复跑实证（`portal-states` 10/10）。空态回退按钮同步定「三页三值」：Navs=「浏览全部站点」、Contents/Courses=「清空筛选」、Items=「清除全部筛选」。
 - 归属：叶问（契约，已关闭）/ 陈圆圆（fixtures 已收敛，`btnItemsClearAll` 新键随 v4.2 增量补一行）。
+
+## 10. 空态回退文案与面包屑类名双轨 —— **v1.1.13 收口（PM V3.70 ⑤/⑥ 裁定）**
+
+- 本条第 9 项末尾「三页三值」中的 **Contents/Courses=「清空筛选」已作废**：该串在冻结原型中 0 命中（`app.js` 全文 grep），canonical 为 `查看全部资讯`（`app.js:1148`）/ `查看全部课程`（`app.js:1236`），由黄飞鸿 v1.1.12 立键、叶问 v1.1.13 改齐实码（`ContentsView.vue:163`、`CoursesView.vue:148`）；连带 `NavsView.vue:187–188` 空态标题/说明按 `app.js:1061` 改单态（原实码自创「没有符合条件的站点」+ `q` 三元）。本笔后 `grep -rn 清空筛选 code/portal-web/src` = **0**（仅存 `clearFilters()` 函数名）。§9 原文按「不删历史条目」纪律保留，以本条为准。
+- 面包屑双轨：`ItemDetailView.vue`/`ToolDetailView.vue` 原用单数 `.crumb`（原型无此名，`app.js:446` 为 `crumbsHtml` → `.crumbs`），其余三页用 `.crumbs` → 同概念两名，违反 `docs/ui/04` §7.1 原则 2。v1.1.13 起唯一实现为 `components/base/BaseCrumbs.vue`，**QA 主锚取 `nav[aria-label="面包屑"]`**（陈圆圆 `qa2-r7-selectors.full.ts` 的 `navsCrumbs` 已同口径），`.crumbs` 为类名锚点；单数 `.crumb` 本仓命中 0。
+- 连带一条实码缺陷（非命名问题）：`#/item/:slug` 的分类级原链到 `/items?category=<code>`，而 `ItemsView.vue:53` 读 `route.query.cat` → 深链静默丢筛选。v1.1.13 改 `?cat=`，与原型 `app.js:1532` 同源。**QA 若曾断言 `category=` 需改判**。
+- 归属：叶问（实码 + 契约，本笔）/ 陈圆圆（fixtures 已先行改锚，无需再动）/ 黄飞鸿（`#/items` 半边面包屑仍在其名下，UI-R1.2-07）。

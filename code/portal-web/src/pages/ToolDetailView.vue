@@ -5,6 +5,7 @@ import { useRoute } from 'vue-router'
 import { ApiError } from '@/api/http'
 import { fetchToolboxDetail } from '@/api/public'
 import type { ToolboxDetail } from '@/api/types'
+import BaseCrumbs from '@/components/base/BaseCrumbs.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
 import { formColorVar, formIcon } from '@/utils/category'
 import { domainOf, safeExternalUrl } from '@/utils/format'
@@ -14,6 +15,14 @@ const route = useRoute()
 const loading = ref(true)
 const failedMsg = ref('')
 const tool = ref<ToolboxDetail | null>(null)
+
+/** 面包屑按原型 app.js:1006：首页 › AI 工具 › 工具箱 › 工具名 */
+const crumbs = computed(() => [
+  { label: '首页', to: '/' },
+  { label: 'AI 工具', to: '/items' },
+  { label: '工具箱', to: '/items?tab=toolbox' },
+  { label: tool.value?.itemName ?? '工具详情' },
+])
 
 const sourceHref = computed(() => (tool.value ? safeExternalUrl(tool.value.sourceUrl) : null))
 
@@ -52,11 +61,7 @@ const usageRows = computed(() => {
 
 <template>
   <div class="container tool-detail">
-    <nav class="crumb" aria-label="面包屑">
-      <RouterLink to="/items?tab=toolbox">AI 工具 · 工具箱</RouterLink>
-      <BaseIcon name="chevron-right" :size="13" />
-      <span aria-current="page">{{ tool?.itemName ?? '工具详情' }}</span>
-    </nav>
+    <BaseCrumbs :items="crumbs" />
 
     <div v-if="loading" aria-label="加载中">
       <div class="skeleton" style="height: 64px; width: 64px; border-radius: 18px"></div>
@@ -134,29 +139,6 @@ const usageRows = computed(() => {
 .tool-detail {
   padding-top: 4px;
   max-width: 980px;
-}
-
-.crumb {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin-bottom: 20px;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.crumb a {
-  color: var(--muted);
-  text-decoration: none;
-}
-
-.crumb a:hover {
-  color: var(--brand);
-}
-
-.crumb span[aria-current] {
-  color: var(--ink-2);
-  font-weight: 600;
 }
 
 .tool-head {

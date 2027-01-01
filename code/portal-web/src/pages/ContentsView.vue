@@ -3,7 +3,7 @@
  * 资讯列表（WP-08，docs/ui/02 §#/contents + contracts/02 §3.5–3.6）：
  * - 频道 Tab（含前端拼的「全部」）+ 关键词搜索，URL 同步 ?ch=&q=。
  * - 分页加载（pageSize 10，「加载更多」），排序由服务端 publish_date desc 决定。
- * - 加载失败 → .fail-state + 重试【已采纳】；0 条 → .empty-state。
+ * - 加载失败 → .fail-state + 重试【已采纳】；0 条 → .empty-state 两态（原型 app.js:1148），主按钮「查看全部资讯」。
  */
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -11,6 +11,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/api/http'
 import { fetchArticles, fetchNewsChannels } from '@/api/public'
 import type { ArticleCard, NewsChannel } from '@/api/types'
+import BaseCrumbs from '@/components/base/BaseCrumbs.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
 import { safeExternalUrl } from '@/utils/format'
 
@@ -71,11 +72,6 @@ function submitSearch(): void {
   navigate(activeCh.value)
 }
 
-function clearFilters(): void {
-  keyword.value = ''
-  void router.push({ path: '/contents' })
-}
-
 function loadMore(): void {
   pageNum.value += 1
   void load(false)
@@ -83,6 +79,17 @@ function loadMore(): void {
 
 const hasMore = computed(() => articles.value.length > 0 && articles.value.length < total.value)
 const allCount = computed(() => channels.value.reduce((s, c) => s + c.articleCount, 0))
+const searched = computed(() => keyword.value.trim() !== '')
+
+/** 面包屑按原型 app.js:1154（首页 › 资讯 › 频道名） */
+const crumbs = computed(() => {
+  const meta = channels.value.find((c) => c.channelCode === activeCh.value)
+  return [
+    { label: '首页', to: '/' },
+    { label: '资讯', to: '/contents' },
+    ...(meta ? [{ label: meta.channelName }] : []),
+  ]
+})
 
 function fmtDate(d: string): string {
   return d ? d.slice(0, 10) : ''
@@ -109,6 +116,7 @@ watch(() => [route.query.ch, route.query.q], () => {
 <template>
   <div class="container contents-page">
     <header class="contents-head">
+      <BaseCrumbs :items="crumbs" />
       <h1>跨境资讯</h1>
       <p class="contents-sub">行业动态与政策速递，免登录浏览；标注快照日期，来源外链仅供溯源。</p>
       <div class="contents-tools">
@@ -149,10 +157,10 @@ watch(() => [route.query.ch, route.query.q], () => {
     </section>
 
     <section v-else-if="!articles.length" class="empty-state">
-      <span class="empty-icon" aria-hidden="true"><BaseIcon name="megaphone" :size="24" /></span>
-      <h2>该频道暂无已发布资讯</h2>
-      <p>换个频道或清空搜索看看其他内容。</p>
-      <button type="button" class="btn btn-primary" @click="clearFilters">清空筛选</button>
+      <span class="empty-ico" aria-hidden="true"><BaseIcon name="doc" :size="24" /></span>
+      <h3>{{ searched ? '没有找到相关资讯' : '这个频道暂时还没有内容' }}</h3>
+      <p>{{ searched ? '试试更换关键词，或切换其他频道看看。' : '运营团队正在整理内容，先看看其他频道吧。' }}</p>
+      <RouterLink class="btn btn-ghost btn-sm empty-action" to="/contents">查看全部资讯</RouterLink>
     </section>
 
     <template v-else>
@@ -385,25 +393,30 @@ watch(() => [route.query.ch, route.query.q], () => {
   text-align: center;
   padding: 56px 0 48px;
 }
-.empty-icon {
+.empty-ico {
   width: 56px;
   height: 56px;
   border-radius: 18px;
   display: grid;
   place-items: center;
-  background: #f1f4f9;
-  color: var(--muted);
-  margin-bottom: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--muted-2);
+  margin: 0 auto 14px;
 }
-.empty-state h2 {
+.empty-state h3 {
   font-size: 16px;
   font-weight: 680;
   margin: 0 0 6px;
+  color: var(--ink);
+}
+.empty-action {
+  margin-top: 16px;
 }
 .empty-state p {
   color: var(--muted);
   font-size: 13.5px;
-  margin: 0 0 18px;
+  margin: 0;
 }
 .fail-state {
   display: flex;
