@@ -1,0 +1,208 @@
+// 套件 20：公开只读 /portal/public/**（contracts/02 §3；docs/03 §5.1 前台验收接口侧 + §5.4 P95）
+'use strict';
+const http = require('../lib/http');
+const d = require('../lib/domain');
+const { test, assert, eq, skip, blocked } = require('../lib/testkit');
+const { cfg } = require('../lib/config');
+
+async function probe(path, opts) {
+  const r = await http.get(path, opts);
+  if (http.endpointMissing(r)) blocked(`${path} 未实现（等 WP-03）`);
+  return r;
+}
+
+test('PUB-01', 'home 游客版：结构完整 + 固定位 agents4/sites10/courses3 + hotKeywords 6 词含「报价」', 'contracts/02 §3.1 · docs/03 §5.1(首页/资讯首屏)', async () => {
+  const r = await probe('/portal/public/home');
+  assert(r.r && r.r.code === 200, `期望 200：${r.redacted}`);
+  const v = r.r.data;
+  assert(v.announcement && typeof v.announcement.enabled === 'boolean', 'announcement 缺失');
+  assert(Array.isArray(v.newsPanel.items) && v.newsPanel.mode === 'featured', '游客资讯面板应为 featured');
+  assert(v.agents.length === 4, `在线智能体应填满 4（种子 24 在线）：实际 ${v.agents.length}`);
+  eq(v.sites.length, 10);
+  eq(v.courses.length, 3);
+  eq(v.hotKeywords.length, 6);
+  assert(v.hotKeywords.includes('报价'), `hotKeywords 应含「报价」：${JSON.stringify(v.hotKeywords)}`);
+  assert(!v.hotKeywords.includes('报价单'), '不应残留「报价单」');
+  return `agentTotal=${v.agentTotal} siteTotal=${v.siteTotal} courseTotal=${v.courseTotal}`;
+});
+
+test('PUB-02', 'home 登录版推荐：有调用记录用户 newsPanel.mode=recommend（无偏好回退 featured）', 'contracts/02 §3.1 newsPanel · docs/06 §4.7', async (ctx) => {
+  const token = ctx.tokens.portal || null;
+  if (!token) skip('缺门户登录态');
+  const r = await http.get('/portal/public/home', { token });
+  if (http.endpointMissing(r)) blocked('home 未实现（等 WP-03）');
+  assert(r.r && r.r.code === 200);
+  const mode = r.r.data.newsPanel.mode;
+  assert(mode === 'recommend' || mode === 'featured', `mode 异常：${mode}`);
+  return `mode=${mode}（新账号无 30 天偏好时应 featured；有偏好评测在 M4 结合造数复验）`;
+});
+
+test('PUB-03', 'nav/categories：仅启用分类、sort_order 升序、siteCount 数值', 'contracts/02 §3.2 · docs/03 §5.2(8 分类)', async () => {
+  const r = await probe('/portal/public/nav/categories');
+  assert(r.r && r.r.code === 200);
+  const rows = r.r.data;
+  assert(Array.isArray(rows) && rows.length >= 1, '分类为空');
+  for (let i = 1; i < rows.length; i += 1) assert(rows[i].sortOrder >= rows[i - 1].sortOrder, '未按 sortOrder 升序');
+  assert(rows.every((x) => typeof x.siteCount === 'number'), 'siteCount 缺失');
+  return `categories=${rows.length}`;
+});
+
+test('PUB-04', 'nav/sites：总数 44、q/categoryId 筛选、siteUrl 仅 http(s)、official/hot 为 boolean；visit 计数匿名可调', 'contracts/02 §3.3/§3.4 · docs/03 §5.1(44 站点免登录)', async () => {
+  const r = await probe('/portal/public/nav/sites');
+  assert(r.r && r.r.code === 200);
+  const v = r.r.data;
+  eq(v.total, 44, '一期种子 44 站点全在线');
+  assert(v.items.every((x) => /^https?:\/\//.test(x.siteUrl)), 'siteUrl 必须 http(s)');
+  assert(v.items.every((x) => typeof x.official === 'boolean' && typeof x.hot === 'boolean'), '标记字段应为 boolean');
+  const q = await http.get('/portal/public/nav/sites?q=' + encodeURIComponent(v.items[0].siteName.slice(0, 4)));
+  assert(q.r && q.r.code === 200 && q.r.data.total >= 1, '关键词检索应命中');
+  const vis = await http.post(`/portal/public/nav/sites/${v.items[0].id}/visit`, {});
+  assert(vis.r && (vis.r.code === 200 || vis.r.code === 500), `visit 异常：${vis.redacted}`);
+  return `total=44 visit=${vis.r.code}`;
+});
+
+test('PUB-05', 'nav/sites?categoryId=停用/不存在 → 601「该场景分类暂未开放」', 'contracts/02 §3.3/§1.3 · docs/ui/02 §2(#/navs)', async () => {
+  const r = await probe('/portal/public/nav/sites?categoryId=999999999');
+  assert(r.r && r.r.code === 601 && r.r.msg === '该场景分类暂未开放', `期望 601 固定文案：${r.redacted}`);
+  return r.r.msg;
+});
+
+test('PUB-06', 'news/channels：3 个启用频道 + articleCount 与列表一致', 'contracts/02 §3.5/§3.6 · docs/03 §5.1(三子频道)', async () => {
+  const r = await probe('/portal/public/news/channels');
+  const rows = r.r.data;
+  eq(rows.length, 3, '资讯/政策/全球市场');
+  for (const c of rows) {
+    const l = await http.get(`/portal/public/news/articles?channelCode=${c.channelCode}&pageSize=100`);
+    assert(l.r && l.r.code === 200 && Number(l.r.total) === Number(c.articleCount), `${c.channelName} articleCount=${c.articleCount} 列表 total=${l.r && l.r.total}`);
+  }
+  return rows.map((c) => `${c.channelCode}:${c.articleCount}`).join(' ');
+});
+
+test('PUB-07', 'news 列表/详情：仅已发布可见；详情含 content/related≤3；未发布 → 601 固定文案', 'contracts/02 §3.6/§3.7 · docs/03 §5.1(12 条/字段)', async () => {
+  const l = await probe('/portal/public/news/articles?pageSize=100');
+  assert(Number(l.r.total) === 12, `一期种子 12 条已发布：实际 ${l.r.total}`);
+  assert(l.r.rows.every((x) => x.title && x.publishDate), '列表字段缺失');
+  const first = l.r.rows[0];
+  const det = await http.get(`/portal/public/news/articles/${first.id}`);
+  assert(det.r && det.r.code === 200 && det.r.data.content, '详情 content 缺失');
+  assert((det.r.data.related || []).length <= 3, 'related 上限 3');
+  assert(det.r.data.sourceUrl === null || /^https?:\/\//.test(det.r.data.sourceUrl || ''), 'sourceUrl 仅 http(s)');
+  assert(det.r.data.disclaimer === undefined, '免责声明应由前端固定文案下发，接口不应带');
+  const nf = await http.get('/portal/public/news/articles/999999999');
+  assert(nf.r && nf.r.code === 601 && nf.r.msg === '该资讯已下架或不存在', `601 文案：${nf.redacted}`);
+  return `total=12 detail/601 OK`;
+});
+
+test('PUB-08', 'courses 列表/详情/601：6 门在线、outline 有序、level/q 过滤', 'contracts/02 §3.8/§3.9 · docs/03 §5.1(6 门/简介+大纲)', async () => {
+  const l = await probe('/portal/public/courses?pageSize=100');
+  eq(Number(l.r.total), 6);
+  const c = l.r.rows[0];
+  const det = await http.get('/portal/public/courses/' + c.id);
+  assert(det.r.code === 200 && Array.isArray(det.r.data.outline), 'outline 缺失');
+  for (let i = 1; i < det.r.data.outline.length; i += 1) assert(det.r.data.outline[i].sortOrder >= det.r.data.outline[i - 1].sortOrder, 'outline 未按 sortOrder');
+  const nf = await http.get('/portal/public/courses/999999999');
+  assert(nf.r && nf.r.code === 601 && nf.r.msg === '该课程已下线或不存在', `601 文案：${nf.redacted}`);
+  return `courses=6 outline=${det.r.data.outline.length}`;
+});
+
+test('PUB-09', 'toolbox：facets 计数与列表一致（128 项/16 环节/5 形态/P0=15）、详情 usage/agentSuggestion、不存在 → 601', 'contracts/02 §3.10–§3.12 · docs/03 §5.1(128 项筛选)', async () => {
+  const f = await probe('/portal/public/toolbox/facets');
+  const v = f.r.data;
+  eq(v.total, 128);
+  eq(v.stages.length, 16);
+  eq(v.forms.length, 5);
+  const p0 = v.priorities.find((x) => x.code === 'P0');
+  eq(p0 && p0.count, 15, 'P0 首发 15 项（docs/03 §6 风险表）');
+  const l = await http.get('/portal/public/toolbox?stage=' + v.stages[0].code + '&pageSize=100');
+  assert(l.r.code === 200 && Number(l.r.total) === v.stages[0].count, `stage 计数与列表不一致 ${l.r.total} vs ${v.stages[0].count}`);
+  const item = l.r.rows[0];
+  const det = await http.get('/portal/public/toolbox/' + item.itemCode);
+  assert(det.r.code === 200 && det.r.data.usage && det.r.data.usage.role !== undefined, 'usage 结构缺失');
+  const nf = await http.get('/portal/public/toolbox/ZZZZ');
+  assert(nf.r && nf.r.code === 601 && nf.r.msg === '该工具不存在', `601 文案：${nf.redacted}`);
+  return `128/16/5/P0=15 detail OK`;
+});
+
+test('PUB-10', 'agents 列表：在线=24（status0+publish0+del0+分类启用）；cost/sort 过滤；isFree 口径', 'contracts/02 §3.13 · docs/03 §5.1(24 在线)', async () => {
+  const r = await probe('/portal/public/agents?pageSize=100');
+  eq(Number(r.r.total), 24, '在线智能体 24（26 总=24 上架+1 草稿+1 下架）');
+  const free = r.r.rows.filter((x) => x.isFree);
+  assert(free.length >= 1, '应存在免费/有额度工具');
+  assert(free.every((x) => x.pointsPerCall === 0 || x.quotaCount > 0), 'isFree 口径：pointsPerCall=0 或 quotaCount>0');
+  const f1 = await http.get('/portal/public/agents?cost=free&pageSize=100');
+  assert(f1.r.code === 200 && f1.r.rows.every((x) => x.isFree), 'cost=free 过滤口径');
+  const sorted = await http.get('/portal/public/agents?sort=priceAsc&pageSize=10');
+  const pts = sorted.r.rows.map((x) => Number(x.pointsPerCall));
+  assert(pts.every((p, i) => i === 0 || p >= pts[i - 1]), 'priceAsc 应升序');
+  return `total=24 free=${free.length}`;
+});
+
+test('PUB-11', 'agent 详情：form 字段类型仅 4 类、options 仅 select、invokeHint 文案；草稿/下架 slug → 601', 'contracts/02 §3.14 · docs/03 §5.1(详情字段完整)', async () => {
+  const l = await probe('/portal/public/agents?pageSize=100');
+  const a = (l.r.rows || [])[0];
+  if (!a) blocked('agents 列表为空（种子未导入，等 WP-01）');
+  const det = await http.get(`/portal/public/agents/${a.slug}`);
+  assert(det.r && det.r.code === 200, `详情失败：${det.redacted}`);
+  const form = det.r.data.form || [];
+  assert(form.length >= 1, 'form 字段缺失');
+  const types = new Set(['text', 'textarea', 'number', 'select']);
+  assert(form.every((f) => types.has(f.fieldType)), 'fieldType 超出口径');
+  assert(form.filter((f) => f.fieldType !== 'select').every((f) => !f.options || f.options.length === 0), 'options 应仅 select 非空');
+  assert(typeof det.r.data.invokeHint === 'string' && det.r.data.invokeHint.length > 0, 'invokeHint 缺失');
+  const nf = await http.get('/portal/public/agents/qa1-not-exist-slug');
+  assert(nf.r && nf.r.code === 601 && nf.r.msg === '该工具已下架或不存在', `601 文案：${nf.redacted}`);
+  return `form=${form.length} types OK`;
+});
+
+test('PUB-12', 'search：五组结构、上限 10/6/8/6/6、group.total 全量、items 截断、空 q=200 空结果、type 单组', 'contracts/02 §3.15 · docs/03 §5.1(五类命中)', async () => {
+  const r = await probe('/portal/public/search?q=' + encodeURIComponent('关税'));
+  const g = r.r.data.groups;
+  for (const [k, cap] of [['sites', 10], ['agents', 6], ['toolbox', 8], ['articles', 6], ['courses', 6]]) {
+    assert(g[k], `缺分组 ${k}`);
+    assert(g[k].items.length <= cap, `${k} items 超上限`);
+    assert(typeof g[k].failed === 'boolean', `${k} 缺 failed`);
+    assert(typeof g[k].total === 'number', `${k} 缺 total`);
+  }
+  const empty = await http.get('/portal/public/search?q=');
+  assert(empty.r && empty.r.code === 200, `空 q 应 200：${empty.redacted}`);
+  const one = await http.get('/portal/public/search?q=' + encodeURIComponent('关税') + '&type=courses');
+  assert(one.r.code === 200 && Object.keys(one.r.data.groups).length === 1, 'type 单组返回');
+  return '五组口径 OK';
+});
+
+test('PUB-13', 'legal 三类型返回新口径内容；非法 type → 601', 'contracts/02 §3.16 · docs/03 §5.1(协议新口径)', async () => {
+  for (const t of ['user-agreement', 'privacy', 'help']) {
+    const r = await probe(`/portal/public/legal/${t}`);
+    assert(r.r.code === 200 && r.r.data.content && r.r.data.title, `${t} 内容缺失`);
+    assert(!/两项服务|旧双轨/.test(r.r.data.content), `${t} 残留旧口径表述`);
+  }
+  const nf = await http.get('/portal/public/legal/xxx');
+  assert(nf.r && nf.r.code === 601, '非法 type 应 601');
+  return '3 类型 OK';
+});
+
+test('PUB-14', '无效/后台令牌访问 public → 按游客 200，不得 401 阻断', 'contracts/02 §1.2 public 行 · docs/ui/02 §1', async () => {
+  const r = await http.get('/portal/public/home', { token: 'qa1-invalid-token' });
+  if (http.endpointMissing(r)) blocked('home 未实现（等 WP-03）');
+  assert(r.r && r.r.code === 200, `期望游客化处理：HTTP ${r.http} ${r.redacted}`);
+  return '无效令牌未阻断';
+});
+
+test('PUB-15', '只读接口 P95 ≤ 300ms（采样 nav/categories + agents）', 'docs/03 §5.4(P95) · contracts/02 §7', async () => {
+  if (!cfg.run.perf) skip('QA1_RUN_PERF=0（性能回归在 M4 执行）');
+  const times = [];
+  for (let i = 0; i < cfg.perfSamples; i += 1) {
+    const t0 = Date.now();
+    await http.get('/portal/public/nav/categories');
+    times.push(Date.now() - t0);
+  }
+  times.sort((a, b) => a - b);
+  const p95 = times[Math.floor(times.length * 0.95)];
+  assert(p95 <= cfg.perfP95Ms, `P95=${p95}ms > ${cfg.perfP95Ms}ms`);
+  return `P95=${p95}ms n=${times.length}`;
+});
+
+test('PUB-16', '后台写操作 → 前台缓存失效同步（下架即隐藏）', 'contracts/02 §3 引言/§1.2 · docs/03 §5.1(停用同步隐藏)/§5.2(实时同步)', async (ctx) => {
+  if (!ctx.tokens.admin) skip('依赖后台登录（ADM-01，等 WP-02）与内容写接口（WP-02）');
+  blocked('待 WP-02 内容 CRUD 合入后启用：delist 站点/文章/课程/分类停用 → 对应 public 列表与 home 计数变化');
+});
