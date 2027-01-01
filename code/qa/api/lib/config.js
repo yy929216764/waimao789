@@ -25,6 +25,10 @@ const cfg = {
 
   // 百炼真调护栏（口径同 code/qa/bailian-realcall-ledger.md）
   invokeChannel: (process.env.QA1_INVOKE_CHANNEL || 'stub').toLowerCase(),
+  // 被测实例的 `portal.invoke.timeout`（秒，默认 120）。GATE-01 用它算桩 `slow` 的时长签名下限：
+  // `PortalStubChannel:56-59` 睡 `timeoutMs+500` 才回超时，所以「时长 < timeout − 5 s」即判桩未接管。
+  // 后端把这个值做成配置（`PortalConstants.CFG_INVOKE_TIMEOUT`），故必须可注入、不得写死。
+  invokeTimeoutSeconds: envInt('QA1_INVOKE_TIMEOUT_S', 120),
   liveInvokeBudget: envInt('QA1_LIVE_INVOKE_BUDGET', 100),
   liveStopAt: envInt('QA1_LIVE_STOP_AT', 90),
   liveInvokeUsedBase: envInt('QA1_INVOKE_USED_BASE', 10),

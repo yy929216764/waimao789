@@ -26,6 +26,7 @@
 | 14 | 2027-01-02 06:16:07 | **归属待证** | `invocationId=1018` | 门户 `POST /portal/tool/invoke` | `status=2` 取消 666 ms、`user_id` 与 1017 不同 → 按口径「已派发即计」**计一次**；QA-1 声明全程未发起取消 | 1 | — | **13 / 100** |
 | — | 对账 | PM 定版 | 上表逐笔自报口径与库侧实证的差额已由一手导出补齐 | `code/qa/evidence/portal-invocation-export-20270102.md`（18 行，sha256 `8fb5f361…093213`）+ `code/qa/realcall-reconciliation-20270102.md` | **全队累计定版 13 / 100（余 87）；受控窗口上限 15 → 余 2**；`1001–1004`（种子）、`1005–1010`（桩，三重举证）一律不计 | 0 | — | **13 / 100** |
 | — | 2027-01-02 07:26 | 赵飞燕(QA-1) | INV-01+INV-02+INV-08 同进程同 ctx | `POST /portal/tool/invoke`（SSE，real 通道） | **PASS 4 / FAIL 0 / BLOCKED 0**（`events = meta → content → done`、`keepalive=0`、`inv=1019`、`costQuota=1`、`costPoints=0`、`usedCount 0→1`） | 1 | 4 | **14 / 100** |
+| — | 2027-01-02 07:49 | 陈圆圆(QA-2) | 5177@`bf15775` 现头同树复签（Playwright 只读采样） | UI-R1.2-05 三判据 + 八路由面包屑 + 390 溢出 | **PASS 全格 / FAIL 0 / BLOCKED 0** | 0 | 0 | **14 / 100** |
 
 ## 受控真调窗口（PM 批准，`docs/07` V3.38 ⑧ + V3.39 ⑦）
 

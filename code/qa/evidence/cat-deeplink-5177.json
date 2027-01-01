@@ -1,0 +1,53 @@
+{
+ "measured_utc": "2027-01-01T23:35:16.207Z",
+ "out": [
+  {
+   "route": "/#/items",
+   "cards": 12,
+   "onChips": [
+    "全部分类",
+    "全部",
+    "最热门"
+   ],
+   "crumbs": 0,
+   "empty": 0,
+   "foot": "已加载 12 / 24 加载更多"
+  },
+  {
+   "route": "/#/items?cat=market",
+   "cards": 3,
+   "onChips": [
+    "市场洞察",
+    "全部",
+    "最热门"
+   ],
+   "crumbs": 0,
+   "empty": 0,
+   "foot": "已加载 3 / 3"
+  },
+  {
+   "route": "/#/items?category=market",
+   "cards": 12,
+   "onChips": [
+    "全部分类",
+    "全部",
+    "最热门"
+   ],
+   "crumbs": 0,
+   "empty": 0,
+   "foot": "已加载 12 / 24 加载更多"
+  },
+  {
+   "route": "/#/items?cat=compliance",
+   "cards": 3,
+   "onChips": [
+    "合规与关务",
+    "全部",
+    "最热门"
+   ],
+   "crumbs": 0,
+   "empty": 0,
+   "foot": "已加载 3 / 3"
+  }
+ ]
+}

@@ -1,0 +1,353 @@
+{
+ "base": "http://192.168.31.114:5177",
+ "declared_head": "bf15775777d00ca9cff4b7a173131e0c9aecf07f",
+ "measured_utc": "2027-01-01T23:49:48.119Z",
+ "selfprove": {
+  "index": {
+   "status": 200,
+   "isHtml": true
+  },
+  "ItemsView": {
+   "status": 200,
+   "toolGrid": {
+    "lines": 2,
+    "hits": 2
+   },
+   "toolboxGrid": {
+    "lines": 2,
+    "hits": 2
+   },
+   "crumbsText": 1,
+   "crumbsClass": 1
+  },
+  "ItemDetailView": {
+   "status": 200,
+   "crumbSgClass": {
+    "lines": 0,
+    "hits": 0
+   },
+   "BaseCrumbs": {
+    "lines": 3,
+    "hits": 4
+   },
+   "itemsCat": 1
+  },
+  "NotFoundView": {
+   "status": 200,
+   "failState": 1,
+   "wp08": 0
+  },
+  "BaseCrumbs": {
+   "note": "resolved from ItemDetailView import line; my 4 guessed paths all fell back to index.html",
+   "candidates_guessed": [
+    "common/",
+    "root",
+    "nav/",
+    "ui/"
+   ],
+   "path": "/src/components/base/BaseCrumbs.vue",
+   "status": 200,
+   "isHtml": false,
+   "crumbsText_lines": 1,
+   "measured_utc": "2027-01-01T23:50:09.030Z"
+  },
+  "deletedPlaceholderModule": {
+   "status": 200,
+   "isHtml": true
+  }
+ },
+ "dom1440": [
+  {
+   "route": "/#/items",
+   "w": 1440,
+   "ariaCrumbs": 1,
+   "crumbs": 1,
+   "crumbSg": 0,
+   "pagePlaceholder": 0,
+   "skeleton": 0,
+   "failState": 0,
+   "emptyState": 0,
+   "toolGridAny": 1,
+   "toolGridUl": 1,
+   "toolCard": 12,
+   "toolboxGridUl": 0,
+   "toolboxCard": 0,
+   "crumbLevels": [
+    "首页",
+    "AI 工具"
+   ],
+   "hOverflowPx": 0,
+   "bodyWp08": 0
+  },
+  {
+   "route": "/#/items?tab=toolbox",
+   "w": 1440,
+   "ariaCrumbs": 1,
+   "crumbs": 1,
+   "crumbSg": 0,
+   "pagePlaceholder": 0,
+   "skeleton": 0,
+   "failState": 0,
+   "emptyState": 0,
+   "toolGridAny": 0,
+   "toolGridUl": 0,
+   "toolCard": 0,
+   "toolboxGridUl": 1,
+   "toolboxCard": 12,
+   "crumbLevels": [
+    "首页",
+    "AI 工具",
+    "工具箱"
+   ],
+   "hOverflowPx": 0,
+   "bodyWp08": 0
+  },
+  {
+   "route": "/#/contents",
+   "w": 1440,
+   "ariaCrumbs": 1,
+   "crumbs": 1,
+   "crumbSg": 0,
+   "pagePlaceholder": 0,
+   "skeleton": 0,
+   "failState": 0,
+   "emptyState": 0,
+   "toolGridAny": 0,
+   "toolGridUl": 0,
+   "toolCard": 0,
+   "toolboxGridUl": 0,
+   "toolboxCard": 0,
+   "crumbLevels": [
+    "首页",
+    "资讯"
+   ],
+   "hOverflowPx": 0,
+   "bodyWp08": 0
+  },
+  {
+   "route": "/#/courses",
+   "w": 1440,
+   "ariaCrumbs": 1,
+   "crumbs": 1,
+   "crumbSg": 0,
+   "pagePlaceholder": 0,
+   "skeleton": 0,
+   "failState": 0,
+   "emptyState": 0,
+   "toolGridAny": 0,
+   "toolGridUl": 0,
+   "toolCard": 0,
+   "toolboxGridUl": 0,
+   "toolboxCard": 0,
+   "crumbLevels": [
+    "首页",
+    "公开课程"
+   ],
+   "hOverflowPx": 0,
+   "bodyWp08": 0
+  },
+  {
+   "route": "/#/navs",
+   "w": 1440,
+   "ariaCrumbs": 1,
+   "crumbs": 1,
+   "crumbSg": 0,
+   "pagePlaceholder": 0,
+   "skeleton": 0,
+   "failState": 0,
+   "emptyState": 0,
+   "toolGridAny": 0,
+   "toolGridUl": 0,
+   "toolCard": 0,
+   "toolboxGridUl": 0,
+   "toolboxCard": 0,
+   "crumbLevels": [
+    "首页",
+    "资源导航"
+   ],
+   "hOverflowPx": 0,
+   "bodyWp08": 0
+  },
+  {
+   "route": "/#/search?q=%E6%8A%A5%E4%BB%B7",
+   "w": 1440,
+   "ariaCrumbs": 1,
+   "crumbs": 1,
+   "crumbSg": 0,
+   "pagePlaceholder": 0,
+   "skeleton": 0,
+   "failState": 0,
+   "emptyState": 0,
+   "toolGridAny": 0,
+   "toolGridUl": 0,
+   "toolCard": 0,
+   "toolboxGridUl": 0,
+   "toolboxCard": 0,
+   "crumbLevels": [
+    "首页",
+    "搜索"
+   ],
+   "hOverflowPx": 0,
+   "bodyWp08": 0
+  },
+  {
+   "route": "/#/item/tariff-lookup",
+   "w": 1440,
+   "ariaCrumbs": 1,
+   "crumbs": 1,
+   "crumbSg": 0,
+   "pagePlaceholder": 0,
+   "skeleton": 0,
+   "failState": 0,
+   "emptyState": 0,
+   "toolGridAny": 0,
+   "toolGridUl": 0,
+   "toolCard": 0,
+   "toolboxGridUl": 0,
+   "toolboxCard": 0,
+   "crumbLevels": [
+    "首页",
+    "AI 智能体",
+    "市场洞察",
+    "全球关税与准入速查"
+   ],
+   "hOverflowPx": 0,
+   "bodyWp08": 0
+  },
+  {
+   "route": "/#/404-qa-not-exist",
+   "w": 1440,
+   "ariaCrumbs": 0,
+   "crumbs": 0,
+   "crumbSg": 0,
+   "pagePlaceholder": 0,
+   "skeleton": 0,
+   "failState": 1,
+   "emptyState": 0,
+   "toolGridAny": 0,
+   "toolGridUl": 0,
+   "toolCard": 0,
+   "toolboxGridUl": 0,
+   "toolboxCard": 0,
+   "crumbLevels": [],
+   "hOverflowPx": 0,
+   "bodyWp08": 0
+  }
+ ],
+ "dom390": [
+  {
+   "route": "/#/items",
+   "w": 390,
+   "ariaCrumbs": 1,
+   "crumbs": 1,
+   "crumbSg": 0,
+   "pagePlaceholder": 0,
+   "skeleton": 0,
+   "failState": 0,
+   "emptyState": 0,
+   "toolGridAny": 1,
+   "toolGridUl": 1,
+   "toolCard": 12,
+   "toolboxGridUl": 0,
+   "toolboxCard": 0,
+   "crumbLevels": [
+    "首页",
+    "AI 工具"
+   ],
+   "hOverflowPx": 0,
+   "bodyWp08": 0
+  },
+  {
+   "route": "/#/contents",
+   "w": 390,
+   "ariaCrumbs": 1,
+   "crumbs": 1,
+   "crumbSg": 0,
+   "pagePlaceholder": 0,
+   "skeleton": 0,
+   "failState": 0,
+   "emptyState": 0,
+   "toolGridAny": 0,
+   "toolGridUl": 0,
+   "toolCard": 0,
+   "toolboxGridUl": 0,
+   "toolboxCard": 0,
+   "crumbLevels": [
+    "首页",
+    "资讯"
+   ],
+   "hOverflowPx": 0,
+   "bodyWp08": 0
+  },
+  {
+   "route": "/#/navs",
+   "w": 390,
+   "ariaCrumbs": 1,
+   "crumbs": 1,
+   "crumbSg": 0,
+   "pagePlaceholder": 0,
+   "skeleton": 0,
+   "failState": 0,
+   "emptyState": 0,
+   "toolGridAny": 0,
+   "toolGridUl": 0,
+   "toolCard": 0,
+   "toolboxGridUl": 0,
+   "toolboxCard": 0,
+   "crumbLevels": [
+    "首页",
+    "资源导航"
+   ],
+   "hOverflowPx": 0,
+   "bodyWp08": 0
+  },
+  {
+   "route": "/#/search?q=%E6%8A%A5%E4%BB%B7",
+   "w": 390,
+   "ariaCrumbs": 1,
+   "crumbs": 1,
+   "crumbSg": 0,
+   "pagePlaceholder": 0,
+   "skeleton": 0,
+   "failState": 0,
+   "emptyState": 0,
+   "toolGridAny": 0,
+   "toolGridUl": 0,
+   "toolCard": 0,
+   "toolboxGridUl": 0,
+   "toolboxCard": 0,
+   "crumbLevels": [
+    "首页",
+    "搜索"
+   ],
+   "hOverflowPx": 0,
+   "bodyWp08": 0
+  },
+  {
+   "route": "/#/404-qa-not-exist",
+   "w": 390,
+   "ariaCrumbs": 0,
+   "crumbs": 0,
+   "crumbSg": 0,
+   "pagePlaceholder": 0,
+   "skeleton": 0,
+   "failState": 1,
+   "emptyState": 0,
+   "toolGridAny": 0,
+   "toolGridUl": 0,
+   "toolCard": 0,
+   "toolboxGridUl": 0,
+   "toolboxCard": 0,
+   "crumbLevels": [],
+   "hOverflowPx": 0,
+   "bodyWp08": 0
+  }
+ ],
+ "notes": [
+  "Target re-handover per YeWen seq=310: commit bf15775 (= develop 879aede + contract-only diff).",
+  "Same-origin proof: all declared module markers reproduced (ItemsView tool-grid lines=2, crumbsText=1; ItemDetailView class:\"crumb\" 0/0, BaseCrumbs lines=3/hits=4, items?cat=1; NotFoundView fail-state=1/WP-08=0; BaseCrumbs mianbaozhua=1 at /src/components/base/).",
+  "deletedPlaceholderModule: HTTP 200 with isHtml=true => vite SPA fallback, file confirmed deleted (corroborates the method fact).",
+  "UI-R1.2-05 three criteria on head tree: page-placeholder=0, skeleton=0, fail-state=1, WP-08 leak in DOM=0.",
+  "#/items and #/items?tab=toolbox both crumbs=1 / crumb=0 on head tree (closes the PM seq=304 qi reserved cell)."
+ ]
+}

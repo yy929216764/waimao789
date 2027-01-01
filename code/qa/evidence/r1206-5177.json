@@ -1,0 +1,159 @@
+{
+ "base": "http://192.168.31.114:5177",
+ "measured_utc": "2027-01-01T23:33:08.057Z",
+ "selfprove": {
+  "index": {
+   "status": 200,
+   "isHtml": true
+  },
+  "itemDetail": {
+   "status": 200,
+   "html": false,
+   "crumbSgClass": 0,
+   "baseCrumbs": 4,
+   "catLink": 1
+  },
+  "baseCrumbs": {
+   "status": 200,
+   "html": false,
+   "crumbs": 1
+  },
+  "notFound": {
+   "status": 200,
+   "html": false,
+   "failState": 1,
+   "wp08": 0,
+   "pagePlaceholder": 0
+  },
+  "deletedFile": {
+   "status": 200,
+   "isHtml": true
+  }
+ },
+ "dom": {
+  "/#/contents": {
+   "route": "/#/contents",
+   "w": 1440,
+   "err": null,
+   "ariaCrumbs": 1,
+   "crumbs": 1,
+   "crumbSg": 0,
+   "skeleton": 0,
+   "placeholder": 0,
+   "failState": 0,
+   "emptyState": 0,
+   "crumbLevels": 3,
+   "url": "http://192.168.31.114:5177/#/contents"
+  },
+  "/#/courses": {
+   "route": "/#/courses",
+   "w": 1440,
+   "err": null,
+   "ariaCrumbs": 1,
+   "crumbs": 1,
+   "crumbSg": 0,
+   "skeleton": 0,
+   "placeholder": 0,
+   "failState": 0,
+   "emptyState": 0,
+   "crumbLevels": 3,
+   "url": "http://192.168.31.114:5177/#/courses"
+  },
+  "/#/search?q=%E6%8A%A5%E4%BB%B7": {
+   "route": "/#/search?q=%E6%8A%A5%E4%BB%B7",
+   "w": 1440,
+   "err": null,
+   "ariaCrumbs": 1,
+   "crumbs": 1,
+   "crumbSg": 0,
+   "skeleton": 0,
+   "placeholder": 0,
+   "failState": 0,
+   "emptyState": 0,
+   "crumbLevels": 3,
+   "url": "http://192.168.31.114:5177/#/search?q=%E6%8A%A5%E4%BB%B7"
+  },
+  "/#/navs": {
+   "route": "/#/navs",
+   "w": 1440,
+   "err": null,
+   "ariaCrumbs": 1,
+   "crumbs": 1,
+   "crumbSg": 0,
+   "skeleton": 0,
+   "placeholder": 0,
+   "failState": 0,
+   "emptyState": 0,
+   "crumbLevels": 3,
+   "url": "http://192.168.31.114:5177/#/navs"
+  },
+  "/#/404-qa-not-exist": {
+   "route": "/#/404-qa-not-exist",
+   "w": 1440,
+   "err": null,
+   "ariaCrumbs": 0,
+   "crumbs": 0,
+   "crumbSg": 0,
+   "skeleton": 0,
+   "placeholder": 0,
+   "failState": 1,
+   "emptyState": 0,
+   "crumbLevels": 0,
+   "url": "http://192.168.31.114:5177/#/404-qa-not-exist"
+  }
+ },
+ "itemsDeepLink": {
+  "unfilteredCards": 12,
+  "anchorsWithCatOrCategory": [
+   "#/navs?cat=market",
+   "#/navs?cat=product",
+   "#/navs?cat=marketing",
+   "#/navs?cat=logistics",
+   "#/navs?cat=compliance"
+  ],
+  "chipSample": [
+   "全部分类",
+   "市场洞察",
+   "选品与商品",
+   "营销与内容",
+   "客户开发",
+   "跨境物流",
+   "合规与关务",
+   "店铺运营"
+  ],
+  "deep": {
+   "url": "http://192.168.31.114:5177/#/navs?cat=market",
+   "cards": 0,
+   "ariaCrumbs": 1,
+   "crumbLevels": [
+    "首页",
+    "",
+    "资源导航",
+    "",
+    "市场洞察"
+   ]
+  }
+ },
+ "detail": {
+  "href": "#/item/tariff-lookup",
+  "url": "http://192.168.31.114:5177/#/item/tariff-lookup",
+  "ariaCrumbs": 1,
+  "crumbSg": 0,
+  "crumbLevels": [
+   "首页",
+   "",
+   "AI 智能体",
+   "",
+   "市场洞察",
+   "",
+   "全球关税与准入速查"
+  ],
+  "catLinks": [
+   "#/items?cat=market",
+   "#/navs?cat=market",
+   "#/navs?cat=product",
+   "#/navs?cat=marketing"
+  ],
+  "badCategoryLinks": 0
+ }
+}

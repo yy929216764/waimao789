@@ -93,6 +93,41 @@ test('QUO-06', 'quote·未登录 → 401 固定文案，不整页语义', 'contr
   return '401 拦截';
 });
 
+// GATE-01（PM seq=306 二 定为「开跑前置门禁」，不只是计划里的一句话）
+// 根因面：`PortalStubChannel.switchEnabled():112-114` 只在 dev/test profile 生效。若现网 `SPRING_PROFILES_ACTIVE`
+// 不是 dev/test，请求体里的 `stubScenario` 会被**静默忽略**并直打真实网关——而 `lib/budget.js` 拦的是我这侧的
+// 声明意图（`QA1_INVOKE_CHANNEL`），拦不住后端的分流。所以「我以为在跑桩、实际在烧群主额度」是一种反向失效，
+// 必须在整批第一条用**读数签名**证伪，而不是靠我声明。
+// 签名（源码依据 `PortalStubChannel.java:56-61`）：`slow` 分支先 `Thread.sleep(timeoutMs + 500)` 再回
+// `Outcome.fail(FAIL_REASON_TIMEOUT, MSG_MODEL_TIMEOUT)` ⇒ 终态必为「超时」且时长 ≥ `timeout` 秒。
+// 反证：真实网关的 20021 短产出样本实测 7 973 ms / 687 tok（台账 1019）⇒ **快速 done 即桩没接管**。
+live('GATE-01', '桩接管自证（整批第一条）：stubScenario=slow 必须回超时终态且时长 ≥ timeout；快速 done 即判桩未接管、整批中止', 'PM seq=306 二 门禁 · PortalStubChannel:56-61/112-114', async (ctx) => {
+  liveGateOff();
+  const t = await token(ctx);
+  const agent = ctx.cache.freeAgent || (await d.pickAgent(t, 'free')).agent;
+  if (!agent) blocked('无可调用样本（先跑 QUO-01）');
+  const timeoutMs = (Number(cfg.invokeTimeoutSeconds) || 120) * 1000;
+  const t0 = Date.now();
+  const s = await http.sse('/portal/tool/invoke', {
+    agentId: agent.id, requestNo: d.uuid(), inputs: {}, stubScenario: 'slow',
+  }, { token: t });
+  const elapsed = Date.now() - t0;
+  const last = s.kind === 'sse' ? s.events[s.events.length - 1] : null;
+  const lastMsg = last && last.data ? `${last.data.code || ''} ${last.data.msg || last.data.failReason || ''}` : '';
+  if (s.kind === 'sse' && last && last.event === 'done') {
+    blocked(`桩未接管，整批中止：stubScenario=slow 却拿到快速 done（${elapsed} ms）⇒ 现网 profile 很可能非 dev/test`
+      + `（PortalStubChannel:112-114），本笔**可能已打到真实网关**。请立即：① 报 PM；② 用 /portal/tool/invocations/{id}`
+      + ` 读该笔 duration_ms/total_tokens 判是否需追记台账 +1；③ 未取得 profile 读数前不得再发本批任何用例。`);
+  }
+  assert(s.kind === 'json' || (last && last.event === 'error'),
+    `期望超时终态（error/前置 JSON），实际 ${s.kind}/${last && last.event}｜${elapsed} ms`);
+  assert(/超时|TIMEOUT|模型调用失败/.test(lastMsg) || s.kind === 'json',
+    `终态文案非超时族：${JSON.stringify(last && last.data).slice(0, 200)}`);
+  assert(elapsed >= timeoutMs - 5000,
+    `时长 ${elapsed} ms < timeout ${timeoutMs} ms − 5 s 容差 ⇒ 不像桩的 sleep(timeout+500) 签名，判桩未接管，整批中止`);
+  return `桩接管成立：终态=${last ? last.event : 'json'}｜${elapsed} ms ≥ ${timeoutMs} ms 签名｜本批后续用例可真零额度`;
+});
+
 live('INV-01', 'invoke 成功：SSE 序列 meta→content→done、终态字段与响应头口径', 'contracts/02 §5.2 · docs/03 §5.4(端到端) · WP-06 桩(C3=B)', async (ctx) => {
   liveGateOff();
   const t = await token(ctx);
@@ -257,16 +292,55 @@ live('INV-06', 'invoke·超时 → status=3「模型响应超时，本次消耗�
   blocked('待 WP-06/WP-05 定时器联调窗口：构造 status0 遗留记录 → 手动触发对账 → 断言迁移与退回');
 });
 
-live('INV-07', '取消生成中调用 → status2 已取消调用+退回；再取消 → 500 当前状态不可取消', 'contracts/02 §5.6 · docs/ui/02 §2(生成中可取消)', async (ctx) => {
+// INV-07 重写（PM seq=306 三.2 照批）。原写法是**恒真锚**：拿 INV-01 已成功（`status=1`）的记录去取消，
+// 首枪必走 `PortalInvokeServiceImpl:210→:211`，而我断的是 `[200,500]` —— 值域覆盖了该分支的全部出口，
+// 结构上不可能失败，于是 §5.6「生成中可取消」这条真正要验的分支**从未被执行过**。
+// 修法两枪：① 终态记录取消 → 必 500 固定文案（这是 §5.6 的负向条款，可断死）；
+// ② 用桩 `slow` 造一个真·生成中（`status=0`）窗口，`sseLive` 增量读 `meta` 拿 id → 取消 → 断退回配对 → 再取消断不可取消。
+live('INV-07', '取消：终态记录 → 500 固定文案；桩态 status=0 窗口 → 取消成功并退回，再取消 → 500 不可取消', 'contracts/02 §5.6 · PortalInvokeServiceImpl:210-221 · PM seq=306 三.2', async (ctx) => {
   liveGateOff();
   const t = await token(ctx);
-  const inv = ctx.cache.invocationId;
-  if (!inv) skip('无生成中样本');
-  const c = await http.post(`/portal/tool/invocations/${inv}/cancel`, {}, { token: t });
-  assert(c.r && [200, 500].includes(c.r.code), `取消响应异常：${c.redacted}`);
-  const again = await http.post(`/portal/tool/invocations/${inv}/cancel`, {}, { token: t });
-  assert(again.r && again.r.code === 500 && again.r.msg === '当前状态不可取消', `重复取消文案：${again.redacted}`);
-  return `first=${c.r.code} again=${again.r.msg}`;
+  const notes = [];
+  // ① 终态负向枪（有 INV-01 样本才打；无样本不假装验过）
+  if (ctx.cache.invocationId) {
+    const term = await http.post(`/portal/tool/invocations/${ctx.cache.invocationId}/cancel`, {}, { token: t });
+    assert(term.r && term.r.code === 500 && term.r.msg === '当前状态不可取消',
+      `终态记录取消应 500「当前状态不可取消」：${term.redacted}`);
+    notes.push(`终态枪=500/${term.r.msg}`);
+  } else {
+    notes.push('终态枪=未执行（无 INV-01 样本，不假装验过）');
+  }
+  // ② 生成中正向枪：必须走桩，否则这一枪就是白烧一次真实额度
+  if (cfg.invokeChannel !== 'stub') blocked('INV-07 第二枪要求 `QA1_INVOKE_CHANNEL=stub`：真通道下 120 s 窗口属不可控时长，且要花额度');
+  const agent = ctx.cache.freeAgent || (await d.pickAgent(t, 'free')).agent;
+  if (!agent) blocked('无可调用样本（先跑 QUO-01）');
+  let mid = null;
+  let jsonEarly = null;
+  const h = http.sseLive('/portal/tool/invoke', {
+    agentId: agent.id, requestNo: d.uuid(), inputs: {}, stubScenario: 'slow',
+  }, { token: t, onEvent: (e) => { if (e.event === 'meta' && !mid) mid = e.data; } });
+  h.started.then((r) => { if (r.kind !== 'sse') jsonEarly = r; });
+  const deadline = Date.now() + 20000;
+  while (!mid && !jsonEarly && Date.now() < deadline) await new Promise((r) => setTimeout(r, 200));
+  assert(mid && mid.invocationId, `未拿到 meta（生成中窗口未建立）｜非 SSE 早返=${JSON.stringify(jsonEarly && jsonEarly.r).slice(0, 200)}`);
+  const inv = mid.invocationId;
+  assert(String(mid.status) === '0', `meta.status 应为 0（生成中）：${JSON.stringify(mid)}`);
+  const c1 = await http.post(`/portal/tool/invocations/${inv}/cancel`, {}, { token: t });
+  assert(c1.r && c1.r.code === 200, `生成中取消应 200：${c1.redacted}`);
+  const det = await http.get(`/portal/tool/invocations/${inv}`, { token: t });
+  const dd = (det.r && det.r.data) || {};
+  assert(String(dd.status) === '2', `取消后应 status=2 已取消：${JSON.stringify(dd).slice(0, 200)}`);
+  assert(dd.refundFlag === true, `取消必须退回：refundFlag=${dd.refundFlag}`);
+  assert(/取消/.test(String(dd.failReason || '')) || /取消/.test(String(dd.statusLabel || '')),
+    `失败原因/状态标签应含「取消」：${JSON.stringify(dd).slice(0, 200)}`);
+  const c2 = await http.post(`/portal/tool/invocations/${inv}/cancel`, {}, { token: t });
+  assert(c2.r && c2.r.code === 500 && c2.r.msg === '当前状态不可取消', `重复取消文案：${c2.redacted}`);
+  // 流水配对（§5.4.3 uk_biz）：本轮新增里 invoke 与 refund 各 1，且不产生积分负值残留
+  const fresh = (await d.fullLedger(t)).filter((x) => !ctx.cache.ledgerBefore || !ctx.cache.ledgerBefore.has(ledgerKey(x)));
+  const pair = fresh.filter((x) => String(x.invocationId) === String(inv));
+  notes.push(`inv=${inv} 首枪=${c1.r.code} 重复=${c2.r.msg} 该笔流水 ${pair.length} 条[${pair.map((x) => x.changeType).join(',')}]`);
+  h.abort();
+  return notes.join('｜');
 });
 
 test('INV-08', '结果仅本人：本人 200 全字段；他人 → 403「无权查看该结果」；不存在 → 601；未登录 401', 'contracts/02 §5.5 · docs/ui/02 §2(仅本人)', async (ctx) => {
@@ -280,9 +354,12 @@ test('INV-08', '结果仅本人：本人 200 全字段；他人 → 403「无权
     const other = await http.get(`/portal/tool/invocations/${inv}`, { token: reg2.r.data.access_token });
     assert(other.r && other.r.code === 403 && other.r.msg === '无权查看该结果', `越权应 403：${other.redacted}`);
   }
+  // 收紧（PM seq=306 三.1 判例「契约为准，FAIL 即证据，不要为了绿而迁就实现」）：
+  // 门户的业务码表里「不存在」只有 601（`contracts/02 §1.3`），原写法 `[601,404]` 把两个出口都放行＝
+  // 若后端按 RuoYi 惯例回 body code 404，我会绿着放过一次对外口径偏差。现在 404 一律 FAIL 并作为立案证据。
   const nf = await http.get('/portal/tool/invocations/999999999', { token: t });
-  assert(nf.r && [601, 404].includes(nf.r.code), `不存在应 601：${nf.redacted}`);
-  return '403/601 OK';
+  assert(nf.r && nf.r.code === 601, `不存在应 601（§1.3）：实回 ${nf.redacted}——若非 601，按 INV-04 同例处理为对外文案偏差候选，不改断言迁就实现`);
+  return `403/601 OK（body code ${nf.r.code}）`;
 });
 
 live('INV-09', '断线续传：SSE 中途 abort，服务端继续执行落终态，重连以 §5.5 查询为准', 'contracts/02 §5.2 尾注 · docs/03 §5.4', async () => {

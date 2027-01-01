@@ -33,8 +33,14 @@ test('PUB-02', 'home 登录版推荐：有调用记录用户 newsPanel.mode=reco
   if (http.endpointMissing(r)) blocked('home 未实现（等 WP-03）');
   assert(r.r && r.r.code === 200);
   const mode = r.r.data.newsPanel.mode;
-  assert(mode === 'recommend' || mode === 'featured', `mode 异常：${mode}`);
-  return `mode=${mode}（新账号无 30 天偏好时应 featured；有偏好评测在 M4 结合造数复验）`;
+  // 恒真锚自纠（PM seq=306 三.2 入册判据：值域覆盖被测分支全部出口即恒真，必须改写或删除）。
+  // 契约 §3.1:142 把登录态的合法输出定义为 recommend（近 30 天有调用且偏好命中）与 featured（无偏好命中回退）
+  // **两态皆合法** ⇒ 我这条 `recommend || featured` 不可能失败，它验不到任何东西。
+  // 不改成断单值的理由不是偷懒：夹具账号虽有 1019 调用记录，但「该智能体 category_code 下是否有已发布文章」
+  // 我在公开接口侧判不出来（news 列表只按 channelCode 过滤，无 categoryCode 入口）⇒ 断单值会造出假 FAIL。
+  // 因此本例**降为读数记录**（记 SKIP，不算通过证据），闭合条件登记进未覆盖面：需 ① 偏好造数 ② 库侧 category 读数。
+  skip(`恒真锚（已降为读数，不作 PASS 证据）：mode=${mode}｜契约 §3.1:142 双态皆合法 ⇒ 断言无判别力；`
+    + '闭合需「偏好造数 + 库侧 category 命中读数」，已列入未覆盖面');
 });
 
 test('PUB-03', 'nav/categories：仅启用分类、sort_order 升序、siteCount 数值', 'contracts/02 §3.2 · docs/03 §5.2(8 分类)', async () => {
@@ -57,8 +63,12 @@ test('PUB-04', 'nav/sites：总数 44、q/categoryId 筛选、siteUrl 仅 http(s
   const q = await http.get('/portal/public/nav/sites?q=' + encodeURIComponent(v.items[0].siteName.slice(0, 4)));
   assert(q.r && q.r.code === 200 && q.r.data.total >= 1, '关键词检索应命中');
   const vis = await http.post(`/portal/public/nav/sites/${v.items[0].id}/visit`, {});
+  // 双值不是我的容错：契约 §3.4:165 明写「超限静默返回 500 文案或 200 空操作均可」⇒ 值域由契约定义，
+  // 不属 PM seq=306 三.2 那类恒真（该判据针对的是「我把全部出口放行以保绿」）。
+  // 但同一用例名义上的「计数生效」侧**不可即时观测**：`INCR portal:counter:visit:site:{id}` 走 Redis，
+  // 回写 `visit_count` 是定时/读时动作 ⇒ 我不在此断增量（断了下一个人必然写出假断言）。登记为残余。
   assert(vis.r && (vis.r.code === 200 || vis.r.code === 500), `visit 异常：${vis.redacted}`);
-  return `total=44 visit=${vis.r.code}`;
+  return `total=44 visit=${vis.r.code}｜计数增量不可即时观测（Redis 回写异步），列为残余`;
 });
 
 test('PUB-05', 'nav/sites?categoryId=停用/不存在 → 601「该场景分类暂未开放」', 'contracts/02 §3.3/§1.3 · docs/ui/02 §2(#/navs)', async () => {

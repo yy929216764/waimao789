@@ -65,38 +65,100 @@ async function sse(path, body, opts = {}) {
     if (!ct.includes('text/event-stream')) {
       return { kind: 'other', http: res.status, text: await res.text() };
     }
-    const events = [];
-    let keepalives = 0;
-    const reader = res.body.getReader();
-    const dec = new TextDecoder();
-    let buf = '';
-    let evt = null;
-    let data = null;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buf += dec.decode(value, { stream: true });
-      let idx;
-      while ((idx = buf.indexOf('\n')) >= 0) {
-        const line = buf.slice(0, idx).replace(/\r$/, '');
-        buf = buf.slice(idx + 1);
-        if (line === '') {
-          if (evt && data !== null) events.push({ event: evt, data: tryParse(data) });
-          evt = null;
-          data = null;
-        } else if (line.startsWith(':')) {
-          keepalives += 1;
-        } else if (line.startsWith('event:')) {
-          evt = line.slice(6).trim();
-        } else if (line.startsWith('data:')) {
-          data = (data === null ? '' : data) + line.slice(5).trim();
-        }
-      }
-    }
-    return { kind: 'sse', http: res.status, headers: { ct, cacheControl: res.headers.get('cache-control'), xacc: res.headers.get('x-accel-buffering') }, events, keepalives };
+    const out = await readSse(res, opts.onEvent);
+    return sseResult(res, ct, out);
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** SSE 帧解析（`sse` 与 `sseLive` 共用，避免两条通路对同一协议的读法不一致） */
+async function readSse(res, onEvent) {
+  const events = [];
+  let keepalives = 0;
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = '';
+  let evt = null;
+  let data = null;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let idx;
+    while ((idx = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, idx).replace(/\r$/, '');
+      buf = buf.slice(idx + 1);
+      if (line === '') {
+        if (evt && data !== null) {
+          const e = { event: evt, data: tryParse(data) };
+          events.push(e);
+          if (onEvent) {
+            try { onEvent(e); } catch { /* 回调不得影响读流 */ }
+          }
+        }
+        evt = null;
+        data = null;
+      } else if (line.startsWith(':')) {
+        keepalives += 1;
+      } else if (line.startsWith('event:')) {
+        evt = line.slice(6).trim();
+      } else if (line.startsWith('data:')) {
+        data = (data === null ? '' : data) + line.slice(5).trim();
+      }
+    }
+  }
+  return { events, keepalives };
+}
+
+function sseResult(res, ct, out) {
+  return {
+    kind: 'sse',
+    http: res.status,
+    headers: { ct, cacheControl: res.headers.get('cache-control'), xacc: res.headers.get('x-accel-buffering') },
+    events: out.events,
+    keepalives: out.keepalives,
+  };
+}
+
+/**
+ * 增量版 SSE：`onEvent` 在每帧到达时回调，用于「生成中」窗口内的动作（取消 / 断线续传取证）。
+ * 契约里 §5.5 只有按 id 查询、**没有列表接口**，所以拿 `meta.invocationId` 只能靠增量读流——
+ * 这正是 INV-07 第二枪与 INV-09 的前置。返回 `{ started, abort }`：`started` 解析为与 `sse()` 同构的结果。
+ */
+function sseLive(path, body, opts = {}) {
+  const ac = new AbortController();
+  let timer = null;
+  const started = (async () => {
+    try {
+      const res = await fetch(cfg.baseUrl + path, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'text/event-stream',
+          Authorization: `Bearer ${opts.token}`,
+        },
+        body: JSON.stringify(body),
+        signal: ac.signal,
+      });
+      const ct = res.headers.get('content-type') || '';
+      if (ct.includes('application/json')) {
+        const r = await res.json().catch(() => null);
+        return { kind: 'json', http: res.status, r };
+      }
+      if (!ct.includes('text/event-stream')) {
+        return { kind: 'other', http: res.status, text: await res.text() };
+      }
+      timer = setTimeout(() => ac.abort(), opts.timeoutMs || cfg.sseTimeoutMs);
+      const out = await readSse(res, opts.onEvent);
+      return sseResult(res, ct, out);
+    } catch (e) {
+      return { kind: 'aborted', error: String(e && e.name || e) };
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  })();
+  return { started, abort: () => ac.abort() };
 }
 
 /** 端点缺失识别：基线对未实现路由返回 HTTP 200 + R.code=404「请求地址不存在」；此时用例应记 BLOCKED 而非 FAIL */
@@ -108,4 +170,4 @@ function endpointMissing(res) {
   return false;
 }
 
-module.exports = { call, get, post, put, del, sse, endpointMissing, ApiError };
+module.exports = { call, get, post, put, del, sse, sseLive, endpointMissing, ApiError };
