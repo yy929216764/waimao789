@@ -84,6 +84,29 @@
 
 - 「相关阅读」卡（`ContentDetailView.vue:185`，子结构 `.content-card-top` :186 / `.content-card-foot` :192）本就同名同概念，维持不动。
 
+## 2.8 v1.1.9 `#/` HomeView 锚点补登记（貂蝉 UI-R1.2-02 卡点收口 + UI-R1.2-01 修复同笔）
+
+**口径纠偏**：我 seq=100 申报的 `announce-pill`/`news-panel`/`panel-zero` 为**误报名**——实码不存在这些类，真名是下表 `hero-*`/`panel-empty` 体系；以本表为准，QA 勿再按旧名取数。行号基线＝本笔（含 UI-R1.2-01 修复：`HomeView.vue:301` 补原型 `client.css:134` 的 `.hero-copy{min-width:0}`，390 页面级溢出归零，貂蝉 D 组注入已证）。
+
+| fixture 键（建议） | 选择器 | 实码位置（`pages/HomeView.vue`） | 备注 |
+|---|---|---|---|
+| `heroRoot` | `section.portal-hero` | :85 | 首页 Hero 区根 |
+| `heroLayout` | `.hero-layout`（失败态加 `.no-news`） | :87/:88（样式 :290/:296） | ≤980 单列（:915 块）；`min-width:0` 在 :301 |
+| `heroNotice` / `heroNoticeText` | `.hero-notice` / `.hero-notice-text` | :89/:91（样式 :304/:325 `nowrap`） | **`announcement.enabled=false` 时整节点不渲染（`v-if`）——缺席≠缺陷**；UI-R1.1-06 与 UI-R1.2-01 合并关闭口径 |
+| `heroSearch` | `form.hero-search[role="search"]`（`input[aria-label="搜索全站内容"]`） | :94/:96–102 | 提交跳 `#/search?q=` |
+| `heroTrending` | `.hero-trending`（仅 `hotKeywords.length` 渲染） | :105–107 | 热词按钮进搜索 |
+| `heroNewsPanel` | `aside.hero-news`（三态同位：`.hero-news-skeleton` aria-label=加载中 :111 / aria-label=资讯未加载 :118 / aria-label=`资讯精选`\|`为你推荐` :125） | :111/:118/:125 | `mode==='recommend'`→「为你推荐」，否则「资讯精选」（:30） |
+| `panelEmpty` | `.panel-empty` | :119/:131（样式 :443） | 面板级空/降级，**不阻断整页**；非 `.empty-state` 体系，勿混用 |
+| `heroLead` | `.hero-lead`（子结构 `-top` :138 / `-foot` :144） | :137 | 头条卡，带分类色类 |
+| `heroNewsItem` | `.hero-news-item`（`-dot`/-meta/-go 子位） | :153/:157/:160/:162 | 副列表条 |
+| `homeSection` | `section.home-section`（`.home-courses` :238） | :171/:181/:210/:238/:265 | 四块共用头 `.home-head`；`total` 链接文案「全部 N 个/门」 |
+| `homeAiCard` | `.ai-grid > li > .ai-card`（`.ai-badge.free`/`.brand`、`.ai-price.free`） | :187–201 | 智能体卡（Home 专用体系，与 `#/items` 的 `.agent-card` **不同名不同源**） |
+| `quickGrid` / `quickLink` | `.quick-grid` / a.quick-link（`.nav-mono` logo 位） | :216/:218/:226 | 站点快捷（390 断点样式 :892） |
+| `courseCardHome` | `.course-grid > li > .course-card` | :244–246 | Home 课程卡（`LEVEL_CAT` 分类色 :245） |
+| `homeFail` | `.fail-state`（h2「首页内容暂时加载不出来」:269） | :267–274 | 整页失败态 + 重试 |
+
+- 三断点留证归属：`#/` 的 1440/1920/390 逐断点截图与计算样式值由貂蝉 R1.2 包（`shared/ui-r12/`）与陈圆圆首轮共同覆盖；本表只钉锚点，不代出视觉结论。
+
 ## 3. STORAGE / 请求头 —— 门户会话
 
 | 键 | 值 | 实码位置 | 备注 |
