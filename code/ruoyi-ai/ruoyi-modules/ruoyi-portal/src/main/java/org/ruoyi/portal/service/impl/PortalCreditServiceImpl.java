@@ -149,6 +149,21 @@ public class PortalCreditServiceImpl implements IPortalCreditService {
 
     @Override
     public boolean changePoints(Long userId, int delta, String changeType, String reason, Long agentId, Long invocationId) {
+        return applyChange(userId, delta, changeType, reason, agentId, invocationId, userId) != null;
+    }
+
+    @Override
+    public Long changePointsAsOperator(Long userId, int delta, String changeType, String reason, Long agentId,
+                                       Long invocationId, Long operatorId) {
+        PortalCreditRecord record = applyChange(userId, delta, changeType, reason, agentId, invocationId, operatorId);
+        return record == null ? null : record.getId();
+    }
+
+    /**
+     * @param operatorId 流水 create_by；成功返回写入的流水实体，余额不足或乐观锁重试超限返回 null
+     */
+    private PortalCreditRecord applyChange(Long userId, int delta, String changeType, String reason, Long agentId,
+                                           Long invocationId, Long operatorId) {
         for (int i = 0; i < OPTIMISTIC_RETRY; i++) {
             PortalCreditAccount account = accountMapper.selectByUserId(userId);
             if (Objects.isNull(account)) {
@@ -158,7 +173,7 @@ public class PortalCreditServiceImpl implements IPortalCreditService {
             int earned = Math.max(delta, 0);
             int used = delta < 0 ? -delta : 0;
             if (account.getPoints() + delta < 0) {
-                return false;
+                return null;
             }
             int rows = accountMapper.changePoints(userId, delta, earned, used, account.getVersion());
             if (rows == 1) {
@@ -171,14 +186,14 @@ public class PortalCreditServiceImpl implements IPortalCreditService {
                 record.setInvocationId(invocationId);
                 record.setReason(reason);
                 record.setCreateDept(account.getCreateDept());
-                record.setCreateBy(userId);
+                record.setCreateBy(operatorId);
                 record.setCreateTime(new Date());
                 recordMapper.insert(record);
-                return true;
+                return record;
             }
         }
         log.warn("门户积分变动乐观锁重试超限 userId={} delta={} type={}", userId, delta, changeType);
-        return false;
+        return null;
     }
 
     /**
@@ -235,8 +250,7 @@ public class PortalCreditServiceImpl implements IPortalCreditService {
         }
         int total = nullToZero(row.getTotalCount());
         int used = nullToZero(row.getUsedCount());
-        int refund = nullToZero(row.getRefundCount());
-        row.setRemaining(Math.max(total - used + refund, 0));
+        row.setRemaining(Math.max(total - used, 0));
     }
 
     /**
