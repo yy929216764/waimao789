@@ -37,8 +37,8 @@ import static org.mockito.Mockito.when;
 
 /**
  * 03-api-admin §7 / §10 基线门面补丁回归：模型 status/maxOutput 落列、引用计数出参与删除守卫。
- * 这些用例刻意放在 ruoyi-portal（基线 ruoyi-chat 测试源码在本机 JDK 17 下无法编译，
- * 因其使用 List.getFirst() 的 Java 21 API —— 属既有失败，非本次改动引入）。
+ * 这些用例原本因基线 ruoyi-chat 使用 Java 21 的 List.getFirst() 在 JDK 17 下无法编译而放在本模块；
+ * 该阻塞已由 issue #32（`f2ef758`，getFirst() → get(0)）解除，此处仅保留用例归属，不再构成绕行理由。
  */
 import org.junit.jupiter.api.Tag;
 

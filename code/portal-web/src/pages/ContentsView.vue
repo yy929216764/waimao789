@@ -206,7 +206,7 @@ watch(() => [route.query.ch, route.query.q], () => {
   margin: 0 0 6px;
 }
 .contents-sub {
-  color: var(--muted, #6b7480);
+  color: var(--muted);
   font-size: 13.5px;
   margin: 0 0 16px;
 }
@@ -225,18 +225,18 @@ watch(() => [route.query.ch, route.query.q], () => {
 .ch-tab {
   border: none;
   background: transparent;
-  color: var(--muted, #6b7480);
+  color: var(--muted);
   font-size: 14.5px;
   padding: 8px 14px;
   border-radius: 12px;
   cursor: pointer;
 }
 .ch-tab:hover {
-  color: var(--brand, #1450f2);
+  color: var(--brand);
 }
 .ch-tab.active {
   background: #fff;
-  color: var(--brand, #1450f2);
+  color: var(--brand);
   font-weight: 650;
   box-shadow: 0 4px 14px rgb(15 23 42 / 6%);
 }
@@ -250,10 +250,10 @@ watch(() => [route.query.ch, route.query.q], () => {
   align-items: center;
   gap: 8px;
   background: #fff;
-  border: 1px solid var(--line, #e5e9f0);
+  border: 1px solid var(--line);
   border-radius: 12px;
   padding: 5px 12px;
-  color: var(--muted, #6b7480);
+  color: var(--muted);
   min-width: 220px;
 }
 .ch-input {
@@ -277,7 +277,7 @@ watch(() => [route.query.ch, route.query.q], () => {
   display: flex;
   gap: 16px;
   background: #fff;
-  border: 1px solid var(--line, #e5e9f0);
+  border: 1px solid var(--line);
   border-radius: 18px;
   padding: 16px;
   text-decoration: none;
@@ -330,7 +330,7 @@ watch(() => [route.query.ch, route.query.q], () => {
   font-weight: 600;
 }
 .article-summary {
-  color: var(--muted, #6b7480);
+  color: var(--muted);
   font-size: 13.3px;
   line-height: 1.55;
   display: -webkit-box;
@@ -344,11 +344,11 @@ watch(() => [route.query.ch, route.query.q], () => {
   align-items: center;
   gap: 12px;
   font-size: 12.3px;
-  color: var(--muted, #6b7480);
+  color: var(--muted);
   margin-top: 2px;
 }
 .meta-ch {
-  color: var(--brand, #1450f2);
+  color: var(--brand);
   font-weight: 600;
 }
 .meta-views {
@@ -360,11 +360,11 @@ watch(() => [route.query.ch, route.query.q], () => {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  color: var(--muted, #6b7480);
+  color: var(--muted);
   text-decoration: none;
 }
 .meta-source:hover {
-  color: var(--brand, #1450f2);
+  color: var(--brand);
 }
 .list-foot {
   display: flex;
@@ -374,7 +374,7 @@ watch(() => [route.query.ch, route.query.q], () => {
   padding: 18px 0 8px;
 }
 .foot-count {
-  color: var(--muted, #6b7480);
+  color: var(--muted);
   font-size: 12.5px;
   margin: 0;
 }
@@ -392,7 +392,7 @@ watch(() => [route.query.ch, route.query.q], () => {
   display: grid;
   place-items: center;
   background: #f1f4f9;
-  color: var(--muted, #6b7480);
+  color: var(--muted);
   margin-bottom: 14px;
 }
 .empty-state h2 {
@@ -401,7 +401,7 @@ watch(() => [route.query.ch, route.query.q], () => {
   margin: 0 0 6px;
 }
 .empty-state p {
-  color: var(--muted, #6b7480);
+  color: var(--muted);
   font-size: 13.5px;
   margin: 0 0 18px;
 }
@@ -422,7 +422,7 @@ watch(() => [route.query.ch, route.query.q], () => {
   display: grid;
   place-items: center;
   background: #f1f4f9;
-  color: var(--muted, #6b7480);
+  color: var(--muted);
   margin-bottom: 14px;
 }
 .fail-state h2 {
@@ -431,7 +431,7 @@ watch(() => [route.query.ch, route.query.q], () => {
   margin: 0 0 6px;
 }
 .fail-state p {
-  color: var(--muted, #6b7480);
+  color: var(--muted);
   margin: 0 0 20px;
 }
 .fail-actions {

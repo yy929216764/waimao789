@@ -192,7 +192,7 @@ watch(() => [route.query.lv, route.query.q], () => {
   margin: 0 0 6px;
 }
 .courses-sub {
-  color: var(--muted, #6b7480);
+  color: var(--muted);
   font-size: 13.5px;
   margin: 0 0 16px;
 }
@@ -210,19 +210,19 @@ watch(() => [route.query.lv, route.query.q], () => {
 .lv-tab {
   border: 1px solid transparent;
   background: transparent;
-  color: var(--muted, #6b7480);
+  color: var(--muted);
   font-size: 14px;
   padding: 7px 16px;
   border-radius: 999px;
   cursor: pointer;
 }
 .lv-tab:hover {
-  color: var(--brand, #1450f2);
+  color: var(--brand);
 }
 .lv-tab.active {
   background: #fff;
-  border-color: var(--brand, #1450f2);
-  color: var(--brand, #1450f2);
+  border-color: var(--brand);
+  color: var(--brand);
   font-weight: 650;
 }
 .lv-search {
@@ -230,10 +230,10 @@ watch(() => [route.query.lv, route.query.q], () => {
   align-items: center;
   gap: 8px;
   background: #fff;
-  border: 1px solid var(--line, #e5e9f0);
+  border: 1px solid var(--line);
   border-radius: 12px;
   padding: 5px 12px;
-  color: var(--muted, #6b7480);
+  color: var(--muted);
   min-width: 220px;
 }
 .lv-input {
@@ -258,7 +258,7 @@ watch(() => [route.query.lv, route.query.q], () => {
   display: flex;
   gap: 14px;
   background: #fff;
-  border: 1px solid var(--line, #e5e9f0);
+  border: 1px solid var(--line);
   border-radius: 18px;
   padding: 16px;
   height: 100%;
@@ -302,7 +302,7 @@ watch(() => [route.query.lv, route.query.q], () => {
   overflow: hidden;
 }
 .course-sub {
-  color: var(--muted, #6b7480);
+  color: var(--muted);
   font-size: 13px;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -314,7 +314,7 @@ watch(() => [route.query.lv, route.query.q], () => {
   flex-wrap: wrap;
   gap: 10px;
   font-size: 12.3px;
-  color: var(--muted, #6b7480);
+  color: var(--muted);
 }
 .meta-teacher {
   display: inline-flex;
@@ -329,7 +329,7 @@ watch(() => [route.query.lv, route.query.q], () => {
 }
 .course-level {
   font-size: 11.5px;
-  color: var(--brand, #1450f2);
+  color: var(--brand);
   background: rgb(20 80 242 / 8%);
   border-radius: 6px;
   padding: 1px 8px;
@@ -337,7 +337,7 @@ watch(() => [route.query.lv, route.query.q], () => {
 }
 .course-tag {
   font-size: 11.5px;
-  color: var(--muted, #6b7480);
+  color: var(--muted);
   background: #f3f5f9;
   border-radius: 6px;
   padding: 1px 8px;
@@ -350,7 +350,7 @@ watch(() => [route.query.lv, route.query.q], () => {
   padding: 18px 0 8px;
 }
 .foot-count {
-  color: var(--muted, #6b7480);
+  color: var(--muted);
   font-size: 12.5px;
   margin: 0;
 }
@@ -368,7 +368,7 @@ watch(() => [route.query.lv, route.query.q], () => {
   display: grid;
   place-items: center;
   background: #f1f4f9;
-  color: var(--muted, #6b7480);
+  color: var(--muted);
   margin-bottom: 14px;
 }
 .empty-state h2 {
@@ -377,7 +377,7 @@ watch(() => [route.query.lv, route.query.q], () => {
   margin: 0 0 6px;
 }
 .empty-state p {
-  color: var(--muted, #6b7480);
+  color: var(--muted);
   font-size: 13.5px;
   margin: 0 0 18px;
 }
@@ -398,7 +398,7 @@ watch(() => [route.query.lv, route.query.q], () => {
   display: grid;
   place-items: center;
   background: #f1f4f9;
-  color: var(--muted, #6b7480);
+  color: var(--muted);
   margin-bottom: 14px;
 }
 .fail-state h2 {
@@ -407,7 +407,7 @@ watch(() => [route.query.lv, route.query.q], () => {
   margin: 0 0 6px;
 }
 .fail-state p {
-  color: var(--muted, #6b7480);
+  color: var(--muted);
   margin: 0 0 20px;
 }
 .fail-actions {

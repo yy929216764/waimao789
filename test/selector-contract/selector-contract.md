@@ -1,8 +1,8 @@
-# 选择器契约（selector-contract）v1.1.4
+# 选择器契约（selector-contract）v1.1.6
 
 | 项 | 值 |
 |---|---|
-| 版本 | **v1.1.4**（v1.0=3f6cedc；v1.1=91d057b；v1.1.1=c62fdd5；v1.1.2=6d130bf；v1.1.3=QA-2 11 键落册 + CoursesView；v1.1.4=FE-1 首页/详情/个人中心 6 视图 + NavsView R1 返修锚点，见 portal-selectors §2.6）<br>**撞号说明（PM 裁定，docs/07 V3.42）**：develop 上另有一笔 `8f24c41` 亦自称 v1.1.4（HomeView 首页结构键），两笔并行导致同号不同内容。合并后**以本行定义为唯一 v1.1.4**；`8f24c41` 的首页键已被 portal-selectors §2.6 覆盖，无第二份口径，`HomeView.vue` 取 PR #37 版（25 436 B，含 `8f24c41` 全部特性标记 `announcement`/`hotKeywords`/`资讯精选↔为你推荐`/区块重试）。 |
+| 版本 | **v1.1.6**（v1.0=3f6cedc；v1.1=91d057b；v1.1.1=c62fdd5；v1.1.2=6d130bf；v1.1.3=a35ab22；v1.1.4=8f24c41；v1.1.5=1c58aa1 R1 收口；v1.1.6=详情两页 + Me 三页落地（PENDING_PAGES 门户域全部解除暂缓，仅剩 ItemsView 归 FE-2）） |
 | 基线 | GitHub `develop`（本提交父 SHA 见 `git log -1 --format=%P HEAD`，真仓库 40 位 SHA 以推送后 REST 读数为准） |
 | 起草 | 叶问（FE-1），锚点全部取自 develop 实码与已冻结文档，非推测 |
 | 消费 | 赵飞燕（QA-1，API 断言文案）、陈圆圆（QA-2，Playwright E2E） |

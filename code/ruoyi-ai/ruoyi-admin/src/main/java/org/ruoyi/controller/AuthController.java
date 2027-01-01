@@ -29,6 +29,7 @@ import org.ruoyi.common.social.config.properties.SocialProperties;
 import org.ruoyi.common.social.utils.SocialUtils;
 import org.ruoyi.common.sse.dto.SseMessageDto;
 import org.ruoyi.common.sse.utils.SseMessageUtils;
+import org.ruoyi.common.tenant.exception.TenantException;
 import org.ruoyi.common.tenant.helper.TenantHelper;
 import org.ruoyi.system.domain.bo.SysTenantBo;
 import org.ruoyi.system.domain.vo.*;
@@ -94,8 +95,15 @@ public class AuthController {
         } else if (!SystemConstants.NORMAL.equals(client.getStatus())) {
             return R.fail(MessageUtils.message("auth.grant.type.blocked"));
         }
-        // 校验租户
-        loginService.checkTenant(loginBody.getTenantId());
+        // 校验租户（DEF-ADM-01，PM 2027-01-02 改判：不做默认租户回退）
+        // 基线全局处理器对 BaseException 一律返回通用文案「请求处理失败」（防泄露内部信息），
+        // 租户缺失因此变成无信息 500。这里在登录入口按契约落回具体原因与固定文案，
+        // 不改全局处理器（改了会把其它 BaseException 的原始信息一起放出去）。
+        try {
+            loginService.checkTenant(loginBody.getTenantId());
+        } catch (TenantException e) {
+            return tenantFailure(e.getCode());
+        }
         // 登录
         LoginVo loginVo = IAuthStrategy.login(body, client, grantType);
 
@@ -107,6 +115,27 @@ public class AuthController {
             SseMessageUtils.publishMessage(dto);
         }, 5, TimeUnit.SECONDS);
         return R.ok(loginVo);
+    }
+
+    /**
+     * 租户校验失败的固定口径（DEF-ADM-01）：`TenantException.code` 即基线 i18n 键。
+     * 空/缺失 → 400，不存在 → 404，停用 / 过期 → 500；HTTP 仍走统一 R 信封，
+     * 与「门户接口无 HTTP 400 口径」（contracts/02 §1.1 · V3.27 冲突 A）一致，断言按 code + msg 逐字核。
+     */
+    private R<LoginVo> tenantFailure(String key) {
+        if ("tenant.number.not.blank".equals(key)) {
+            return R.fail(400, "租户ID不能为空");
+        }
+        if ("tenant.not.exists".equals(key)) {
+            return R.fail(404, "租户不存在");
+        }
+        if ("tenant.blocked".equals(key)) {
+            return R.fail(500, "租户已被停用");
+        }
+        if ("tenant.expired".equals(key)) {
+            return R.fail(500, "租户已超过有效期");
+        }
+        return R.fail(500, "租户校验失败");
     }
 
     /**
