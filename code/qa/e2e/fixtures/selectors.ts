@@ -32,12 +32,14 @@ export const SEL = {
   navsSearch: '.navs-search, form[role="search"]',
   navsSearchInput: 'input[aria-label="搜索导航站点"]',
   catBar: '.cat-bar, nav[aria-label="场景分类"]',
-  /** 智能体动态字段输入框（ItemDetailView 实码 `id="field-<code>"`，label 文案含单位与 * ） */
-  fieldInput: '[id^="field-"]',
+  /** 智能体动态字段输入框（ItemDetailView 实码 `id="field-<code>"`，label 含单位与 *）：只取可填写的 input/textarea，同容器还有 `select`，对它 `fill()` 会报「not an input」 */
+  fieldInput: 'input[id^="field-"], textarea[id^="field-"]',
   failState: '.fail-state',
   refundNote: '.refund-note',
   sandboxLoading: '.sandbox-loading',
   resultFrame: 'iframe[sandbox]',
+  /** 个人中心未登录引导态（FE-1 seq=91 / portal-selectors v1.1.4；PM V3.46 ⑤.2：未登录判它 + 弹窗，禁判 `.fail-state`） */
+  authGuide: '.auth-guide',
   // HomeView v1.1.4 结构键（契约 portal-selectors §5 注记）
   announcePill: '.announce-pill',
   newsPanel: '.news-panel',

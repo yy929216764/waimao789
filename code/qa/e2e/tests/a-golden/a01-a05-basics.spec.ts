@@ -1,17 +1,14 @@
 import { test, expect, type Page, type Response } from '@playwright/test';
 import { newQaEmail, oneTimePassword, registerViaUi } from '../../fixtures/accounts';
+import { tableOf } from '../../fixtures/net';
 import { SEL, TXT } from '../../fixtures/selectors';
 
 /** A01–A05：游客链路 / 弹窗回跳 / 注册 / 兼容入口（用例定义见 12-e2e-cases.md） */
 
 const PUBLIC_ROUTES = ['/', '/navs', '/items', '/items?tab=toolbox', '/tool/A01', '/contents', '/courses', '/search?q=%E6%8A%A5%E4%BB%B7'];
-/**
- * 临时豁免表（2027-01-02 QA-2 真机校准）：被测 dev server 运行时工作树落后于 develop（`6d130bf`+在制品）时，
- * 这些路由仍是 WP-08 占位视图（骨架常驻）→ 只验登录墙，不验「骨架消失=数据到达」。
- * 红线（docs/07 V3.41 ④）：这是**带 SHA 的豁免**而非口径放宽——FE-1 起 ≥`a35ab22` 的运行时并回报后，
- * 本轮必须删除本表恢复全量断言；不得用本表长期吸收「页面未实现」。
- */
-const PLACEHOLDER_ROUTES = ['/', '/items', '/items?tab=toolbox'];
+/* PLACEHOLDER_ROUTES 已按 PM docs/07 V3.46 ⑤.2 / V3.51 ⑤.2 删除：
+   PR #37 已由 675e3c2 合入 develop（Home/Items/Contents/Courses/Me 系全部落地），
+   「骨架消失=数据到达」对全部公开路由恢复硬断言，不再用豁免表吸收「页面未实现」。 */
 
 /**
  * 注册失败取证（V3.27 ①）：切「注册」Tab → 填表 → 协议勾选（存在则勾）→ 提交，尽力捕获 /auth/portal/register 响应。
@@ -57,15 +54,26 @@ test('TC-A01 游客浏览全部公开页面不被登录墙阻断 @P0 @smoke', as
     const h = await page.locator('body').innerText();
     expect(h, `${r} 渲染为空`).not.toHaveLength(0);
     expect(h, `${r} 出现旧口径表述`).not.toMatch(/旧双轨|两项服务/);
-    if (PLACEHOLDER_ROUTES.includes(r)) {
-      test.info().annotations.push({ type: 'blocked', description: `${r} 仍为 WP-08 占位视图（骨架常驻）——「骨架消失=数据到达」待 FE 落地后启用` });
-      continue;
-    }
     await expect(page.locator(SEL.skeleton), `${r} 骨架未消失（数据未到达）`).toHaveCount(0, { timeout: 30_000 });
   }
   // 内容锚点：顶栏命名 + 种子计数抽查
   await page.goto('/#/');
   await expect(page.locator('header')).toContainText('跨境服务门户');
+  // 貂蝉 UI-R1.1-06 观察项收口：后端 announcement.enabled=true 时首页公告胶囊必须常态渲染
+  const home0 = await fetch(`${process.env.QA_API_BASE ?? 'http://192.168.31.183:6039'}/portal/public/home`).then((r) => r.json());
+  if (home0?.data?.announcement?.enabled) {
+    await expect(page.locator('.hero-notice'), 'announcement.enabled=true，首页应出现公告胶囊').toHaveCount(1);
+  }
+});
+
+test('TC-A01B 列表接口出参按顶层 rows/total 读数（V3.34 ⑤.2 读数口径回归锁） @P1', async ({ request }) => {
+  const base = process.env.QA_API_BASE ?? 'http://192.168.31.183:6039'; // 6041 已关闭（PM docs/07 现头裁定：唯一被测后端 = 183:6039）
+  const body = await request.get(`${base}/portal/public/agents?pageNum=1&pageSize=50`).then((r) => r.json());
+  const t = tableOf(body);
+  expect(t.rows.length, `TableDataInfo 的 rows 在响应顶层，tableOf() 应取到非空；实际顶层键=${Object.keys(body).join(',')}`).toBeGreaterThan(0);
+  expect(t.total, `total 应等于在线智能体数（契约 02 §3.2），实际 ${t.total}`).toBeGreaterThanOrEqual(t.rows.length);
+  // 反证：手搓 data.rows 恒空——这正是首轮 agents「rows=0」误判的根因，留此断言防止复发
+  expect((body as Record<string, unknown>).data ?? null, '列表接口不应把 rows 塞进 data').toBeNull();
 });
 
 test('TC-A02 游客点「开始使用」当前页弹登录+redirect 保留输入 @P0 @smoke', async ({ page, request }) => {
@@ -149,4 +157,37 @@ test('TC-A05 #/login、#/register 兼容入口自动转弹窗且 redirect 有效
   await expect(page).toHaveURL(/\/item\/some-slug|\/#\/login/, { timeout: 5_000 }); // 弹窗形态、不强跳独立页
   await page.goto('/#/register');
   await expect(page.locator(SEL.authModal)).toBeVisible();
+});
+
+/**
+ * UI-R1.1-03（PM V3.51 ④.1 由 P2 升 **P1**，计入 M4 必修）：
+ * 未登录弹窗不随路由清理 → 公开页被登录弹窗挡住，违反冻结口径「未登录不阻断游客浏览」。
+ * 验收三条逐条锁死：① 路由变更后 `.modal-panel` 必须为 0；② 公开页数据必须可达（不被弹窗遮）；③ 重开弹窗时草稿/redirect 保留。
+ * 修复落点：App.vue 现在只清 `drawerOpen`，需同法清 AuthModal（叶问 FE-1）。
+ */
+test('TC-A05B 未登录弹窗随路由清理＋草稿保留（UI-R1.1-03 P1 回归锁） @P1', async ({ page }) => {
+  await page.goto('/#/me');
+  await expect(page.locator(SEL.authModal), '#/me 游客态应弹 AuthModal').toBeVisible({ timeout: 15_000 });
+  await page.locator(SEL.authTabs).getByRole('tab', { name: '注册' }).click();
+  const draft = newQaEmail();
+  await page.getByPlaceholder('name@example.com').fill(draft);
+
+  await page.goto('/#/contents'); // 导航到公开路由
+  await expect(page.locator('.modal-panel'), '路由变更后登录弹窗必须关闭（与 drawer 同处理）').toHaveCount(0, { timeout: 5_000 });
+  await expect(page.locator(SEL.skeleton), '公开页不得被残留弹窗挡住，数据应到达').toHaveCount(0, { timeout: 30_000 });
+
+  await page.getByRole('button', { name: /登录|注册/ }).first().click();
+  await page.locator(SEL.authTabs).getByRole('tab', { name: '注册' }).click();
+  await expect(page.getByPlaceholder('name@example.com'), '导航后重开弹窗应保留已填邮箱草稿').toHaveValue(draft);
+});
+
+test('TC-A06G 个人中心未登录＝当前页弹窗 + `.auth-guide`，不整页跳、不渲染 `.fail-state` @P1', async ({ page }) => {
+  for (const r of ['/me', '/me/points', '/me/records']) {
+    await page.goto(`/#${r}`);
+    await expect(page.locator(SEL.authModal), `${r} 未登录应弹 AuthModal`).toBeVisible({ timeout: 15_000 });
+    await expect(page, `${r} 不应整页跳转到独立登录页`).toHaveURL(new RegExp(`#/${r.replace('/', '')}`));
+    await page.keyboard.press('Escape');
+    await expect(page.locator(SEL.authGuide), `${r} 应展示 .auth-guide 引导态`).toHaveCount(1);
+    await expect(page.locator(SEL.failState), `${r} 未登录不得渲染 .fail-state`).toHaveCount(0);
+  }
 });
