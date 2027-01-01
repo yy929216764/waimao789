@@ -1,0 +1,11 @@
+{
+  "name": "waimao789-qa-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "WP-11a 门户接口自动化（QA-1 赵飞燕）：Node18+ 原生 fetch，无第三方依赖",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "test": "node run.js",
+    "baseline": "node run.js --only=ENV"
+  }
+}
