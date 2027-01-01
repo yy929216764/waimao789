@@ -18,7 +18,8 @@
  * - Tab 的 `id`（`items-tab-agents`/`items-tab-toolbox`）不随类名改：它们是 `code/qa/e2e/tests/items/items-view.spec.ts`
  *   已在用的锚点，且 §7.4 裁定只覆盖类名；改 id 属无收益的跨所有者破坏。
  * - 游客可浏览列表与详情，登录引导只发生在调用入口（详情页），此页不做登录拦截。
- * - 面包屑按 docs/ui/04 §7.7 裁定 4 补齐：类名用 canonical `.crumbs`（非 `.crumb`），首级恒为首页，现成件复用 NavsView:117-123。
+ * - 面包屑按 docs/ui/04 §7.7 裁定 4 补齐，并收口 UI-R1.2-07 FE-2 半边：改用唯一实现 `BaseCrumbs`
+ *   （canonical 锚点 `nav.crumbs[aria-label="面包屑"]`，原型 `app.js:446-452`），页内不再内联第二份。
  * - 取色一律走 tokens.css 变量或 `--brand` 原值的 alpha 形式，不留自创品牌蓝死值（UI-R1.2-03 的 ItemsView 半边）。
  */
 import { computed, onMounted, ref, watch } from 'vue'
@@ -27,6 +28,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/api/http'
 import { fetchAgents, fetchNavCategories, fetchToolbox, fetchToolboxFacets } from '@/api/public'
 import type { AgentCard, NavCategory, ToolboxCard, ToolboxFacets } from '@/api/types'
+import BaseCrumbs from '@/components/base/BaseCrumbs.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
 import { categoryColorClass, formColorVar, formIcon } from '@/utils/category'
 import { formatPoints } from '@/utils/format'
@@ -82,6 +84,14 @@ const crumbCurrent = computed(() => {
   if (!code) return ''
   return categories.value.find((c) => c.categoryCode === code)?.categoryName ?? ''
 })
+
+/* 面包屑走 `BaseCrumbs` 唯一实现（契约 §2.11 canonical `nav.crumbs[aria-label="面包屑"]`，
+   UI-R1.2-07 的 FE-2 半边）：无下级时为两级、当前页即「AI 工具」，有下级时插一层可回退的「AI 工具」。 */
+const crumbs = computed(() =>
+  crumbCurrent.value
+    ? [{ label: '首页', to: '/' }, { label: 'AI 工具', to: '/items' }, { label: crumbCurrent.value }]
+    : [{ label: '首页', to: '/' }, { label: 'AI 工具' }],
+)
 
 async function loadAgents(reset: boolean): Promise<void> {
   const seq = ++agentsSeq
@@ -396,13 +406,7 @@ const searchAriaLabel = computed(() =>
 <template>
   <div class="container items-page">
     <header class="items-head">
-      <nav class="crumbs" aria-label="面包屑">
-        <RouterLink to="/">首页</RouterLink>
-        <span class="sep" aria-hidden="true"><BaseIcon name="chevron-right" :size="13" /></span>
-        <RouterLink v-if="crumbCurrent" to="/items">AI 工具</RouterLink>
-        <span v-if="crumbCurrent" class="sep" aria-hidden="true"><BaseIcon name="chevron-right" :size="13" /></span>
-        <span class="current">{{ crumbCurrent || 'AI 工具' }}</span>
-      </nav>
+      <BaseCrumbs :items="crumbs" />
       <div class="page-head-row">
         <div class="page-head-main">
           <h1>AI 工具</h1>
@@ -724,32 +728,8 @@ const searchAriaLabel = computed(() =>
 .items-head {
   padding: 24px 0 2px;
 }
-/* 面包屑逐值对齐冻结原型 client.css:422-426（与 NavsView .crumbs 同源同值） */
-.crumbs {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  flex-wrap: wrap;
-  font-size: 12.5px;
-  color: var(--muted);
-  margin-bottom: 18px;
-}
-.crumbs a {
-  color: var(--muted);
-  text-decoration: none;
-  transition: color 0.15s ease;
-}
-.crumbs a:hover {
-  color: var(--brand);
-}
-.crumbs .sep {
-  color: var(--muted-2);
-  display: inline-flex;
-}
-.crumbs .current {
-  color: var(--ink-2);
-  font-weight: 550;
-}
+/* 面包屑样式随 `BaseCrumbs` 组件化一并收走（逐值原在 client.css:422-426，现由组件 scoped 段持有），
+   此处不再重复声明——重复声明正是「一个概念两个名」的温床。 */
 .items-head h1 {
   font-size: 25px;
   font-weight: 760;
