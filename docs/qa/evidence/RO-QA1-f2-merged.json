@@ -1,0 +1,48 @@
+{
+  "window": "R-QA1 F-2",
+  "date": "2027-01-02",
+  "target": "6039@8d9b7b9 (c56393f, jar fa38d986…, PID 15052 post ENV-RO-F2-01 restart)",
+  "branch": "test/R-QA1-f2-window",
+  "note": "RO2-F14 suite 判 FAIL 为 harness 解码伪影（dbq 缺 utf8mb4 旗标），产品面经手工库面/十六进制复核为 PASS；RO2-F13/RO2-Z02 为手工等价验证。",
+  "cases": {
+    "RO2-H01": "PASS",
+    "RO2-A08": "PASS(batchA2)",
+    "RO2-B01": "PASS",
+    "RO2-B03": "FAIL(immediacy half; save-200+persist PASS)",
+    "RO2-B04": "FAIL(EVICT-01 open; +350s TTL probe no converge)",
+    "RO2-C02r": "PASS",
+    "RO2-C11": "PASS(EVICT-02 closed)",
+    "RO2-E01r": "PASS",
+    "RO2-E03r": "PASS",
+    "RO2-E05": "PASS(XSS-01 closed)",
+    "RO2-E06": "PASS(autoplay strip in DB)",
+    "RO2-F01a": "PASS",
+    "RO2-F01b": "PASS",
+    "RO2-F06": "PASS(asserts)→new DEF-RO-AGENTSAVE-FIELDSWIPE-01",
+    "RO2-F08": "PASS",
+    "RO2-F09": "PASS",
+    "RO2-F11": "PASS(retest batchF; batchB fail = field-wipe artifact)",
+    "RO2-F13": "PASS(manual replay: meta/content/done, no new row)",
+    "RO2-F14": "PASS(manual verified: inv 1073 st=1 8611ms input {prompt:易运盈} utf8 hex ok, session/message NULL, no credit txn in first-3-free, refund=0, secret clean; ledger 20→21/500)",
+    "RO2-F15": "BLOCKED(budget discipline: cancel needs 2nd in-flight real call)",
+    "RO2-F16": "BLOCKED(no >120s discriminating sample; OBS external 1072 A-mode 120.5s)",
+    "RO2-F17": "BLOCKED(needs long-timeout gateway observation)",
+    "RO2-F18": "PASS(pre-dispatch fail, refunded flag, no dispatch)",
+    "RO2-F19": "PASS(fixed wording + zero-secret scan)",
+    "RO2-Z01": "PASS x2 (post-batch-E, post-batch-F)",
+    "RO2-Z02": "PASS(manual: f2 fixture residue 0+0+0)"
+  },
+  "defect_changes": {
+    "closed": ["DEF-RO-RESET-01(P0)", "DEF-RO-XSS-01(P1)", "DEF-RO-EVICT-02(P1)", "GAP-RO-CFG-EMPTY(P2 save-layer)"],
+    "still_open": ["DEF-RO-EVICT-01(P1, escalated evidence: >TTL non-converge + dual-source divergence)"],
+    "new": ["DEF-RO-AGENTSAVE-FIELDSWIPE-01(P1 proposed, BE-1)"],
+    "dossier_update": ["DEF-INV-SSEACCEPT: exception branch now 200+JSON+wording on 8d9b7b9 (re-confirm probe); 406 R.fail branch not re-testable within budget → residual"]
+  },
+  "ledger": {
+    "real_calls_this_window_by_qa": 1,
+    "account": "20/500 occupied → 21/500 after F14 (PM V3.169 arithmetic), remaining 479",
+    "guard_failed_rows_not_counted": [1068, 1069, 1070, 1071],
+    "external_rows_flagged": [1072]
+  },
+  "env_incident_ref": "docs/qa/evidence/RO-QA1-f2-envblock-20270102.md"
+}

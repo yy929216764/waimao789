@@ -4,12 +4,12 @@
 const { spawnSync } = require('child_process');
 const http = require('../lib/http');
 const { cfg } = require('../lib/config');
-const { test, live, assert, eq, skip, blocked } = require('../lib/testkit');
+const { test, live, gate, assert, eq, skip, blocked } = require('../lib/testkit');
 const domain = require('../lib/domain');
 
 const MYSQL = 'C:/Program Files/MySQL/MySQL Server 8.0/bin/mysql.exe';
 function dbq(sql) {
-  const r = spawnSync(MYSQL, ['-h', cfg.db.host, '-u', cfg.db.user, '-D', cfg.db.database, '-N', '-B', '-e', sql], {
+  const r = spawnSync(MYSQL, ['--default-character-set=utf8mb4', '-h', cfg.db.host, '-u', cfg.db.user, '-D', cfg.db.database, '-N', '-B', '-e', sql], {
     env: Object.assign({}, process.env, { MYSQL_PWD: cfg.db.password }), encoding: 'utf8', timeout: 30000,
   });
   if (r.status !== 0) throw new Error(`DB 查询失败: ${(r.stderr || '').split('\n')[0]}`);
@@ -47,19 +47,19 @@ async function policy() {
 }
 const hostOf = () => (_policy && _policy.ossHosts && _policy.ossHosts[0]) || 'oss-cn-beijing.aliyuncs.com';
 
-// ---------- ① 首步：reset 验 P0 ----------
-live('RO2-H01', '首步 reset 200+counts+种子恢复+20010 回种子+models 种子段=8', '03 §13.7 · DEF-RO-RESET-01 修复', async () => {
+// ---------- ① 首步：reset 验 P0（V3.169 裁定：models=9；20010 回种子 app_code=NULL；作 GATE 断批） ----------
+gate('RO2-H01', '首步 reset 200+counts+种子恢复+20010 回种子（NULL/0/120/4 字段）+models=9', '03 §13.7 · DEF-RO-RESET-01 · V3.169', async () => {
   const r = await areq('POST', '/portal/admin/demo/reset', { body: {} });
   eq(r.r && r.r.code, 200, `reset: ${r.redacted}`);
   eq(Object.keys(r.r.data.counts || {}).length, 20, 'counts 20 键');
   eq(Number(r.r.data.counts.courses), 6, 'courses=6');
   eq(Number(r.r.data.counts.articles), 12, 'articles=12');
-  eq(Number(r.r.data.counts.models), Number(dbq('select count(*) from chat_model where id between 2100000000000000100 and 2100000000000000999')[0]), 'counts.models=DB 种子段实测（PM 预期 8；实测含 110 行=9 → 报差）');
+  eq(Number(r.r.data.counts.models), 9, `models 种子段=9（V3.169 裁定：101–108＋110；qianwen 行段外不计，实际 ${r.r.data.counts.models}）`);
   eq(Number(dbq("select count(*) from portal_course_lesson where del_flag='0' and id between 41001 and 41005")[0]), 5, '种子课时 5 行');
   const st = dbq("select concat(access_mode,'/',timeout_seconds,'/',ifnull(platform_app_code,'NULL')) from portal_agent_ext where id=20010")[0];
-  eq(st, `0/120/${APPID}`, '20010 回种子态（种子即含 2f44 app_code，V3.168 前「NULL」为误判）');
+  eq(st, '0/120/NULL', '20010 回种子态（V3.169：app_code 复位 NULL，库面残留清除）');
   const fld = Number(dbq("select count(*) from portal_agent_field where agent_id=20010 and del_flag='0'")[0]);
-  eq(fld, 4, '原 4 字段恢复');
+  eq(fld, 4, '原 4 字段恢复（2001001–04，reset 重放 V1.0.3；仍缺=新缺陷）');
   const ag = await agentDetail();
   eq(ag.slug, 'linkedin-prospect', '原 slug 恢复');
   const qm = dbq(`select count(*) from chat_model where id=${QM} and status='0'`)[0];
@@ -78,12 +78,17 @@ test('RO2-B04', 'portal.media.* 保存→policy 即时（EVICT-01 翻绿）', '0
   const o1 = await setCfg('portal.media.image.maxSizeMb', '8', 'B04');
   _policy = null;
   const p = await policy();
-  const hit = Number(p.image.maxSizeMb) === 8;
+  const hit0 = Number(p.image.maxSizeMb) === 8;
+  await sleep(10000);
+  _policy = null;
+  const pd = await policy();
+  const hitd = Number(pd.image.maxSizeMb) === 8;
   await setCfg('portal.media.image.maxSizeMb', o1, 'B04回');
+  await sleep(4000);
   _policy = null;
   const p2 = await policy();
-  assert(hit, `改 8 立读=${p.image.maxSizeMb}（未即时则 EVICT-01 未修好）`);
-  eq(Number(p2.image.maxSizeMb), 5, '回滚即时');
+  assert(hit0, `改8立读=${p.image.maxSizeMb}；10s后=${pd.image.maxSizeMb}${hitd ? '（最终一致但非即时→EVICT-01 半修：驱逐未触达 policy 依赖的 sys_config 缓存层）' : '（300s TTL 内仍不收敛）'}｜回滚后=${p2.image.maxSizeMb}`);
+  eq(Number(p2.image.maxSizeMb), 5, '回滚后读数复位');
 });
 test('RO2-B03', 'allowedDomains 加白拆分+空串经 API 复位（GAP-CFG-EMPTY P2）', '02 §9.4', async () => {
   const o = await setCfg('portal.media.allowedDomains', 'qa1-a.example.com,qa1-b.example.org', 'B03加白');
@@ -104,8 +109,8 @@ async function setCfg(key, val, note) {
   await sleep(3300);
   const put = await areq('PUT', '/system/config', { body: Object.assign({}, row, { configValue: val }) });
   const ok = put.r && put.r.code === 200;
-  const now = dbq(`select config_value from sys_config where config_key='${key}'`)[0];
-  if (ok) assert(now === val, `保存后库值不符: ${now}`);
+  const now = dbq(`select concat('v=',ifnull(config_value,'NULL')) from sys_config where config_key='${key}'`)[0];
+  if (ok) assert(now === `v=${val}`, `保存后库值不符: ${now}`);
   return { ok, msg: (put.r && put.r.msg) || '', orig: row.configValue, note };
 }
 const PNG1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
@@ -255,7 +260,8 @@ test('RO2-F18', 'B 脏配置（appCode 置空）→ 模型失败退回，未派�
   eq(status, '2', '失败终态');
   assert(Number(dur) < 10000, `耗时 ${dur}ms 过大，疑似真派网关`);
   const ref = dbq(`select count(*) from portal_credit_record where invocation_id=(select id from portal_invocation where request_no='${rq}') and change_type='refund'`)[0];
-  assert(Number(ref) >= 1 || Number(dbq(`select ifnull(cost_points,0)+ifnull(cost_quota,0) from portal_invocation where request_no='${rq}'`)[0]) === 0, '失败未见退回/未耗额');
+  const rf = dbq(`select refund_flag from portal_invocation where request_no='${rq}'`)[0];
+  assert(String(rf) === '1' || Number(ref) >= 1, `失败未见退回标记/退款流水（rf=${rf}, credit=${ref}）`);
   eq(Number(dbq('select count(*) from portal_invocation')[0]), before + 1, '仅本条记录新增');
 });
 test('RO2-F19', '脏配置固定文案+审计零密钥', '02 §9.5 固定文案', async () => {
@@ -315,12 +321,12 @@ live('RO2-F13', '同 requestNo 重放=幂等三分支，不重复扣费不新增
 });
 
 // ---------- ⑤ 窗末复验（切 B 回种子 + 卫生） ----------
-live('RO2-Z01', '窗末 reset：20010 切 B 后回种子态+qianwen 行保留+媒体参数种子态', '03 §13.7 · V3.160 判点', async () => {
+live('RO2-Z01', '窗末 reset：20010 切 B 后回种子态(NULL/0/120/4 字段)+qianwen 行保留+媒体参数种子态', '03 §13.7 · V3.169 判点', async () => {
   const r = await areq('POST', '/portal/admin/demo/reset', { body: {} });
   eq(r.r && r.r.code, 200, `reset: ${r.redacted}`);
-  eq(Number(r.r.data.counts.models), Number(dbq('select count(*) from chat_model where id between 2100000000000000100 and 2100000000000000999')[0]), '窗末 counts.models=DB 种子段实测');
+  eq(Number(r.r.data.counts.models), 9, 'models 种子段=9（V3.169）');
   const st = dbq("select concat(access_mode,'/',timeout_seconds,'/',ifnull(platform_app_code,'NULL')) from portal_agent_ext where id=20010")[0];
-  eq(st, `0/120/${APPID}`, '切 B 后重置回种子态（种子即含 app_code；TC-ROREG-04 同源判点）');
+  eq(st, '0/120/NULL', '切 B 后重置回种子态（含 app_code 复位 NULL）');
   const ag = await agentDetail();
   eq(ag.slug, 'linkedin-prospect', 'slug/name 回种子');
   eq(ag.agentName, '领英潜客画像与开场白', '名称回种子');
