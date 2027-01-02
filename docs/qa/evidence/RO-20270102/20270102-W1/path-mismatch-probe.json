@@ -1,0 +1,107 @@
+[
+ {
+  "m": "POST",
+  "p": "/portal/admin/news/article",
+  "status": 200,
+  "code": 405,
+  "msg": "请求方式不支持"
+ },
+ {
+  "m": "PUT",
+  "p": "/portal/admin/news/article",
+  "status": 200,
+  "code": 405,
+  "msg": "请求方式不支持"
+ },
+ {
+  "m": "GET",
+  "p": "/portal/admin/news/article/17",
+  "status": 200,
+  "code": 405,
+  "msg": "请求方式不支持"
+ },
+ {
+  "m": "GET",
+  "p": "/portal/admin/news/17",
+  "status": 200,
+  "code": 200,
+  "msg": "操作成功"
+ },
+ {
+  "m": "POST",
+  "p": "/portal/admin/news",
+  "status": 200,
+  "code": 200,
+  "msg": "操作成功"
+ },
+ {
+  "m": "GET",
+  "p": "/portal/admin/course/12",
+  "status": 200,
+  "code": 200,
+  "msg": "操作成功"
+ },
+ {
+  "m": "GET",
+  "p": "/portal/admin/course/12/lesson/list",
+  "status": 200,
+  "code": 200,
+  "msg": "操作成功"
+ },
+ {
+  "m": "GET",
+  "p": "/portal/admin/agent/list?pageNum=1&pageSize=2",
+  "status": 200,
+  "code": 200,
+  "msg": "查询成功"
+ },
+ {
+  "m": "GET",
+  "p": "/portal/admin/invocation/list?pageNum=1&pageSize=2",
+  "status": 200,
+  "code": 200,
+  "msg": "查询成功"
+ },
+ {
+  "m": "GET",
+  "p": "/portal/admin/credit/account/list?pageNum=1&pageSize=2",
+  "status": 200,
+  "code": 200,
+  "msg": "查询成功"
+ },
+ {
+  "m": "GET",
+  "p": "/portal/admin/dashboard/overview?days=7",
+  "status": 200,
+  "code": 200,
+  "msg": "操作成功"
+ },
+ {
+  "m": "GET",
+  "p": "/portal/admin/rule/detail",
+  "status": 200,
+  "code": 200,
+  "msg": "操作成功"
+ },
+ {
+  "m": "GET",
+  "p": "/portal/admin/category/list",
+  "status": 200,
+  "code": 200,
+  "msg": "查询成功"
+ },
+ {
+  "m": "GET",
+  "p": "/portal/admin/nav/list?pageNum=1&pageSize=2",
+  "status": 200,
+  "code": 200,
+  "msg": "查询成功"
+ },
+ {
+  "m": "GET",
+  "p": "/portal/admin/news/channel/list",
+  "status": 200,
+  "code": 200,
+  "msg": "操作成功"
+ }
+]

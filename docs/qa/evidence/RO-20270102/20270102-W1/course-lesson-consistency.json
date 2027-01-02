@@ -1,0 +1,65 @@
+[
+ {
+  "id": "1",
+  "name": "跨境出海第一步：市场选择与验证",
+  "card_lessonCount": 3,
+  "card_text": "3 节",
+  "detail_lessons": 3,
+  "detail_lessonCount": 3,
+  "outline": 6
+ },
+ {
+  "id": "2",
+  "name": "FOB 报价与利润试算",
+  "card_lessonCount": 2,
+  "card_text": "2 节",
+  "detail_lessons": 2,
+  "detail_lessonCount": 2,
+  "outline": 5
+ },
+ {
+  "id": "3",
+  "name": "海外经销商开发与筛选",
+  "card_lessonCount": 5,
+  "card_text": "5 节",
+  "detail_lessons": 0,
+  "detail_lessonCount": 5,
+  "outline": 5
+ },
+ {
+  "id": "4",
+  "name": "跨境店铺结算与广告复盘",
+  "card_lessonCount": 4,
+  "card_text": "4 节",
+  "detail_lessons": 0,
+  "detail_lessonCount": 4,
+  "outline": 4
+ },
+ {
+  "id": "5",
+  "name": "出口单证与合规资料检查",
+  "card_lessonCount": 5,
+  "card_text": "5 节",
+  "detail_lessons": 0,
+  "detail_lessonCount": 5,
+  "outline": 5
+ },
+ {
+  "id": "6",
+  "name": "AI 工具辅助跨境日常工作",
+  "card_lessonCount": 4,
+  "card_text": "4 节",
+  "detail_lessons": 0,
+  "detail_lessonCount": 4,
+  "outline": 4
+ },
+ {
+  "id": "12",
+  "name": "qa2-课时链路验证课",
+  "card_lessonCount": 3,
+  "card_text": "3 节",
+  "detail_lessons": 3,
+  "detail_lessonCount": 3,
+  "outline": 1
+ }
+]
