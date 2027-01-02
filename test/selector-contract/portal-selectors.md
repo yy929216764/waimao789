@@ -219,6 +219,37 @@
 - dev 代理超时 ≥610s（G4，`vite.config.ts` `timeout/proxyTimeout`）：FE 不设调用等待上限，长调用断言以 SSE `error`/记录终态为准。
 - 模式 B 置灰旁注属 admin 面，登记归黄飞鸿 `admin-selectors.md`，本表不代登。
 
+## 2.14 v1.1.28 `aria-current="page"` 在本仓无选中语义（§2 规则 15 的本仓实例；基线 `456a2f7`；**零新键、不改生产码、不动 fixture**）
+
+运行时一手（陈圆圆，靶 5177，附件 `aria-current-scopes.json` / `qa2-aria-current-scope-addendum-v3.md`）——**只登缺陷族，不登页面级混装总数**（她 seq=374 三 已自撤「页面级 `[aria-current]` 总数」那一列，理由：该列把 header 当前页、面包屑 `span.current`、抽屉纯路径项这些**正确语义**一并计入，会系统性夸大缺陷面）：
+
+| 路由态 | 缺陷族 `[aria-current="page"]` | 其中 `a.filter-opt` | `.active` 真选中 | 正确语义枚数（不入缺陷） |
+|---|---|---|---|---|
+| `/#/items`（agents，未过滤） | **16** | 15 | 3 | 4（header 2 + 纯路径 2） |
+| `/#/items?cat=market`（已过滤） | +2 | 0 | — | 即 `.active-filter` 两枚（`:524` 已选 chip + `:526` 清除全部） |
+| `/#/items?tab=toolbox` | **26** | 26 | 2 | +1（抽屉 `?free=1`） |
+| `/#/navs` | **22**（散在侧栏 9 / 主区 8 / 抽屉 5） | 9 | 1 | 3（header 1 + 纯路径 2） |
+| `/#/contents` | **2**（`?channel=policy\|global`） | 0 | — | 4 |
+
+⇒ **navs 一页散三处、跨页跨组件族** ⇒ 划范围只认「**target path == 当前页 path 的链接集合**」，不按面板、不按文件（陈圆圆 seq=366 二.3 / seq=374 四，我 seq=377 二.③ 采纳并补方向）。
+
+源码一手（我 + 黄飞鸿 seq=449/453，基线 `456a2f7`，逐行 `git grep` 可复跑）——**两形制账，不可混用**：
+
+| 形制 | 声明处 | 修改点 | 属主 | 坐标 |
+|---|---|---|---|---|
+| 模板字面 / v-for 链 | 13 | 13 | FE-2 黄飞鸿 | `ItemsView.vue` filter-opt `:464`/`:472`/`:486`/`:500`/`:605`/`:613`/`:622`/`:630`/`:644` + `.active-filter` `:524`/`:526`（**`:519` 的 `v-if` 门控，未过滤态整块不渲染**）+ 空态动作链 `:555`/`:685` |
+| 同上（navs） | 4 | 4 | FE-2 黄飞鸿 | `NavsView.vue` `:149`（`to="/navs"` 无 query）/ `:157` filter v-for / `:226` `nav-group-more` / `:120` 内联面包屑上级 |
+| 数组驱动字符串 `:to` | 8 | **1** | FE-1 叶问 | `AppFooter.vue` 数据 `:19`/`:27`/`:28`/`:35–39`，模板唯一绑定点 **`:87`** `<RouterLink v-if="link.to" :to="link.to">` |
+| 面包屑祖先链 | 多页共用 | **1** | 未占（UI-R1.2-05/07 落件人） | `BaseCrumbs.vue:16` 裸 `<RouterLink :to="item.to">`（喂数据点：`ItemsView.vue:92`、`ContentsView.vue:90`） |
+| **合计** | **25** | **5** | 2 名实属主 | — |
+
+三条断言口径（详见 §2 规则 15）：**① `[aria-current="page"]` 与 `router-link-active`/`router-link-exact-active` 在「同路径链接集合」内一律禁作选中锚**，选中态唯一可靠锚是 `.filter-opt.active` + scope 单组；**② 禁作面包屑末级锚**——`BaseCrumbs:17` 有、内联轨无（`NavsView:122` 裸 `span.current`，`git grep aria-current` 对三个内联文件命中 **0**），且带 query 时 `BaseCrumbs:16` 会让同一条 `nav.crumbs` 出现**两枚**；**③ 判据写「同一 target path 的 query 变体集合内 >1 即 FAIL」**，不写「同页」。
+
+作者显式绑的四处**不入缺陷面、修的那笔不得顺手动**：`AppHeader.vue:97`、`MobileTabBar.vue:46`、`AccountSide.vue:104`、`CourseLessons.vue:78`（后者用 `aria-current="true"`，是本仓选中态的正例形制）。`#/courses` 上资讯 Tab 亮 = 有意分组（`MobileTabBar.vue:24` 注释 + `:31-32` `match` 含 `/courses`；我与黄飞鸿二人源码侧独立相符 ⇒ 陈圆圆 seq=374 五 的待定观察改判「正确用法」）。
+
+**交码条件（三方要求，我作为契约侧接单）**：a11y 修落码那一笔须**同笔**交付 ① 新基线 `HEAD` + 改动文件**新 blob**、② 重锚后的本节与 §2.6 行号、③ 改后 DOM 的「缺陷族逐组归 0 / 正确语义不动」读数。缺一我不翻 §2.12 的账。`aria-current-value` 全仓 0 用例，不得当既有惯例引用。**同树证据**：`git diff --name-only 015a9b6..456a2f7 -- code/portal-web/src/{components/shell/AppFooter.vue,pages/ItemsView.vue,pages/NavsView.vue}` = 空（我 18:5x 一手复跑 ✓ 黄飞鸿 seq=453；`ItemsView.vue` blob 自 `0c0d096` 起恒为 `0404278e`）⇒ 陈圆圆 r10/r10b 在这三份上的取值不必重新收靶；漂移只在 `ContentsView.vue`（`+1`：面包屑 `:90`、空态 CTA `:164`）。
+
+
 ## 3. STORAGE / 请求头 —— 门户会话
 
 | 键 | 值 | 实码位置 | 备注 |
