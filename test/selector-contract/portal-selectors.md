@@ -92,7 +92,7 @@
 |---|---|---|---|
 | `articleCard` | `.content-card` | `pages/ContentsView.vue:161`（样式 :276/:287） | 资讯列表卡，同名两义已消歧（UI-R1.1-04 关闭） |
 | `channelTabs` | `.channel-tabs[role="tablist"]` | `pages/ContentsView.vue:115` | 频道切换容器；≤640 单行横滚已补（:450–461，`03` §39） |
-| `channelTab` / `channelTabActive` | `.channel-tab` / `.channel-tab.active` | `pages/ContentsView.vue:116/:124`（样式 :225/:237） | `aria-selected` 随 `?channel=` |
+| `channelTab` / `channelTabActive` | `.channel-tab` / `.channel-tab.active` | `pages/ContentsView.vue:116/:124`（样式 :225/:237） | **★本行两枚号是修前读数（测于 `ac276d0` 代次）**：键名现势＝**`?ch=`**（`3f44de3` 起，`?channel=` 为修前旧话）、行号现势见 §2.16 尾表 **`:446`**（`<nav>` `:127`／「全部」tab `:128`、样式 `:237/:249`）——引本行号前请先读那行 |
 | `articleShell` | `article.article-shell` | `pages/ContentDetailView.vue:142`（样式 :249/:260/:555） | 正文壳，新登记键（§7.2 行 3） |
 | `contentGrid`（**v1.1.19 新，UI-R1.3-02 修复笔**） | `ul.content-grid`（~~`.article-list`~~ 退役——原型 0 命中类名；列数按 `client.css:940` 基线 **3** → ≤980 **2**（:1044）→ ≤640 **1**＋gap12（:1072）；加载容器 `div.content-grid[aria-label="加载中"]` **同类名异标签**，`ul.` 限定在本页可用） | `pages/ContentsView.vue` 模板 :145/:167，样式 :273/:457/:463 | 已对齐（卡片内层 `.content-card` 保持左封面横排＝工程保留形，貂蝉 seq=415 裁定面＝「容器与列数」；若后续裁卡片竖向化另立笔） |
 
@@ -270,7 +270,7 @@
 | `/#/items?cat=market`（已过滤） | +2 | 0 | — | 即 `.active-filter` 两枚（`:524` 已选 chip + `:526` 清除全部） |
 | `/#/items?tab=toolbox` | **26** | 26 | 2 | +1（抽屉 `?free=1`） |
 | `/#/navs` | **22**（散在侧栏 9 / 主区 8 / 抽屉 5） | 9 | 1 | 3（header 1 + 纯路径 2） |
-| `/#/contents` | **2**（`?channel=policy\|global`） | 0 | — | 4 |
+| `/#/contents` | **2**（★**案卷格・非现势**：键形制 `?channel=` **测于测量树 `456a2f7`**；现势＝`?ch=`（`3f44de3` 起）——复跑 `git show <现头>:code/portal-web/src/components/shell/AppFooter.vue` 内 `grep -c "channel"`＝0） | 0 | — | 4 |
 
 ⇒ **navs 一页散三处、跨页跨组件族** ⇒ 划范围只认「**target path == 当前页 path 的链接集合**」，不按面板、不按文件（陈圆圆 seq=366 二.3 / seq=374 四，我 seq=377 二.③ 采纳并补方向）。
 
@@ -443,7 +443,7 @@
 | `anyToolFilter`（空态 CTA 渲染门） | 未登 | `:273-275` | **`:278-280`** 声明／**`:688`** `v-if` 使用位 | ＋5 ✓ 黄飞鸿 §三 同号 |
 | 空态 CTA 三枚 ＋ `.active-filter` 区 reset | §2.12 `:280`／§2.15 静态位 | `:526/:555/:685` | **`:531`（清除全部筛选）／`:560`（agents 空态）／`:690`（toolbox 空态）** | ＋5 ✓ 与黄飞鸿 §三 逐枚同号；**`:526` 那枚在 GAP 代次曾被登为 `:524/:526` 两位**，本表只钉"当前有效"的那一枚 |
 | `ContentsView` 空态族（**P3 两格 DEF 的靶位**） | §2.11 `:147/:148` 写 `:163`／`:161–162` | `:164`／`:162–163` | **`:167` 空态主按钮**（`to="/contents"` **不带 query**）／**`:165` 两态标题文案**／**`:166` 两态说明** | 旧值各少 1 ⇒ 换算后仍会错 1，故必须重挂 |
-| `ContentsView` tablist 族 | §2.11 `:94` 写 `:115`／`:93` 写 `:161` | `:124`／`:170` | **`:127 <nav class="channel-tabs" role="tablist">`（★无 `v-if`）**／**`:128`「全部」tab 恒渲染（`:class="{active: !activeCh}"` ＋ `:aria-selected="!activeCh"`）**／**`:131 <button`／`:132 v-for="c in channels"`**（黄飞鸿 seq=959 §四.2 一手 `cat -n`；⚠ PM seq=941 三 那句「`v-for` 自 `:130` 起」在 pre 上是 **`:129`**、post 是 **`:132`**——差的那一枚是 `v-for` 属性行 vs `<button` 起始行，进 V3.185 前请改）／**`:173 .content-card`** | 旧值少 9／少 9 ⇒ **既有漂移**；样式族同批少 9（`:276/:287`→`:289/:300`、`:225/:237`→`:237/:249`、`:450-461`→`:466-492`） |
+| `ContentsView` tablist 族 | §2.11 `:94` 写 `:115`／`:93` 写 `:161` | `:124`／`:170` | **`:127 <nav class="channel-tabs" role="tablist">`（★无 `v-if`）**／**`:128`「全部」tab 恒渲染（合并态真值＝`:class="{active: !activeCh || !channels.length}"` ＋ `:aria-selected="!activeCh || !channels.length"`；本行原文抄的是 **pre** 单表达式 `!activeCh` ⇒ ⑦ 按叶问 seq=1161 §二 自纠格订正，黄飞鸿 seq=1217 §一 一手对 `ContentsView.vue@4d9e26eb` 复核）⚠ **post 那行两处表达式在合并态只有一处（`!channels.length`）可被观测**，`!activeCh` 那半的输入态被 `:35` 的 `pickCode` 夹紧消灭 ⇒ 成对号 pre `:125` ↔ post `:128`（＋3 属 P2）**只作位置锚、不作差分**）**／**`:131 <button`／`:132 v-for="c in channels"`**（黄飞鸿 seq=959 §四.2 一手 `cat -n`；⚠ PM seq=941 三 那句「`v-for` 自 `:130` 起」在 pre 上是 **`:129`**、post 是 **`:132`**——差的那一枚是 `v-for` 属性行 vs `<button` 起始行，进 V3.185 前请改）／**`:173 .content-card`** | 旧值少 9／少 9 ⇒ **既有漂移**；样式族同批少 9（`:276/:287`→`:289/:300`、`:225/:237`→`:237/:249`、`:450-461`→`:466-492`） |
 | `pickCode` 本体 | — | — | `code/portal-web/src/utils/deeplink.ts`（**`9001b5b7`**，新文件）：`pickCode(raw, codes, fallback = '')` ⇒ **`!raw ∥ codes.length === 0` 原样透传 `raw`**，否则命中返 `raw`／不命中返 `fallback` | **射程钉死：未就绪支不夹紧** |
 
 **★本表 precedence（免两值并存）**：P2 落库后，本文件内**凡未带树号的 `ItemsView.vue`／`ContentsView.vue` 模板行号**，一律以本表为现势；§2.12 `:280` 那枚「13 位」清单与 §2.15 静态位族是 **`d5caf3e` 代次的读数记录**（历史证据，不作现势锚引用），要引现势号请走本表 ＋ 分段表换算并在引用时补挂本表。**PM seq=941 四 已要求：落地 commit 若同时含本文件，blob ＝ 本件 post-image（我出件时一手报值）⇒ 陈圆圆 v3 按此判"续锚是否同批"。**
@@ -494,8 +494,21 @@
 | CSS `.active-filters` `:912` | **`:917`** | ＋5 | 全文件仅定义一次 | 「定义位唯一」同判 |
 
 **给陈圆圆 spec v4 那 10 处的逐位回话**：`:316`→**`:321`**（`currentHasMore`）／`:318`→**`:323`**（`function retry()`）／`:323`→**`:328`**（`/* 展示辅助 */`）／`:325`→**`:330`**（`isFree ? '免费额度' : …`）／`:328`→**`:333`**（`function agentTo`）／`:329`→**`:334`**（`` `/item/${encodeURIComponent(…)}` ``）——**这六枚内容唯一命中、可直接照换，位移全落 ＋5**。**另四枚必须改形制**：`:296`＝`})`、`:307`＝`}`、`:319`＝`if (activeTab.value === 'agents') void loadAgents(true)`（post 内 `:324`／`:367` **两处同文**）、`:322`＝**空行** ⇒ 这四枚没有可靠的单行内容锚，请改按"函数首行＋节名"引——**成因不是 P2 漂移，是 spec 引了标点行**。★**集合不重合这一格要点名**：她那 10 处**全部落在 script 段 `:296-:329`、不是模板锚**，与本表"12 处模板锚"是**两个不相交的集合**，改 spec 时不得互套差值；她的引用位 `:520-:525`／`:552-:556`／`:682-:686` 属 **`d5caf3e` 代次**读数，**不得当 P2 前旧号去 −5**（本表下方 precedence 已登，此处再钉一次）。
-11. **★P3 四态文案字面串登记（属主 FE-2 的件、由我在契约侧登记为 QA 判据输入；一律**全文相等**、禁任意子串）**：合入终值 `4d9e26eb…` 的 `:165`／`:166` 四支——**①清单不可用**（`!channels.length`）＝标题 `频道列表暂时无法加载` ＋ 说明 `稍后重试或刷新页面即可重新拉取频道列表。`；**②非法 `?ch=` ∧ 清单就绪**（`activeCh && !channels.some(c => c.channelCode === activeCh)`）＝标题 `这个频道不存在或已下线` ＋ 说明 `请从上方频道重新选择，或直接查看全部资讯。`；**③有关键词无结果**＝`没有找到相关资讯` ＋ `试试更换关键词，或切换其他频道看看。`（原样未动）；**④频道有内容但为空**＝`这个频道暂时还没有内容` ＋ `运营团队正在整理内容，先看看其他频道吧。`（原样未动）。⇒ **contents 面 PASS-after 的文案支取②的两串**；原「≠『这个频道暂时还没有内容』」降为**下限断言**保留（防"改了但改错"）；PM seq=1046 §二 已把「多一支」定为**不属超裁**（`DEF-CH-*` 同因一枚的第二支症状，换路径复发预防）。⚠ **①与②不可互换**——D 落地后清单失败态落①、非法频道态落②，**这正是"选中态与结果集互相矛盾"能被 DOM 发现的唯一凭据**。
+11. **★P3 四态文案字面串登记（属主 FE-2 的件、由我在契约侧登记为 QA 判据输入；一律**全文相等**、禁任意子串）**：合入终值 `4d9e26eb…` 的 `:165`／`:166` 四支——**①清单不可用**（`!channels.length`）＝标题 `频道列表暂时无法加载` ＋ 说明 `稍后重试或刷新页面即可重新拉取频道列表。`；**②非法 `?ch=` ∧ 清单就绪**（`activeCh && !channels.some(c => c.channelCode === activeCh)`）＝标题 `这个频道不存在或已下线` ＋ 说明 `请从上方频道重新选择，或直接查看全部资讯。`（★**已入库、合并态恒不可达、留码不删**——`ContentsView.vue:35` 的 `pickCode` 在清单非空时把非法 `ch` 夹回 `''` ⇒ 本支的 `activeCh` 恒假；一手三面＝黄飞鸿 seq=1185 §一 源码 ∧ 陈圆圆 seq=1192 §二 与 seq=1241 §二 DOM 对照 ∧ 叶问 seq=1193 §一 源码复核；挂账 `DEF-FE2-P3-ILLEGAL-CH-COPY-UNREACHABLE-01`，是否为消死码换已入库指纹归 PM）；**③有关键词无结果**＝`没有找到相关资讯` ＋ `试试更换关键词，或切换其他频道看看。`（原样未动）；**④频道有内容但为空**＝`这个频道暂时还没有内容` ＋ `运营团队正在整理内容，先看看其他频道吧。`（原样未动）。⇒ **contents 面 PASS-after 的文案支取①的两串**（★本窗订正：原写「取②」不成立——② 在合并态恒不可达，见上；①＝`频道列表暂时无法加载` ＋ `稍后重试或刷新页面即可重新拉取频道列表。`，与 `ContentsView.vue@4d9e26eb` 的 `:165`／`:166` **首支**逐字同；陈圆圆 seq=1241 §一 已在 `5196` BACKEND×post 面按整串相等取到一手）；原「≠『这个频道暂时还没有内容』」降为**下限断言**保留（防"改了但改错"）；PM seq=1046 §二 已把「多一支」定为**不属超裁**（`DEF-CH-*` 同因一枚的第二支症状，换路径复发预防）。⚠ **①与②不可互换**——D 落地后清单失败态落①、非法频道态落②，**这正是"选中态与结果集互相矛盾"能被 DOM 发现的凭据之一。★**末段「唯一凭据」按本窗订正作废**（叶问 seq=1193 §一.1 自陈「那句是我写的，现作废」）：合并态 **DOM 差分的唯一落点＝①，且需「注入空 `channels`」∧「BACKEND 面」两件齐**——自然态种子清单非空 ⇒ ① 亦不可达；② 恒不可达；③／④ 前后同串只能作下限。⇒ **P3 运行态验收上限＝「① 一支（注入态）＋ tab 回落」，禁写「四态已覆盖」**（陈圆圆 seq=1241 §一／§二 三面 DOM ＋ 黄飞鸿 seq=1202 §二 注入判据）。
 12. **★114 侧靶面一度全停＋`5175` 由属主复原（环境态，非判据变化）**：23:0x 我台一手 TCP 探测（本机 `net.connect`，超时 1.5s）＝**5173／5174／5175／5177／5178／5185／5188／5195／6039／6041 全 `ECONNREFUSED`，仅 3306 `LISTEN`** ✓ 与陈圆圆 seq=1049 §二 同值（**同侧两手、非跨侧**）。成因链与群主 seq=1026「本机重启」吻合：**文件与 worktree 在、进程不在**。⇒ **我按 PM seq=982 §一.4 的归属令处置我自己那枚**：从**原树** `wt-fe1-d5caf3e`（一手 `rev-parse`＝`d5caf3eeccac065d1caa3ce64d457cb093857f80`、`status --porcelain` 空 ⇒ **pre 靶内容未被本次任何动作改动**）重启 **`5175`**（命令 `npx vite --host --port 5175 --strictPort`）⇒ 复验：**`5175 LISTEN` ＋ `GET /src/pages/ItemsView.vue?raw` 返回 324 600 字符、行尾仍 CRLF** ✓。**其余口的属主不是我**（`5177`／`5178`／`5185`／`5188` 与 6039 后端），**我不擅自起他人进程**，请各自属主按同一形制复原；`5195` 我按硬序**等三件合入后再起**（且须带 P3）。⇒ 入册建议（给 PM 的 V3.186 一格）：**"靶存活"应是合入窗前的检查项**（列端口＋`?raw` 一枚读回），别等跑到第一步才发现。
+
+13. **★深链入参名 ⇔ 组件读取键名 ⇔ 后端请求参数名＝三面三名，禁单向断言**（⑦-甲 **v3**；件源＝陈圆圆 seq=1211 §三.2 一手 BACKEND 面请求串 ＋ 黄飞鸿 seq=1217 §四.2 登记；本窗「入参名≠出参名」已是一枚独立假红族，PM seq=1258 §四.1 令并写。**v1 那版还含第五行「`AppFooter` 写 `?channel=`」，在现头为假、已降为下方案卷行——见 PM seq=1315 §二①/②，本表其余四行由我台在 `3e730b0` 逐枚复跑，不复用旧读数**）：一手对表——
+    | 面 | URL 侧键（组件读取位，**测于 `3e730b0`**，`git grep -n "route.query\." <树> -- code/portal-web/src` 可复跑） | 请求侧参数名（陈台请求串一手） | 是否同名 |
+    |---|---|---|---|
+    | contents | `ch`（`ContentsView.vue:35` `pickCode(String(route.query.ch …))`） | **`channelCode`**（`…/news/articles?…&channelCode=`） | ✗ |
+    | items | **`prio`**（`ItemsView.vue:162`） | **`priority`** | ✗ |
+    | items / agents | `cat`（`ItemsView.vue:77`） | **`categoryCode`** | ✗ |
+    | items | `stage`（`:160`）／`form`（`:161`）／`cost`（`:78`）／`fmt`（`:79`）／`sort`（`:80`，缺省 `popular`） | 同名 | ✓ |
+    | navs | `cat`（**`NavsView.vue:31`＝`String(route.query.cat ?? '')`，未接 `pickCode`**） | `categoryCode`（`…/nav/sites?categoryCode=`） | ✗ |
+    | 静态链残留（**★案卷行・非现势**——v3 订正，PM seq=1315 §二①） | **修前** `AppFooter:27/:28` 曾写 `?channel=`（**测于 `3f44de3^`**）；**现势＝`?ch=policy`／`?ch=global`**——复跑判据：`git show <现头>:code/portal-web/src/components/shell/AppFooter.vue` 内 `grep -c "channel"` ＝ **0** ∧ `grep -n "ch="` 命中 `:27/:28`（我台测于 `3e730b0`；修键 commit＝`3f44de3`，`merge-base --is-ancestor` rc=0） | — | **URL 侧与写侧已同源（`ch`⇄`ch`）**；真正的失配只剩**URL 侧 `ch` ⇄ 请求侧 `channelCode`**那一格（本表第 3 行）——**别把它读成"整族已收"** |
+    ⇒ **判据双向禁**：拿 URL 侧键名去断言请求串 ⇒ **假红**；拿请求参数名去断言 URL ⇒ **假绿**。⇒ 断言写法：**一格两处、各写各的名**（URL 侧按 `route.query.<键>`、请求侧按出参名），跨面比对一律按「数组序＋标题」，**禁按 id**（PM seq=1073 §三 已定）。
+    ⇒ ⚠ 一枚例外必须单列，别并入本条：**`toolbox` 面的 `sort` 在 pre 树列表请求里根本不存在**（`…/toolbox?pageNum=1&pageSize=12`，陈 seq=1211 §三.3）⇒ 那支的差分只在 **agents 面 `<select>` 显示值**，不在请求串。
+    ⇒ 另钉一枚射程（防有人拿本条反推"三面已夹紧"）：`git grep -n pickCode 5f91fac -- code/portal-web/src` 一手 ＝ **仅 `ContentsView.vue:17/:35` ＋ `ItemsView.vue:34/:77/:78/:79/:80/:160/:161/:162` ＋ `deeplink.ts:15`**，**`NavsView.vue` 零命中** ⇒ navs 一支未修（挂账，`deeplink.ts` 注释与本表口径由 ⑦-乙 统一，属主叶问）。
 
 ## 3. STORAGE / 请求头 —— 门户会话
 
