@@ -9,9 +9,9 @@ const zlib = require('zlib');
 const PORTAL = process.env.QA2_PORTAL_URL || 'http://192.168.31.114:5175';
 const ADMIN = process.env.QA2_ADMIN_URL || 'http://192.168.31.114:5178';
 const API = process.env.QA2_API || 'http://192.168.31.183:6039';
-const CLIENT_ID = process.env.QA2_ADMIN_CLIENT_ID || '';
-const ADMIN_USER = process.env.QA2_ADMIN_USER || '';
-const ADMIN_PASS = process.env.QA2_ADMIN_PASS || '';
+const CLIENT_ID = process.env.QA2_ADMIN_CLIENT_ID;
+const ADMIN_USER = process.env.QA2_ADMIN_USER;
+const ADMIN_PASS = process.env.QA2_ADMIN_PASS;
 const OUT = process.env.QA2_OUT || path.join(__dirname, 'out');
 // 凭据/令牌只落仓库外目录，绝不写进 docs/qa/evidence（QA 红线：口令不入仓库）
 const SEC = process.env.QA2_SECRET_DIR || 'D:/work/workspace/yiyunying_work/qa-fixtures/RO-20270102/secrets';
@@ -41,6 +41,12 @@ async function api(method, p, { token, clientId, body, form, raw } = {}) {
   return { status: r.status, code: j ? j.code : null, msg: j ? j.msg : null, data: j ? j.data : null, rows: j ? j.rows : undefined, total: j ? j.total : undefined, body: raw ? txt : j, ms: Date.now() - t0 };
 }
 async function adminLogin(user, pass) {
+  /** ★窄修（陈圆圆 QA-2・QA 工具面・不入库候选）：缺 env 即显式 BLOCKED，不再吃空串兜底走未登录分支。
+      成因不是"没有报错"——`:50` 会抛 `admin re-login failed code=…`——而是**归因错**：缺注入时服务端回的是参数/口令类 msg，
+      读起来像产品登录坏了＝假红。另注：ADMIN_USER/ADMIN_PASS 本文件内未被消费（真值取自 `:49` 的 QA2_U/QA2_P），
+      保留三枚声明只为不翻调用面；导出这两枚并不会让登录跑通。 */
+  const _miss = [['QA2_U(=adminLogin 实参)', user], ['QA2_P(=adminLogin 实参)', pass], ['QA2_ADMIN_CLIENT_ID', CLIENT_ID]].filter(([, v]) => !v).map(([k]) => k);
+  if (_miss.length) throw new Error('BLOCKED__QA2_ENV_NOT_INJECTED: ' + _miss.join(', ') + '（口令/账号/客户端 ID 一律不写死、不吃空串兜底）');
   const r = await api('POST', '/auth/login', { body: { tenantId: '000000', username: user, password: pass, clientId: CLIENT_ID, grantType: 'password' } });
   return { token: r.data && r.data.access_token ? r.data.access_token : null, code: r.code, msg: r.msg };
 }
