@@ -5,6 +5,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.ruoyi.common.core.exception.ServiceException;
+import org.ruoyi.portal.constant.PortalMediaConstants;
 import org.ruoyi.portal.service.support.PortalMediaPolicy;
 import org.ruoyi.portal.service.support.PortalMediaPolicyProvider;
 import org.ruoyi.portal.service.support.PortalMediaPermitter;
@@ -137,6 +138,20 @@ class PortalMediaAdminServiceImplTest {
         ServiceException error = assertThrows(ServiceException.class,
             () -> service.upload(file("v.mp4", oneMb + 1), "article"));
         assertEquals("文件大小超过视频上限 1MB", error.getMessage());
+    }
+
+    /** DEF-RO-MEDIA-01：契约默认 200MB 视频上限在应用层可达，超限回逐字文案 */
+    @Test
+    void contractDefaultVideoCeilingIsEnforcedAtAppLayer() {
+        assertEquals(PortalMediaConstants.DEFAULT_VIDEO_MAX_SIZE_MB, policy.getVideoMaxSizeMb());
+        long limit = 200L * 1024 * 1024;
+        stubUpload();
+
+        assertEquals("video", service.upload(file("big.mp4", limit), "article").getMediaType());
+
+        ServiceException error = assertThrows(ServiceException.class,
+            () -> service.upload(file("big.mp4", limit + 1), "article"));
+        assertEquals("文件大小超过视频上限 200MB", error.getMessage());
     }
 
     @Test
