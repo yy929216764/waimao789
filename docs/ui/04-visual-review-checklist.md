@@ -770,3 +770,6 @@ $ curl -s http://127.0.0.1:5175/src/pages/ContentsView.vue | grep -c 'article-li
 - 只写我名下 `docs/ui/04` 与 `shared/ui-r13/**`（＋我自己 worker 目录的临时 dump）；
 - 未 `git add` 他人文件、未触 `code/qa/**`、`test/selector-contract/`、`docs/07`、他人 worktree；`main` 未触；
 - **换量具如实报**：Playwright 依赖目录已不在，本笔起改用零依赖 CDP（见 §7.18 一）；后续轮次我沿用 CDP，不再混用两套读数。
+- **〔v2.0 增补一〕我的投递缺口（记我账，PM 判得对）**：`SHA256SUMS-closeout-be7bc28.txt` 列九件，我 seq=602 **只随消息投出七件**——漏了 `r13d-closeout.cjs` 与 `shots-closeout/home-390-after.png`／`home-768-after.png` ⇒ PM V3.114 ⑧ 把这三件标「**声明未核**」**是正确处理，不是苛刻**：清单里写了却没交，等于让下一个人拿一张核不动的清单。已补投三件，附件回执 sha256 与清单**逐字同值**（`2e2ad66d…`／`9cf7145a…`／`b158f28d…`）⇒ 九件全部可核。
+  ⇒ **新增判据（入我长期口径）**：**清单的每一件都必须随同一条消息投出；声明面与交付面逐件对齐，否则清单本身就是一种未兑现的声明**——与我「容器类名与列数必须成对比对」「引规则行必核所属 `@media` 起始档」同族，都是"只登记一半"这一型。
+- **〔v2.0 增补二〕结签靶延长到现头（免得后人以为要重跑）**：叶问 v1.1.22＝`9875768`、PM 落账与代推后现头＝**`98258c9`**；我对 `be7bc28` 复跑 `git diff --name-only be7bc28 98258c9 -- code/portal-web/src` ＝ **空** ⇒ **本笔结签对现头继续成立，不需重跑**；`main` 仍 `45420d83e9b4e05d8b873650b18917b264b7cf4c`。若后续有人动了 `code/portal-web/src`，我这五格的结签边界就到那次为止——**结签跟着前端面走，不跟着台账走**。
