@@ -289,3 +289,12 @@ justauth:
       redirect-uri: ${justauth.address}/social-callback?source=gitea
 
 AGENT_ALLOWED_TABLES: ""
+
+--- # 门户演示重置服务端开关（03 §9 HTTP 拒绝语义族表 · 案三）
+portal:
+  demo:
+    reset:
+      # 缺省关闭：漏门调用直接失败而非静默整库重放。需放行时显式置 true
+      # （改本行或注入环境变量 PORTAL_DEMO_RESET_ENABLED=true）并重启实例。
+      # 形制沿用本文件 coding.harness.journal.enabled 的 ${ENV:false} 缺省式。
+      enabled: ${PORTAL_DEMO_RESET_ENABLED:false}

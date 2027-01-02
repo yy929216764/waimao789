@@ -2,6 +2,7 @@ package org.ruoyi.portal.service.impl;
 
 import lombok.RequiredArgsConstructor;
 import org.ruoyi.common.core.exception.ServiceException;
+import org.ruoyi.portal.constant.PortalConstants;
 import org.ruoyi.portal.service.IPortalDemoAdminService;
 import org.ruoyi.portal.service.support.PortalCacheEvictor;
 import org.ruoyi.portal.service.support.PortalSqlScriptSplitter;
@@ -140,6 +141,7 @@ public class PortalDemoAdminServiceImpl implements IPortalDemoAdminService {
     @Transactional(rollbackFor = Exception.class)
     public PortalAdminVo.ResetResult reset() {
         requireDemoProfile();
+        requireDemoResetEnabled();
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         for (String sql : DELETES) {
             jdbc.update(sql);
@@ -165,18 +167,29 @@ public class PortalDemoAdminServiceImpl implements IPortalDemoAdminService {
                 return;
             }
         }
-        throw new ServiceException("当前环境不允许重置演示数据");
+        throw new ServiceException(PortalConstants.MSG_DEMO_RESET_PROFILE_BLOCKED);
+    }
+
+    /**
+     * 服务端开关门（03 §9 HTTP 拒绝语义族表 · 案三）：缺省关闭，漏门调用直接失败而非静默整库重放。
+     * <p>与 {@link #requireDemoProfile()} 同位并列，且必须在 {@code reset()} 体内任何 IO 之前抛出，
+     * 否则「拒绝即零副作用」由构造保证降级为巧合。
+     */
+    private void requireDemoResetEnabled() {
+        if (!"true".equalsIgnoreCase(environment.getProperty(PortalConstants.CONFIG_DEMO_RESET_ENABLED))) {
+            throw new ServiceException(PortalConstants.MSG_DEMO_RESET_SWITCH_OFF);
+        }
     }
 
     private List<String> load(String resource) {
         ClassPathResource item = new ClassPathResource(resource);
         if (!item.exists()) {
-            throw new ServiceException("演示数据脚本缺失：" + resource);
+            throw new ServiceException(String.format(PortalConstants.MSG_DEMO_SCRIPT_MISSING, resource));
         }
         try (InputStream in = item.getInputStream()) {
             return PortalSqlScriptSplitter.split(StreamUtils.copyToString(in, StandardCharsets.UTF_8));
         } catch (Exception e) {
-            throw new ServiceException("演示数据脚本读取失败：" + resource);
+            throw new ServiceException(String.format(PortalConstants.MSG_DEMO_SCRIPT_READ_FAILED, resource));
         }
     }
 

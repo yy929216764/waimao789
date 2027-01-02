@@ -2,6 +2,7 @@ package org.ruoyi.portal.service.impl;
 
 import org.junit.jupiter.api.Test;
 import org.ruoyi.common.core.exception.ServiceException;
+import org.ruoyi.portal.constant.PortalConstants;
 import org.ruoyi.portal.service.support.PortalCacheEvictor;
 import org.ruoyi.portal.service.support.PortalSqlScriptSplitter;
 import org.ruoyi.system.service.ISysConfigService;
@@ -26,6 +27,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.Tag;
@@ -48,6 +51,25 @@ class PortalDemoAdminServiceImplTest {
         when(environment.getActiveProfiles()).thenReturn(new String[]{"prod"});
         ServiceException error = assertThrows(ServiceException.class, () -> service().reset());
         assertEquals("当前环境不允许重置演示数据", error.getMessage());
+    }
+
+    @Test
+    void resetBlockedWhenServerSwitchOff() throws Exception {
+        when(environment.getActiveProfiles()).thenReturn(new String[]{"dev"});
+        when(environment.getProperty(PortalConstants.CONFIG_DEMO_RESET_ENABLED)).thenReturn("false");
+        ServiceException error = assertThrows(ServiceException.class, () -> service().reset());
+        assertEquals(PortalConstants.MSG_DEMO_RESET_SWITCH_OFF, error.getMessage());
+        verify(dataSource, never()).getConnection();
+    }
+
+    @Test
+    void profileGateRunsBeforeServerSwitchGate() throws Exception {
+        when(environment.getActiveProfiles()).thenReturn(new String[]{"prod"});
+        when(environment.getProperty(PortalConstants.CONFIG_DEMO_RESET_ENABLED)).thenReturn("false");
+        ServiceException error = assertThrows(ServiceException.class, () -> service().reset());
+        assertEquals(PortalConstants.MSG_DEMO_RESET_PROFILE_BLOCKED, error.getMessage(),
+            "两因都为假时必须先报 profile 门，否则 03 §9 族表的首词前缀锚失去可判别性");
+        verify(dataSource, never()).getConnection();
     }
 
     @Test

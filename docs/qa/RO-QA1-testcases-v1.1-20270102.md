@@ -144,7 +144,7 @@
 |---|---|---|---|---|
 | H01 | P0 | 预置：qa1_ 新建课时/上传媒体 → `POST /portal/admin/demo/reset`（dev/test profile） | `counts` 仍 20 键且数值不变（`courses:6`、`articles:12`）；课时/媒体引用恢复种子态；**`sys_oss` 全行保留、OSS 对象可回读**；26 智能体回 `A/120` | 待实现 |
 | H02 | P1 | 重置后 Redis：门户缓存键清空且含 `portal:media:policy` | 前台即时为种子态 | 待实现 |
-| H03 | P1 | 非 dev/test profile 重置 | `500 当前环境不允许重置演示数据`；失败整体回滚 | 待实现 |
+| H03 | P1 | 非 dev/test profile 重置 | `500` ＋ `03` §9 HTTP 拒绝语义族表「非 `dev/test` profile」行固定文案（本行不重述字面串）；失败整体回滚 | 待实现 |
 | H04 | P2 | 重置前后 OSS 对象清单 diff | 零删除 | 待实现 |
 
 ### I 组｜安全与基线最小扩展（`01` §11.7 凭据红线；`03` §13.3/§13.8）

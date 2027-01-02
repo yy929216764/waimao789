@@ -911,7 +911,7 @@ export interface OperLogRow {
 
 export interface DemoResetResult {
   resetAt: string
-  counts: Record<string, number>
+  counts: { categories: number; sites: number; agents: number; articles: number; courses: number; toolbox: number; accounts: number; depts: number; roles: number; menus: number; tenants: number; packages: number; providers: number; models: number; mcpTools: number; dictTypes: number; configs: number; invocations: number; loginLogs: number; operLogs: number }
 }
 
 export interface LogOptionRow {

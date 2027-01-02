@@ -1344,7 +1344,7 @@ export async function mockRequest<T>(path: string, options: RequestOptions = {})
 
   /* 演示数据重置 */
   if (p === 'portal/admin/demo/reset' && m === 'POST') {
-    return ok({ resetAt: now(), counts: { categories: 8, agents: 26, sites: 44, articles: 12, courses: 6, toolbox: 128, users: 5, depts: 9, roles: 6, menus: 81, tenants: 3, packages: 3, providers: 3, models: 8, mcpTools: 4 } })
+    return ok({ resetAt: now(), counts: { categories: 8, agents: 26, sites: 44, articles: 12, courses: 6, toolbox: 128, accounts: 5, depts: 9, roles: 6, menus: 81, tenants: 3, packages: 3, providers: 3, models: 8, mcpTools: 4, dictTypes: 15, configs: 17, invocations: 4, loginLogs: 7, operLogs: 5 } satisfies import('./types').DemoResetResult['counts'] })
   }
 
   /* 导出类统一成功 */

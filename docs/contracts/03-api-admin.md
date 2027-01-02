@@ -313,9 +313,37 @@
 |---|---|
 | 权限 | `portal:demo:reset`；前端危险操作确认弹窗（红色主按钮，`docs/ui/02` §3） |
 | 行为 | 单事务内清空并重建演示种子数据至 `docs/03` §5.2 末条口径：8 分类 / 44 站点全上架 / 26 智能体（`publish_status` 24 上架、1 草稿、1 下架）/ 12 条资讯 / 6 门课程 / 128 项工具箱 / 5 个账号（1 门户用户 90 积分 + 4 后台账号）/ 9 部门 / 6 角色（3 内置）/ 81 条菜单 / 3 企业租户 + 3 套餐 / 3 供应商 + 8 模型 + 4 MCP 工具 / 7 字典类型 + 8 系统参数 / 4 条调用记录 / 7 条登录日志 / 5 条审计日志；同步重建演示用户积分账户（90 积分）与自洽流水（`register_gift +100`、`invoke −10` 等使 `points == SUM(流水)`）；清空/重建门户相关 Redis 缓存键 |
-| 出参 | `R<{ resetAt, counts: { categories: 8, sites: 44, agents: 26, articles: 12, courses: 6, toolbox: 128, accounts: 5, depts: 9, roles: 6, menus: 81, tenants: 3, packages: 3, providers: 3, models: 8, mcpTools: 4, dictTypes: 7, configs: 8, invocations: 4, loginLogs: 7, operLogs: 5 } }>` |
-| 约束 | 不重置 `sys_client`（保留门户客户端行）、不删除 `portal_*` 字典/参数新增项、不重置当前登录后台账号口令；演示环境专用：非 `dev/test` profile 返回 `500 当前环境不允许重置演示数据`；整体失败回滚；`@Log` |
+| 出参 | `R<{ resetAt, counts: { categories: 8, sites: 44, agents: 26, articles: 12, courses: 6, toolbox: 128, accounts: 5, depts: 9, roles: 6, menus: 81, tenants: 3, packages: 3, providers: 3, models: 8, mcpTools: 4, dictTypes: 15, configs: 17, invocations: 4, loginLogs: 7, operLogs: 5 } }>` |
+| 约束 | 不重置 `sys_client`（保留门户客户端行）、不删除 `portal_*` 字典/参数新增项、不重置当前登录后台账号口令；演示环境专用：拒绝语义见下方「HTTP 拒绝语义族表」（案三由一因一对扩为两因两对 `code`＋固定文案）；整体失败回滚；`@Log` |
 
+
+
+**HTTP 拒绝语义族表（§9 · 案三：一因一对 → 两因两对）**
+
+| 场景 | code | msg（固定文案，`{x}` 为变量位） | 配置项 | 消费方（用例 ID） | 前端处理 |
+|---|---|---|---|---|---|
+| 非 `dev/test` profile 调用重置 | 500 | `当前环境不允许重置演示数据` | — | `ADM-05`／`RO-H03` | 危险操作确认弹窗后 Toast 显示 `msg`；不自动重试 |
+| 服务端开关未放行（profile 合法） | 500 | `开关未开启，演示数据重置不可执行` | `portal.demo.reset.enabled` | `RO-H05`（**立案未入库**） | 同上；首词「开关」与上一行「当前」互异，QA 取前缀锚 `/^开关未开启/` |
+| `@RepeatSubmit` 幂等拦截（非 §9 门禁之因） | 500 | `不允许重复提交，请稍候再试` | — | `RO-H05`（同上）前置：同 token 两次发射间隔 > 5 s | 提示后人工重试；本支不计入 §9 门禁语义 |
+
+> 本表是 §9 与 §13.7 拒绝文案的**单一来源**：两处的验收判据是「定语与内容不矛盾」，不是「两处文案逐字一致」。
+> 前两行的 `msg` 为一等契约字面串，后端不得随意改写（同 `02` §1.3 口径）；源码侧常量锚＝
+> `PortalConstants.MSG_DEMO_RESET_PROFILE_BLOCKED`／`MSG_DEMO_RESET_SWITCH_OFF`／`CONFIG_DEMO_RESET_ENABLED`，
+> 改文案必留可见 diff。第三行文案来自基线 i18n（`RepeatSubmit.message()` 默认值 `{repeat.submit.message}`
+> → `messages*.properties:46`），**不是** `PortalConstants.MSG_RATE_LIMITED`——后者仅由
+> `PortalInvokeServiceImpl:138`／`PortalLoginGuard:59` 抛出，`demo/reset` 不经该路（限流面另案登记）。
+>
+> **消费方列的可解析性（赵飞燕 seq=1168 §二 提出、乔峰 seq=1138 件内原写法为空指，我台第二手已证）**：现头一手
+> `git grep -n "ADM-05|RO-H01|RO-H02|RO-H03|RO-H05" 95aba44 -- docs code` ⇒ `ADM-05`＝`50-admin.js:71`、
+> `RO-H01`＝`90-ro-regressions.js:769`、`RO-H02`＝`:799`、`RO-H03`＝`:805` 四枚**可解析**；**`RO-H05` 在 `code/qa/**` 与
+> `docs/qa/**` 零命中、只在 `docs/07` 台账立案（V3.184⑰p，属主 QA-1、件未入库）**⇒ 第 2／3 行按「立案 ID ∧ 入库状态」两写，
+> 等 QA-1 件落地后由她同批改实。**契约的 owner 列不许指向空**（否则 ⑰ad 那条「定语与内容不矛盾」的验收照样绿，因为它比的是文字）。
+>
+> **test 面落点（PM seq=1146 §二.1 拍 ＋ 赵飞燕 seq=1168 §四 指出我 v1 漏写）**：本仓无 `application-test.yml`
+> （现头一手 `ls-tree -r` 仅 dev／prod／base 三枚，乔／赵两台同值）。
+> ⇒ test profile 下该键**无 yml 落点、必须显式注入**（环境变量 `PORTAL_DEMO_RESET_ENABLED=true`
+> 或启动参数 `--portal.demo.reset.enabled=true`）。取值口径是「非 `true` 即拒」，键缺省即拒＝安全侧，
+> 故 test 侧不设落点不产生放行风险；代价是 dev／test 两态可用性等值不成立，另笔登记、不混进案三。
 > **v1.1 旁注（V3.152 口径以 v1.1 为准）**：重置重建课程/资讯种子时同步恢复 V1.0.11 课时与媒体引用；**保留全部 `sys_oss` 行与 OSS 对象、不删除任何 OSS 文件**；26 个智能体重置为 `access_mode='0'`、`timeout_seconds=120`；出参 `counts` 仍为 20 个计数键（结构不变）。详见 §13.7。
 
 ## 10. 基线复用接口映射（逐页）
@@ -607,7 +635,7 @@ Content-Type: video/mp4
 | 文章 / 智能体守卫（§7 既有） | 不变（`已发布文章不可删除，请先下架`、`该智能体已有 {n} 条调用记录，不可删除，请改为下架`） |
 | OSS 清理口径 | 后台任何门户删除/替换操作均不删 OSS 文件；确需清理仅由系统管理员在基线「OSS 管理」手工执行 `DELETE /resource/oss/{ossIds}`（`system:oss:remove`） |
 | 演示重置（§9 增量） | 单事务重建种子时：课程课时与资讯媒体引用同步恢复为 `V1.0.11` 种子态（≥2 门课程带课时、≥2 条资讯带图/视频引用）；**保留全部 `sys_oss` 行与 OSS 对象、不删除任何 OSS 文件**；26 个智能体重置为 `access_mode='0'`、`timeout_seconds=120`；出参 `counts` 仍为 20 个计数键（结构不变，`courses: 6`、`articles: 12` 等数值不变）；清空/重建门户相关 Redis 缓存键并额外删除 `portal:media:policy` |
-| 演示重置约束（不变） | 非 `dev/test` profile → `500 当前环境不允许重置演示数据`；失败整体回滚；`@Log` |
+| 演示重置约束（案三改两因，指向 §9） | 拒绝语义与固定文案以 §9「HTTP 拒绝语义族表」为单一来源（两因两对 `code`＋固定文案；新增服务端开关 `portal.demo.reset.enabled`，缺省关闭，test 面无 yml 落点须显式注入）；失败整体回滚；`@Log` |
 
 ### 13.8 权限登记与基线最小扩展增量（补充 §8 / §10）
 

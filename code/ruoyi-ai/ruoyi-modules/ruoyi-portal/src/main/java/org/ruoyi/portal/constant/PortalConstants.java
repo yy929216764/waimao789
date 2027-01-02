@@ -201,6 +201,17 @@ public final class PortalConstants {
     public static final String MSG_B_MODE_PROVIDER_INVALID = "百炼应用模式仅支持阿里云百炼供应商";
     public static final String MSG_TIMEOUT_OUT_OF_RANGE = "超时秒数超出范围（30-600）";
 
+    // ---------------- 演示重置拒绝语义（03 §9 HTTP 拒绝语义族表 · 案三） ----------------
+
+    /** 03 §9 族表「非 dev/test profile」行——案三一字未动（既有文案入常量，锚定强度与新增行对齐） */
+    public static final String MSG_DEMO_RESET_PROFILE_BLOCKED = "当前环境不允许重置演示数据";
+    /** 03 §9 族表「服务端开关未放行」行——首词「开关」与上一行「当前」互异，QA 侧取前缀锚 /^开关未开启/ */
+    public static final String MSG_DEMO_RESET_SWITCH_OFF = "开关未开启，演示数据重置不可执行";
+    /** 03 §9 族表「配置项」列：键名只入表、不进 msg（案三禁止项：判别式文案内不得嵌可重命名标识符） */
+    public static final String CONFIG_DEMO_RESET_ENABLED = "portal.demo.reset.enabled";
+    /** 脚本装载两因（03 §9 之外的内部错误，%s 为 classpath 资源名；变量位形制同 MSG_LOGIN_LOCKED 的 %d） */
+    public static final String MSG_DEMO_SCRIPT_MISSING = "演示数据脚本缺失：%s";
+    public static final String MSG_DEMO_SCRIPT_READ_FAILED = "演示数据脚本读取失败：%s";
     private PortalConstants() {
     }
 }
