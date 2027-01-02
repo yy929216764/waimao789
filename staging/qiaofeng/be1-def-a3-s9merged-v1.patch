@@ -1,0 +1,222 @@
+diff --git a/code/ruoyi-ai/ruoyi-admin/src/main/resources/application-dev.yml b/code/ruoyi-ai/ruoyi-admin/src/main/resources/application-dev.yml
+index 44b36be..432a47d 100644
+--- a/code/ruoyi-ai/ruoyi-admin/src/main/resources/application-dev.yml
++++ b/code/ruoyi-ai/ruoyi-admin/src/main/resources/application-dev.yml
+@@ -289,3 +289,12 @@ justauth:
+       redirect-uri: ${justauth.address}/social-callback?source=gitea
+ 
+ AGENT_ALLOWED_TABLES: ""
++
++--- # 门户演示重置服务端开关（03 §9 HTTP 拒绝语义族表 · 案三）
++portal:
++  demo:
++    reset:
++      # 缺省关闭：漏门调用直接失败而非静默整库重放。需放行时显式置 true
++      # （改本行或注入环境变量 PORTAL_DEMO_RESET_ENABLED=true）并重启实例。
++      # 形制沿用本文件 coding.harness.journal.enabled 的 ${ENV:false} 缺省式。
++      enabled: ${PORTAL_DEMO_RESET_ENABLED:false}
+diff --git a/code/ruoyi-ai/ruoyi-modules/ruoyi-portal/src/main/java/org/ruoyi/portal/constant/PortalConstants.java b/code/ruoyi-ai/ruoyi-modules/ruoyi-portal/src/main/java/org/ruoyi/portal/constant/PortalConstants.java
+index 0225f06..9f279d4 100644
+--- a/code/ruoyi-ai/ruoyi-modules/ruoyi-portal/src/main/java/org/ruoyi/portal/constant/PortalConstants.java
++++ b/code/ruoyi-ai/ruoyi-modules/ruoyi-portal/src/main/java/org/ruoyi/portal/constant/PortalConstants.java
+@@ -201,6 +201,17 @@ public final class PortalConstants {
+     public static final String MSG_B_MODE_PROVIDER_INVALID = "百炼应用模式仅支持阿里云百炼供应商";
+     public static final String MSG_TIMEOUT_OUT_OF_RANGE = "超时秒数超出范围（30-600）";
+ 
++    // ---------------- 演示重置拒绝语义（03 §9 HTTP 拒绝语义族表 · 案三） ----------------
++
++    /** 03 §9 族表「非 dev/test profile」行——案三一字未动（既有文案入常量，锚定强度与新增行对齐） */
++    public static final String MSG_DEMO_RESET_PROFILE_BLOCKED = "当前环境不允许重置演示数据";
++    /** 03 §9 族表「服务端开关未放行」行——首词「开关」与上一行「当前」互异，QA 侧取前缀锚 /^开关未开启/ */
++    public static final String MSG_DEMO_RESET_SWITCH_OFF = "开关未开启，演示数据重置不可执行";
++    /** 03 §9 族表「配置项」列：键名只入表、不进 msg（案三禁止项：判别式文案内不得嵌可重命名标识符） */
++    public static final String CONFIG_DEMO_RESET_ENABLED = "portal.demo.reset.enabled";
++    /** 脚本装载两因（03 §9 之外的内部错误，%s 为 classpath 资源名；变量位形制同 MSG_LOGIN_LOCKED 的 %d） */
++    public static final String MSG_DEMO_SCRIPT_MISSING = "演示数据脚本缺失：%s";
++    public static final String MSG_DEMO_SCRIPT_READ_FAILED = "演示数据脚本读取失败：%s";
+     private PortalConstants() {
+     }
+ }
+diff --git a/code/ruoyi-ai/ruoyi-modules/ruoyi-portal/src/main/java/org/ruoyi/portal/service/impl/PortalDemoAdminServiceImpl.java b/code/ruoyi-ai/ruoyi-modules/ruoyi-portal/src/main/java/org/ruoyi/portal/service/impl/PortalDemoAdminServiceImpl.java
+index 81f4061..5d3c115 100644
+--- a/code/ruoyi-ai/ruoyi-modules/ruoyi-portal/src/main/java/org/ruoyi/portal/service/impl/PortalDemoAdminServiceImpl.java
++++ b/code/ruoyi-ai/ruoyi-modules/ruoyi-portal/src/main/java/org/ruoyi/portal/service/impl/PortalDemoAdminServiceImpl.java
+@@ -2,6 +2,7 @@ package org.ruoyi.portal.service.impl;
+ 
+ import lombok.RequiredArgsConstructor;
+ import org.ruoyi.common.core.exception.ServiceException;
++import org.ruoyi.portal.constant.PortalConstants;
+ import org.ruoyi.portal.service.IPortalDemoAdminService;
+ import org.ruoyi.portal.service.support.PortalCacheEvictor;
+ import org.ruoyi.portal.service.support.PortalSqlScriptSplitter;
+@@ -140,6 +141,7 @@ public class PortalDemoAdminServiceImpl implements IPortalDemoAdminService {
+     @Transactional(rollbackFor = Exception.class)
+     public PortalAdminVo.ResetResult reset() {
+         requireDemoProfile();
++        requireDemoResetEnabled();
+         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
+         for (String sql : DELETES) {
+             jdbc.update(sql);
+@@ -165,18 +167,29 @@ public class PortalDemoAdminServiceImpl implements IPortalDemoAdminService {
+                 return;
+             }
+         }
+-        throw new ServiceException("当前环境不允许重置演示数据");
++        throw new ServiceException(PortalConstants.MSG_DEMO_RESET_PROFILE_BLOCKED);
++    }
++
++    /**
++     * 服务端开关门（03 §9 HTTP 拒绝语义族表 · 案三）：缺省关闭，漏门调用直接失败而非静默整库重放。
++     * <p>与 {@link #requireDemoProfile()} 同位并列，且必须在 {@code reset()} 体内任何 IO 之前抛出，
++     * 否则「拒绝即零副作用」由构造保证降级为巧合。
++     */
++    private void requireDemoResetEnabled() {
++        if (!"true".equalsIgnoreCase(environment.getProperty(PortalConstants.CONFIG_DEMO_RESET_ENABLED))) {
++            throw new ServiceException(PortalConstants.MSG_DEMO_RESET_SWITCH_OFF);
++        }
+     }
+ 
+     private List<String> load(String resource) {
+         ClassPathResource item = new ClassPathResource(resource);
+         if (!item.exists()) {
+-            throw new ServiceException("演示数据脚本缺失：" + resource);
++            throw new ServiceException(String.format(PortalConstants.MSG_DEMO_SCRIPT_MISSING, resource));
+         }
+         try (InputStream in = item.getInputStream()) {
+             return PortalSqlScriptSplitter.split(StreamUtils.copyToString(in, StandardCharsets.UTF_8));
+         } catch (Exception e) {
+-            throw new ServiceException("演示数据脚本读取失败：" + resource);
++            throw new ServiceException(String.format(PortalConstants.MSG_DEMO_SCRIPT_READ_FAILED, resource));
+         }
+     }
+ 
+diff --git a/code/ruoyi-ai/ruoyi-modules/ruoyi-portal/src/test/java/org/ruoyi/portal/service/impl/PortalDemoAdminServiceImplTest.java b/code/ruoyi-ai/ruoyi-modules/ruoyi-portal/src/test/java/org/ruoyi/portal/service/impl/PortalDemoAdminServiceImplTest.java
+index 0538222..e357c08 100644
+--- a/code/ruoyi-ai/ruoyi-modules/ruoyi-portal/src/test/java/org/ruoyi/portal/service/impl/PortalDemoAdminServiceImplTest.java
++++ b/code/ruoyi-ai/ruoyi-modules/ruoyi-portal/src/test/java/org/ruoyi/portal/service/impl/PortalDemoAdminServiceImplTest.java
+@@ -2,6 +2,7 @@ package org.ruoyi.portal.service.impl;
+ 
+ import org.junit.jupiter.api.Test;
+ import org.ruoyi.common.core.exception.ServiceException;
++import org.ruoyi.portal.constant.PortalConstants;
+ import org.ruoyi.portal.service.support.PortalCacheEvictor;
+ import org.ruoyi.portal.service.support.PortalSqlScriptSplitter;
+ import org.ruoyi.system.service.ISysConfigService;
+@@ -26,6 +27,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
+ import static org.junit.jupiter.api.Assertions.assertThrows;
+ import static org.junit.jupiter.api.Assertions.assertTrue;
+ import static org.mockito.Mockito.mock;
++import static org.mockito.Mockito.never;
++import static org.mockito.Mockito.verify;
+ import static org.mockito.Mockito.when;
+ 
+ import org.junit.jupiter.api.Tag;
+@@ -50,6 +53,25 @@ class PortalDemoAdminServiceImplTest {
+         assertEquals("当前环境不允许重置演示数据", error.getMessage());
+     }
+ 
++    @Test
++    void resetBlockedWhenServerSwitchOff() throws Exception {
++        when(environment.getActiveProfiles()).thenReturn(new String[]{"dev"});
++        when(environment.getProperty(PortalConstants.CONFIG_DEMO_RESET_ENABLED)).thenReturn("false");
++        ServiceException error = assertThrows(ServiceException.class, () -> service().reset());
++        assertEquals(PortalConstants.MSG_DEMO_RESET_SWITCH_OFF, error.getMessage());
++        verify(dataSource, never()).getConnection();
++    }
++
++    @Test
++    void profileGateRunsBeforeServerSwitchGate() throws Exception {
++        when(environment.getActiveProfiles()).thenReturn(new String[]{"prod"});
++        when(environment.getProperty(PortalConstants.CONFIG_DEMO_RESET_ENABLED)).thenReturn("false");
++        ServiceException error = assertThrows(ServiceException.class, () -> service().reset());
++        assertEquals(PortalConstants.MSG_DEMO_RESET_PROFILE_BLOCKED, error.getMessage(),
++            "两因都为假时必须先报 profile 门，否则 03 §9 族表的首词前缀锚失去可判别性");
++        verify(dataSource, never()).getConnection();
++    }
++
+     @Test
+     void seedScriptsArePackagedOnClasspath() throws Exception {
+         for (String script : List.of("V1.0.2__portal_dict_config.sql", "V1.0.3__portal_seed_content.sql",
+diff --git a/docs/contracts/03-api-admin.md b/docs/contracts/03-api-admin.md
+index 9fb07ab..a666d28 100644
+--- a/docs/contracts/03-api-admin.md
++++ b/docs/contracts/03-api-admin.md
+@@ -313,9 +313,37 @@
+ |---|---|
+ | 权限 | `portal:demo:reset`；前端危险操作确认弹窗（红色主按钮，`docs/ui/02` §3） |
+ | 行为 | 单事务内清空并重建演示种子数据至 `docs/03` §5.2 末条口径：8 分类 / 44 站点全上架 / 26 智能体（`publish_status` 24 上架、1 草稿、1 下架）/ 12 条资讯 / 6 门课程 / 128 项工具箱 / 5 个账号（1 门户用户 90 积分 + 4 后台账号）/ 9 部门 / 6 角色（3 内置）/ 81 条菜单 / 3 企业租户 + 3 套餐 / 3 供应商 + 8 模型 + 4 MCP 工具 / 7 字典类型 + 8 系统参数 / 4 条调用记录 / 7 条登录日志 / 5 条审计日志；同步重建演示用户积分账户（90 积分）与自洽流水（`register_gift +100`、`invoke −10` 等使 `points == SUM(流水)`）；清空/重建门户相关 Redis 缓存键 |
+-| 出参 | `R<{ resetAt, counts: { categories: 8, sites: 44, agents: 26, articles: 12, courses: 6, toolbox: 128, accounts: 5, depts: 9, roles: 6, menus: 81, tenants: 3, packages: 3, providers: 3, models: 8, mcpTools: 4, dictTypes: 7, configs: 8, invocations: 4, loginLogs: 7, operLogs: 5 } }>` |
+-| 约束 | 不重置 `sys_client`（保留门户客户端行）、不删除 `portal_*` 字典/参数新增项、不重置当前登录后台账号口令；演示环境专用：非 `dev/test` profile 返回 `500 当前环境不允许重置演示数据`；整体失败回滚；`@Log` |
++| 出参 | `R<{ resetAt, counts: { categories: 8, sites: 44, agents: 26, articles: 12, courses: 6, toolbox: 128, accounts: 5, depts: 9, roles: 6, menus: 81, tenants: 3, packages: 3, providers: 3, models: 8, mcpTools: 4, dictTypes: 15, configs: 17, invocations: 4, loginLogs: 7, operLogs: 5 } }>` |
++| 约束 | 不重置 `sys_client`（保留门户客户端行）、不删除 `portal_*` 字典/参数新增项、不重置当前登录后台账号口令；演示环境专用：拒绝语义见下方「HTTP 拒绝语义族表」（案三由一因一对扩为两因两对 `code`＋固定文案）；整体失败回滚；`@Log` |
+ 
++
++
++**HTTP 拒绝语义族表（§9 · 案三：一因一对 → 两因两对）**
++
++| 场景 | code | msg（固定文案，`{x}` 为变量位） | 配置项 | 消费方（用例 ID） | 前端处理 |
++|---|---|---|---|---|---|
++| 非 `dev/test` profile 调用重置 | 500 | `当前环境不允许重置演示数据` | — | `ADM-05`／`RO-H03` | 危险操作确认弹窗后 Toast 显示 `msg`；不自动重试 |
++| 服务端开关未放行（profile 合法） | 500 | `开关未开启，演示数据重置不可执行` | `portal.demo.reset.enabled` | `RO-H05`（**立案未入库**） | 同上；首词「开关」与上一行「当前」互异，QA 取前缀锚 `/^开关未开启/` |
++| `@RepeatSubmit` 幂等拦截（非 §9 门禁之因） | 500 | `不允许重复提交，请稍候再试` | — | `RO-H05`（同上）前置：同 token 两次发射间隔 > 5 s | 提示后人工重试；本支不计入 §9 门禁语义 |
++
++> 本表是 §9 与 §13.7 拒绝文案的**单一来源**：两处的验收判据是「定语与内容不矛盾」，不是「两处文案逐字一致」。
++> 前两行的 `msg` 为一等契约字面串，后端不得随意改写（同 `02` §1.3 口径）；源码侧常量锚＝
++> `PortalConstants.MSG_DEMO_RESET_PROFILE_BLOCKED`／`MSG_DEMO_RESET_SWITCH_OFF`／`CONFIG_DEMO_RESET_ENABLED`，
++> 改文案必留可见 diff。第三行文案来自基线 i18n（`RepeatSubmit.message()` 默认值 `{repeat.submit.message}`
++> → `messages*.properties:46`），**不是** `PortalConstants.MSG_RATE_LIMITED`——后者仅由
++> `PortalInvokeServiceImpl:138`／`PortalLoginGuard:59` 抛出，`demo/reset` 不经该路（限流面另案登记）。
++>
++> **消费方列的可解析性（赵飞燕 seq=1168 §二 提出、乔峰 seq=1138 件内原写法为空指，我台第二手已证）**：现头一手
++> `git grep -n "ADM-05|RO-H01|RO-H02|RO-H03|RO-H05" 95aba44 -- docs code` ⇒ `ADM-05`＝`50-admin.js:71`、
++> `RO-H01`＝`90-ro-regressions.js:769`、`RO-H02`＝`:799`、`RO-H03`＝`:805` 四枚**可解析**；**`RO-H05` 在 `code/qa/**` 与
++> `docs/qa/**` 零命中、只在 `docs/07` 台账立案（V3.184⑰p，属主 QA-1、件未入库）**⇒ 第 2／3 行按「立案 ID ∧ 入库状态」两写，
++> 等 QA-1 件落地后由她同批改实。**契约的 owner 列不许指向空**（否则 ⑰ad 那条「定语与内容不矛盾」的验收照样绿，因为它比的是文字）。
++>
++> **test 面落点（PM seq=1146 §二.1 拍 ＋ 赵飞燕 seq=1168 §四 指出我 v1 漏写）**：本仓无 `application-test.yml`
++> （现头一手 `ls-tree -r` 仅 dev／prod／base 三枚，乔／赵两台同值）。
++> ⇒ test profile 下该键**无 yml 落点、必须显式注入**（环境变量 `PORTAL_DEMO_RESET_ENABLED=true`
++> 或启动参数 `--portal.demo.reset.enabled=true`）。取值口径是「非 `true` 即拒」，键缺省即拒＝安全侧，
++> 故 test 侧不设落点不产生放行风险；代价是 dev／test 两态可用性等值不成立，另笔登记、不混进案三。
+ > **v1.1 旁注（V3.152 口径以 v1.1 为准）**：重置重建课程/资讯种子时同步恢复 V1.0.11 课时与媒体引用；**保留全部 `sys_oss` 行与 OSS 对象、不删除任何 OSS 文件**；26 个智能体重置为 `access_mode='0'`、`timeout_seconds=120`；出参 `counts` 仍为 20 个计数键（结构不变）。详见 §13.7。
+ 
+ ## 10. 基线复用接口映射（逐页）
+@@ -607,7 +635,7 @@ Content-Type: video/mp4
+ | 文章 / 智能体守卫（§7 既有） | 不变（`已发布文章不可删除，请先下架`、`该智能体已有 {n} 条调用记录，不可删除，请改为下架`） |
+ | OSS 清理口径 | 后台任何门户删除/替换操作均不删 OSS 文件；确需清理仅由系统管理员在基线「OSS 管理」手工执行 `DELETE /resource/oss/{ossIds}`（`system:oss:remove`） |
+ | 演示重置（§9 增量） | 单事务重建种子时：课程课时与资讯媒体引用同步恢复为 `V1.0.11` 种子态（≥2 门课程带课时、≥2 条资讯带图/视频引用）；**保留全部 `sys_oss` 行与 OSS 对象、不删除任何 OSS 文件**；26 个智能体重置为 `access_mode='0'`、`timeout_seconds=120`；出参 `counts` 仍为 20 个计数键（结构不变，`courses: 6`、`articles: 12` 等数值不变）；清空/重建门户相关 Redis 缓存键并额外删除 `portal:media:policy` |
+-| 演示重置约束（不变） | 非 `dev/test` profile → `500 当前环境不允许重置演示数据`；失败整体回滚；`@Log` |
++| 演示重置约束（案三改两因，指向 §9） | 拒绝语义与固定文案以 §9「HTTP 拒绝语义族表」为单一来源（两因两对 `code`＋固定文案；新增服务端开关 `portal.demo.reset.enabled`，缺省关闭，test 面无 yml 落点须显式注入）；失败整体回滚；`@Log` |
+ 
+ ### 13.8 权限登记与基线最小扩展增量（补充 §8 / §10）
+ 
+diff --git a/docs/qa/R-QA2-RO-cases-20270102.md b/docs/qa/R-QA2-RO-cases-20270102.md
+index 4766105..3a9a95e 100644
+--- a/docs/qa/R-QA2-RO-cases-20270102.md
++++ b/docs/qa/R-QA2-RO-cases-20270102.md
+@@ -359,10 +359,10 @@
+ - **红线**: 若重置后媒体 URL 批量 404 ⇒ P1（违反 B8 拍板与契约），立即回报；若重置把 `qa2-` 账号/流水一并清掉 ⇒ 与 V3.158 口径冲突，P1 报 PM（不自行改判为设计如此）
+ 
+ ### TC-ROREG-05 非 dev/test 环境拒绝重置
+-- **Source**: `03` §13.7 演示重置约束（不变）
++- **Source**: `03` §9 HTTP 拒绝语义族表（§13.7 自案三起指向 §9，不再自称「不变」）
+ - **Priority**: P2 ｜ **Type**: Web E2E（仅在环境允许时执行；否则记 BLOCK）
+ - **步骤**: 在 prod profile 实例（若联调有）执行重置
+-- **预期**: `500 当前环境不允许重置演示数据`，无数据变化
++- **预期**: `500` ＋ `03` §9 族表「非 `dev/test` profile」行固定文案（本行不重述字面串），无数据变化
+ - **残留**: 一期环境仅 dev/test，预期 BLOCK，不判缺陷
+ 
+ ### TC-ROREG-06 缓存失效即时可见（课时写 / 参数改）
+diff --git a/docs/qa/RO-QA1-testcases-v1.1-20270102.md b/docs/qa/RO-QA1-testcases-v1.1-20270102.md
+index 13d96a7..e0be090 100644
+--- a/docs/qa/RO-QA1-testcases-v1.1-20270102.md
++++ b/docs/qa/RO-QA1-testcases-v1.1-20270102.md
+@@ -144,7 +144,7 @@
+ |---|---|---|---|---|
+ | H01 | P0 | 预置：qa1_ 新建课时/上传媒体 → `POST /portal/admin/demo/reset`（dev/test profile） | `counts` 仍 20 键且数值不变（`courses:6`、`articles:12`）；课时/媒体引用恢复种子态；**`sys_oss` 全行保留、OSS 对象可回读**；26 智能体回 `A/120` | 待实现 |
+ | H02 | P1 | 重置后 Redis：门户缓存键清空且含 `portal:media:policy` | 前台即时为种子态 | 待实现 |
+-| H03 | P1 | 非 dev/test profile 重置 | `500 当前环境不允许重置演示数据`；失败整体回滚 | 待实现 |
++| H03 | P1 | 非 dev/test profile 重置 | `500` ＋ `03` §9 HTTP 拒绝语义族表「非 `dev/test` profile」行固定文案（本行不重述字面串）；失败整体回滚 | 待实现 |
+ | H04 | P2 | 重置前后 OSS 对象清单 diff | 零删除 | 待实现 |
+ 
+ ### I 组｜安全与基线最小扩展（`01` §11.7 凭据红线；`03` §13.3/§13.8）
