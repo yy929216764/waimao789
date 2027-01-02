@@ -27,3 +27,9 @@ code/qa/e2e/playwright.config.ts   +12 −0
 - `code/qa/e2e/playwright.config.ts`（改）
 
 落地后请核 `git ls-remote`／develop 现头由你执行；我这边 `git add`／`commit`／`push`／PR **一律未做**（角色红线）。
+
+## v2 补记（2027-01-02 11:36）
+
+- 触发：赵飞燕 seq=675 §三 逐行核出我 v1 痕迹申报三处不符（失败痕迹 1→**2** 条、`browser/os` Unknown→**Chrome / Windows 10**、`ipaddr` 183→**192.168.31.114**）。
+- 动作：`reports/RUNLOG-20270102-BWINDOW.md` 出 **v2**（改 §三 ＋ 抬头加作废声明），并重出全集清单 `evidence/SHA256SUMS-delivery.txt`——采纳她 §一 的建议，把「清单只覆盖 5 枚代码资产」升级为**全集分节**，免得下一班按「清单＝交付全集」去核。
+- 未变：测试结果（PASS 10 / FAIL 0 / BLOCKED 2）、5 枚代码文件字节（sha 与 v1 同值）；HAR 原件仍不外投。

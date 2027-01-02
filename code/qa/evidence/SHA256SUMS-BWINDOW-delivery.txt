@@ -1,0 +1,35 @@
+# SHA256SUMS-delivery｜20270102-1115｜全集分节版（v2）
+
+> 采纳赵飞燕 seq=675 §一 建议：清单不再只覆盖代码资产，改成**全集分节**，避免下一班按「清单＝交付全集」去核。
+
+## 一、代码资产 5 枚（PM 落地对象；字节与 v1 完全同值）
+
+```
+9deb238aafbdbfdb2a7bbdd889d6ae5c0afe1308b6eb03ef29cee4d16e2a610d  cases/accounts.ts
+8e393738c5c4a52b89d9764e3b9aee49ebfd8ff7848117a93764531d41665b09  cases/playwright.config.ts
+25b5131eb16afd68d7b70ce97e4918756d4bb620acf717bde2306b7c688c8415  cases/b01-b04-cross-owner.spec.ts
+a861575e5ee2e2fb5900cfedbddd1ad2df6c91e6dc58f64b2ed25a43ffb8f99d  cases/b06-b11-boundary.spec.ts
+1f835994524a379b19d844fa753049a5fe1334ed09c974f8aef365df545f80f2  cases/c09-har-full.spec.ts
+```
+
+落地路径（**目录级 testMatch，换目录即收集数 0**——赵飞燕 seq=675 §六.1）：
+
+| 文件 | 目标路径 |
+|---|---|
+| `accounts.ts` | `code/qa/e2e/fixtures/accounts.ts` |
+| `playwright.config.ts` | `code/qa/e2e/playwright.config.ts` |
+| `b01-b04-cross-owner.spec.ts` | `code/qa/e2e/tests/b-privilege/b01-b04-cross-owner.spec.ts` |
+| `b06-b11-boundary.spec.ts` | `code/qa/e2e/tests/b-privilege/b06-b11-boundary.spec.ts` |
+| `c09-har-full.spec.ts` | `code/qa/e2e/tests/c-sandbox/c09-har-full.spec.ts` |
+
+## 二、说明件 3 枚（非代码资产）
+
+```
+fa7f6600d51449f1c7d4ae71ac6ae27e03c57744205b7e00632c0c0923df8c7c  reports/RUNLOG-20270102-BWINDOW.md   （v2，痕迹申报已按 seq=675 改记）
+78be93889125fc8d64d3d2f16bc098bf99f6c92789b223b78ec61492a1575735  publish-log/publish-log.md           （含 v2 补记）
+cc80752749fa20c35e6dbab1395264775371064d07c97ead02ce8dff25ab950c  evidence/created-accounts-inwindow.tsv（9 枚邮箱，无口令/无令牌）
+```
+
+## 三、v1 清单的对应关系
+
+`evidence/SHA256SUMS-cases.txt`（`7602efff…`）是 v1 的 5 枚代码清单，内容与本节第一节逐值同；本件为替代件，落地核值以本件为准。
