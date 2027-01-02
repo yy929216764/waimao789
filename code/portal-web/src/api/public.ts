@@ -13,6 +13,7 @@ import type {
   HomeVo,
   LegalDoc,
   LegalType,
+  MediaPolicyVo,
   NavCategory,
   NavSitesResult,
   NewsChannel,
@@ -57,6 +58,11 @@ export function fetchCourses(params: { q?: string; level?: string } & PageQuery 
 
 export function fetchCourseDetail(id: string): Promise<CourseDetail> {
   return http.get<CourseDetail>(`/portal/public/courses/${id}`)
+}
+
+/** v1.1 §9.4 媒体白名单与限额（匿名可访问；失败由 utils/media 回退内置默认值） */
+export function fetchMediaPolicy(): Promise<MediaPolicyVo> {
+  return http.get<MediaPolicyVo>('/portal/public/media/policy')
 }
 
 export function fetchToolboxFacets(): Promise<ToolboxFacets> {

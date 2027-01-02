@@ -35,6 +35,7 @@ import {
   courses,
   courseCardOf,
   HOT_KEYWORDS,
+  mediaPolicyMock,
   onlineAgents,
   sites,
   STAGE_CODE,
@@ -438,6 +439,7 @@ export async function mockRequest(path: string, options: RequestOptions): Promis
     return ok(null)
   }
   if (method === 'GET' && clean === '/portal/public/news/channels') return ok(channels)
+  if (method === 'GET' && clean === '/portal/public/media/policy') return ok(mediaPolicyMock)
   if (method === 'GET' && clean === '/portal/public/news/articles') {
     const published = articles.filter((a) => a.publishStatus === '0')
     let rows = published
@@ -467,8 +469,9 @@ export async function mockRequest(path: string, options: RequestOptions): Promis
   if (method === 'GET' && courseMatch) {
     const course = courses.find((c) => c.id === courseMatch[1] && c.publishStatus === '0')
     if (!course) fail(601, '该课程已下线或不存在')
-    const { publishStatus: _ps, ...courseDetail } = course
-    return ok(courseDetail)
+    const { publishStatus: _ps, ...rest } = course
+    // v1.1 §9.2：lessons 恒为数组（无课时返回 []）
+    return ok({ ...rest, lessons: course.lessons ?? [] })
   }
   if (method === 'GET' && clean === '/portal/public/toolbox/facets') return ok(buildFacets())
   if (method === 'GET' && clean === '/portal/public/toolbox') {

@@ -1,8 +1,10 @@
 <script setup lang="ts">
 /**
- * 资讯详情（WP-08，docs/ui/02 §#/content/:id + contracts/02 §3.7）：
+ * 资讯详情（WP-08，docs/ui/02 §#/content/:id + contracts/02 §3.7；RO-C01 v1.1 §9.3/§9.6）：
  * - 免登录；未发布/草稿/不存在/频道停用 → 后端 601 → `.fail-state` + 返回资讯/首页。
- * - 正文按 docs/05 §6 白名单 Markdown 渲染（复用 utils/markdown.renderMarkdown，原始 HTML 已转义）。
+ * - 正文按 docs/05 §6 白名单 Markdown 渲染（复用 utils/markdown.renderMarkdown；v1.1 起支持 img/video 白名单，
+ *   非法 scheme/host 降级纯文本；视频不自动播放；加载失败走 v-media-fallback 占位）。
+ * - 封面 https 图片 URL → 详情头图；为空/旧图标标识 → 占位图（不破图、不报错）。
  * - 来源外链仅放行 http(s) 且带 rel="noopener noreferrer"；免责声明为前端固定文案。
  */
 import { ref, watch } from 'vue'
@@ -12,7 +14,10 @@ import { fetchArticleDetail } from '@/api/public'
 import { ApiError } from '@/api/http'
 import type { ArticleDetail } from '@/api/types'
 import BaseIcon from '@/components/base/BaseIcon.vue'
+import CoverImage from '@/components/portal/CoverImage.vue'
+import { vMediaFallback } from '@/directives/mediaFallback'
 import { formatDateTime, safeExternalUrl } from '@/utils/format'
+import { isImageUrl } from '@/utils/media'
 import { renderMarkdown } from '@/utils/markdown'
 
 /** 字典 portal_news_region / portal_news_industry（docs/contracts/01 §6） */
@@ -155,8 +160,13 @@ watch(() => route.params.id, (id) => {
           </div>
         </div>
 
-        <!-- 白名单 Markdown 渲染（src/utils/markdown.ts），非可信源标签已转义 -->
-        <div class="article-body md-body" v-html="renderBody(article)"></div>
+        <!-- 封面（§9.3）：https 图片 URL 渲染头图，否则占位图；加载失败由 CoverImage 回退占位 -->
+        <div class="article-cover" :class="{ 'is-img': isImageUrl(article.cover) }">
+          <CoverImage :src="article.cover" :alt="article.title" fallback-icon="doc" :fallback-size="34" />
+        </div>
+
+        <!-- 白名单 Markdown 渲染（src/utils/markdown.ts），非可信源标签已转义；v1.1 媒体失败兜底 -->
+        <div v-media-fallback class="article-body md-body" v-html="renderBody(article)"></div>
 
         <div class="article-foot">
           <div v-if="article.tags?.length" class="article-tags">
@@ -319,6 +329,19 @@ watch(() => route.params.id, (id) => {
   line-height: 1.95;
   color: #2c3647;
   padding-top: 22px;
+}
+.article-cover {
+  margin: 20px 0 2px;
+  height: 230px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: var(--cat-soft, #f1f5f9);
+  color: var(--muted, #667085);
+  overflow: hidden;
+}
+.article-cover.is-img {
+  background: #eef2f7;
 }
 .article-body :deep(p:last-of-type) {
   margin-bottom: 0;
@@ -578,6 +601,10 @@ watch(() => route.params.id, (id) => {
   }
   .article-meta .meta-item {
     display: none;
+  }
+  .article-cover {
+    height: 158px;
+    border-radius: 13px;
   }
 }
 </style>

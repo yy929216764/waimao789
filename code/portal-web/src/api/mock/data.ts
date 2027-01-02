@@ -12,6 +12,8 @@ import type {
   CourseCard,
   CourseDetail,
   FieldDef,
+  LessonVo,
+  MediaPolicyVo,
   NavCategory,
   NavSiteVo,
   NewsChannel,
@@ -370,8 +372,97 @@ for (const c of courses) {
 }
 
 export function courseCardOf(c: MockCourse): CourseCard {
-  const { intro: _i, outline: _o, related: _r, publishStatus: _p, sortOrder: _s, ...card } = c
+  const { intro: _i, outline: _o, related: _r, publishStatus: _p, sortOrder: _s, lessons: _l, ...card } = c
   return card
+}
+
+/* ---- v1.1 媒体（RO-C01 mock，契约 02 §9.2–§9.4；host 为虚构测试域，加载失败走占位回退） ---- */
+
+export const MOCK_OSS_HOST = 'mock-bucket.oss-cn-beijing.aliyuncs.com'
+const mockOssUrl = (name: string) => `https://${MOCK_OSS_HOST}/portal/2027-01-02/${name}`
+
+export const mediaPolicyMock: MediaPolicyVo = {
+  image: { maxSizeMb: 5, extensions: ['jpg', 'jpeg', 'png', 'webp', 'gif'] },
+  video: { maxSizeMb: 200, extensions: ['mp4', 'webm'] },
+  ossHosts: [MOCK_OSS_HOST],
+  allowedImageHosts: [],
+}
+
+const docLesson1: LessonVo = {
+  id: '41001',
+  lessonTitle: '课程导学（文档课时示例）',
+  contentType: '0',
+  contentMd: [
+    '## 导学说明',
+    '',
+    '本课时演示**文档课时**的 Markdown 白名单渲染：标题、列表、表格、引用、代码与白名单图片均可正常呈现。',
+    '',
+    '- 询价前准备：客户背景、目的港、贸易条款',
+    '- 报价三要素：运费、时效、附加费',
+    '',
+    '![询价流程图](https://mock-bucket.oss-cn-beijing.aliyuncs.com/portal/2027-01-02/lesson-flow.png)',
+    '',
+    '非法来源将被拦截为纯文本：',
+    '',
+    "![evil](javascript:alert(1)) <img src=\"http://insecure.example.com/x.png\"> <script>alert(1)</script>",
+  ].join('\n'),
+  videoUrl: null,
+  cover: null,
+  durationSeconds: null,
+  sortOrder: 1,
+}
+
+const videoLesson1: LessonVo = {
+  id: '41002',
+  lessonTitle: '发起询价与跟进报价操作教程（英语）',
+  contentType: '1',
+  contentMd: null,
+  videoUrl: mockOssUrl('lesson-12-inquiry.mp4'),
+  cover: mockOssUrl('lesson-12-poster.jpg'),
+  durationSeconds: 482,
+  sortOrder: 2,
+}
+
+const docLesson2: LessonVo = {
+  id: '41011',
+  lessonTitle: '订舱与单证要点（文档课时示例）',
+  contentType: '0',
+  contentMd: '## 订舱要点\n\n- 舱位确认时效\n- SI/VGM 截止时间\n\n<video controls autoplay src="https://mock-bucket.oss-cn-beijing.aliyuncs.com/portal/2027-01-02/booking-intro.webm"></video>',
+  videoUrl: null,
+  cover: null,
+  durationSeconds: null,
+  sortOrder: 1,
+}
+
+// 课程 40001：文档＋视频课时；40002：文档课时（含 video 标签写法）；其余保持 lessons=[] 走 outline 回退
+if (courses[0]) {
+  courses[0].lessons = [docLesson1, videoLesson1]
+  courses[0].cover = mockOssUrl('course-cover-101.jpg')
+}
+if (courses[1]) {
+  courses[1].lessons = [docLesson2]
+}
+
+const articleMediaExtra = [
+  '',
+  '### 现场图集',
+  '',
+  '![口岸作业现场](https://mock-bucket.oss-cn-beijing.aliyuncs.com/portal/2027-01-02/news-port.jpg)',
+  '',
+  '### 操作演示',
+  '',
+  '<video controls playsinline preload="metadata" src="https://mock-bucket.oss-cn-beijing.aliyuncs.com/portal/2027-01-02/news-demo.mp4" poster="https://mock-bucket.oss-cn-beijing.aliyuncs.com/portal/2027-01-02/news-demo-poster.jpg" autoplay></video>',
+  '',
+  '被拦截的示例（降级为文本）：`<img src="data:image/png;base64,AAAA">` 与 ![x](ftp://nope/a.png)。',
+].join('\n')
+
+const publishedArticles = articles.filter((a) => a.publishStatus === '0')
+if (publishedArticles[0]) {
+  publishedArticles[0].cover = mockOssUrl('news-cover-hub.jpg')
+  publishedArticles[0].content = `${publishedArticles[0].content}\n\n${articleMediaExtra}`
+}
+if (publishedArticles[1]) {
+  publishedArticles[1].cover = mockOssUrl('news-cover-policy.jpg')
 }
 
 /* ---- 工具箱 ---- */

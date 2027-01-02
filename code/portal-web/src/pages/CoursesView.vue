@@ -13,6 +13,7 @@ import { fetchCourses } from '@/api/public'
 import type { CourseCard } from '@/api/types'
 import BaseCrumbs from '@/components/base/BaseCrumbs.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
+import CoverImage from '@/components/portal/CoverImage.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -153,7 +154,7 @@ watch(() => [route.query.lv, route.query.q], () => {
         <li v-for="c in courses" :key="c.id">
           <RouterLink :to="`/course/${c.id}`" class="course-card">
             <span class="course-cover" :class="`lv-${c.level}`" aria-hidden="true">
-              <BaseIcon name="play" :size="20" />
+              <CoverImage :src="c.cover" :alt="c.courseName" fallback-icon="play" :fallback-size="20" />
             </span>
             <span class="course-body">
               <span class="course-title">{{ c.courseName }}</span>
@@ -279,6 +280,7 @@ watch(() => [route.query.lv, route.query.q], () => {
   place-items: center;
   color: #fff;
   background: linear-gradient(150deg, #1d4ed8, #0ea5e9);
+  overflow: hidden;
 }
 .course-cover.lv-intermediate {
   background: linear-gradient(150deg, #7c3aed, #db2777);

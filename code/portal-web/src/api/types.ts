@@ -143,10 +143,32 @@ export interface CourseOutlineSection {
   content: string
 }
 
+/** v1.1 §9.2 课时（RO-01）；ID 字符串；contentType "0" 文档 / "1" 视频 */
+export interface LessonVo {
+  id: string
+  lessonTitle: string
+  contentType: '0' | '1'
+  contentMd: string | null
+  videoUrl: string | null
+  cover: string | null
+  durationSeconds: number | null
+  sortOrder: number
+}
+
 export interface CourseDetail extends CourseCard {
   intro: string
   outline: CourseOutlineSection[]
   related: CourseCard[]
+  /** v1.1 §9.2：无课时返回 []（存量接口未升级时可能缺省，按 [] 容错） */
+  lessons?: LessonVo[]
+}
+
+/** v1.1 §9.4 媒体白名单与限额（零凭据） */
+export interface MediaPolicyVo {
+  image: { maxSizeMb: number; extensions: string[] }
+  video: { maxSizeMb: number; extensions: string[] }
+  ossHosts: string[]
+  allowedImageHosts: string[]
 }
 
 /* ---- §3.10–3.12 工具箱 ---- */

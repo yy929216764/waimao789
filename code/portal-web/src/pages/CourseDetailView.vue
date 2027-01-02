@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * 课程详情（WP-08，docs/ui/02 §#/course/:id + contracts/02 §3.9）：
+ * 课程详情（WP-08，docs/ui/02 §#/course/:id + contracts/02 §3.9；RO-C01 v1.1 §9.2/§9.6）：
  * - 免登录；未上架/不存在 → 后端 601 → `.fail-state` + 返回公开课程/首页；非 601 失败给「重试」（btnRetry 锚点）。
- * - 封面为图标名（cover=globe/wallet…，V3.34 口径），不渲染 <img>；大纲项 content 为 null 时整键缺省，按「存在即渲染」容错。
- * - 仅展示，无报名/播放/评论。
+ * - v1.1：cover 为 https 图片 URL 时渲染 OSS 封面图（失败/旧图标标识回退原图标）；
+ *   新增课时区（文档 Markdown 白名单 / 视频不自动播放 / 失败重试）；lessons=[] 回退 outline 原行为。
  */
 import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -12,6 +12,9 @@ import { ApiError } from '@/api/http'
 import { fetchCourseDetail } from '@/api/public'
 import type { CourseCard, CourseDetail } from '@/api/types'
 import BaseIcon from '@/components/base/BaseIcon.vue'
+import CoverImage from '@/components/portal/CoverImage.vue'
+import CourseLessons from '@/components/portal/CourseLessons.vue'
+import { isImageUrl } from '@/utils/media'
 
 const LEVEL_LABEL: Record<string, string> = {
   basic: '入门',
@@ -38,6 +41,7 @@ const catClass = () => LEVEL_CAT[course.value?.level ?? ''] ?? 'cat-blue'
 const coverIcon = () => course.value?.cover || 'play'
 const levelLabel = () => LEVEL_LABEL[course.value?.level ?? ''] ?? course.value?.level ?? '入门'
 const outline = () => (Array.isArray(course.value?.outline) ? course.value.outline : [])
+const lessons = () => (Array.isArray(course.value?.lessons) ? course.value.lessons : [])
 const related = (): CourseCard[] => (Array.isArray(course.value?.related) ? course.value.related : []).slice(0, 3)
 const tagLine = () => (course.value?.tags ?? []).join(' / ')
 
@@ -120,8 +124,8 @@ watch(() => route.params.id, (id) => {
 
     <template v-else-if="course">
       <section class="course-hero" :class="catClass()">
-        <div class="course-hero-cover">
-          <span class="course-icon"><BaseIcon :name="coverIcon()" :size="40" /></span>
+        <div class="course-hero-cover" :class="{ 'is-img': isImageUrl(course.cover) }">
+          <CoverImage :src="course.cover" :alt="course.courseName" :fallback-icon="coverIcon()" :fallback-size="40" />
         </div>
         <div class="course-hero-main">
           <div class="detail-badges">
@@ -166,6 +170,12 @@ watch(() => route.params.id, (id) => {
         </section>
       </div>
 
+      <!-- v1.1 课时区：lessons=[] 时整体不渲染（回退上方大纲，兼容存量课程） -->
+      <section v-if="lessons().length" class="course-lessons-section">
+        <h2 class="lessons-head"><BaseIcon name="video" :size="18" /> 课程课时</h2>
+        <CourseLessons :lessons="lessons()" />
+      </section>
+
       <section v-if="related().length" class="related-section">
         <div class="home-head">
           <h2>更多课程</h2>
@@ -175,7 +185,9 @@ watch(() => route.params.id, (id) => {
           <li v-for="c in related()" :key="c.id" :class="LEVEL_CAT[c.level] ?? 'cat-blue'">
             <RouterLink class="course-card" :to="`/course/${c.id}`">
               <div class="course-cover">
-                <span class="course-icon"><BaseIcon :name="c.cover || 'play'" :size="26" /></span>
+                <span class="course-icon" :class="{ 'is-img': isImageUrl(c.cover) }">
+                  <CoverImage :src="c.cover" :alt="c.courseName" fallback-icon="play" :fallback-size="26" />
+                </span>
                 <span class="course-lessons">{{ c.lessonCount }} 课时</span>
               </div>
               <div class="course-body">
@@ -271,11 +283,30 @@ watch(() => route.params.id, (id) => {
   background: #fff;
   display: grid;
   place-items: center;
+  color: var(--cat);
+}
+.course-hero-cover.is-img {
+  background: #fff;
+  overflow: hidden;
 }
 .course-icon {
   display: grid;
   place-items: center;
   color: var(--cat);
+}
+.course-lessons-section {
+  margin-bottom: 32px;
+}
+.lessons-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 720;
+  margin: 0 0 12px;
+}
+.lessons-head svg {
+  color: var(--brand, #045cf2);
 }
 .course-hero-main {
   min-width: 0;
@@ -477,6 +508,9 @@ watch(() => route.params.id, (id) => {
   border-radius: 16px;
   background: #fff;
   color: var(--cat);
+}
+.course-cover .course-icon.is-img {
+  overflow: hidden;
 }
 .course-lessons {
   position: relative;
