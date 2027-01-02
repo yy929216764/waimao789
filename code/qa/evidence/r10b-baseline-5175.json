@@ -1,0 +1,316 @@
+{
+ "base": "http://192.168.31.114:5175",
+ "takenAt": "2027-01-02T11:11:56.410Z",
+ "targetTree": "a990c1e80043a09a4c2caaaea5aac59a322093cc",
+ "rows": [
+  {
+   "tag": "contents 未过滤",
+   "url": "http://192.168.31.114:5175/#/contents",
+   "crumbNavs": [
+    {
+     "total": 1,
+     "pageVals": [
+      "A=page"
+     ]
+    }
+   ],
+   "ariaByVal": {
+    "A=page": 6
+   },
+   "ariaTotal": 6,
+   "groups": {},
+   "counts": {
+    "toolCards": 0,
+    "toolboxCards": 0,
+    "contentCards": 10,
+    "navCards": 0,
+    "crumbs": 1,
+    "crumbSingular": 0
+   },
+   "tabs": [
+    "全部 12*ACTIVE",
+    "资讯 4",
+    "政策 4",
+    "全球市场 4"
+   ],
+   "footLinks": [
+    "#/contents",
+    "#/contents?channel=policy",
+    "#/contents?channel=global"
+   ]
+  },
+  {
+   "tag": "contents 正确键 ch",
+   "url": "http://192.168.31.114:5175/#/contents?ch=policy",
+   "crumbNavs": [
+    {
+     "total": 2,
+     "pageVals": [
+      "A=page",
+      "SPAN=page"
+     ]
+    }
+   ],
+   "ariaByVal": {
+    "A=page": 6,
+    "SPAN=page": 1
+   },
+   "ariaTotal": 7,
+   "groups": {},
+   "counts": {
+    "toolCards": 0,
+    "toolboxCards": 0,
+    "contentCards": 4,
+    "navCards": 0,
+    "crumbs": 1,
+    "crumbSingular": 0
+   },
+   "tabs": [
+    "全部 12",
+    "资讯 4",
+    "政策 4*ACTIVE",
+    "全球市场 4"
+   ],
+   "footLinks": [
+    "#/contents",
+    "#/contents?channel=policy",
+    "#/contents?channel=global"
+   ]
+  },
+  {
+   "tag": "contents 错误键 channel（footer 现形）",
+   "url": "http://192.168.31.114:5175/#/contents?channel=policy",
+   "crumbNavs": [
+    {
+     "total": 1,
+     "pageVals": [
+      "A=page"
+     ]
+    }
+   ],
+   "ariaByVal": {
+    "A=page": 6
+   },
+   "ariaTotal": 6,
+   "groups": {},
+   "counts": {
+    "toolCards": 0,
+    "toolboxCards": 0,
+    "contentCards": 10,
+    "navCards": 0,
+    "crumbs": 1,
+    "crumbSingular": 0
+   },
+   "tabs": [
+    "全部 12*ACTIVE",
+    "资讯 4",
+    "政策 4",
+    "全球市场 4"
+   ],
+   "footLinks": [
+    "#/contents",
+    "#/contents?channel=policy",
+    "#/contents?channel=global"
+   ]
+  },
+  {
+   "tag": "items 未过滤",
+   "url": "http://192.168.31.114:5175/#/items",
+   "crumbNavs": [
+    {
+     "total": 1,
+     "pageVals": [
+      "SPAN=page"
+     ]
+    }
+   ],
+   "ariaByVal": {
+    "A=page": 19,
+    "SPAN=page": 1
+   },
+   "ariaTotal": 20,
+   "groups": {
+    "filter-options|": {
+     "n": 15,
+     "page": 15,
+     "vals": {
+      "page": 15
+     }
+    }
+   },
+   "counts": {
+    "toolCards": 12,
+    "toolboxCards": 0,
+    "contentCards": 0,
+    "navCards": 0,
+    "crumbs": 1,
+    "crumbSingular": 0
+   },
+   "tabs": [],
+   "footLinks": [
+    "#/items",
+    "#/items?free=1"
+   ]
+  },
+  {
+   "tag": "items 正确键 cat",
+   "url": "http://192.168.31.114:5175/#/items?cat=market",
+   "crumbNavs": [
+    {
+     "total": 2,
+     "pageVals": [
+      "A=page",
+      "SPAN=page"
+     ]
+    }
+   ],
+   "ariaByVal": {
+    "A=page": 22,
+    "SPAN=page": 1
+   },
+   "ariaTotal": 23,
+   "groups": {
+    "filter-options|": {
+     "n": 15,
+     "page": 15,
+     "vals": {
+      "page": 15
+     }
+    }
+   },
+   "counts": {
+    "toolCards": 3,
+    "toolboxCards": 0,
+    "contentCards": 0,
+    "navCards": 0,
+    "crumbs": 1,
+    "crumbSingular": 0
+   },
+   "tabs": [],
+   "footLinks": [
+    "#/items",
+    "#/items?free=1"
+   ]
+  },
+  {
+   "tag": "items footer 现形 free=1",
+   "url": "http://192.168.31.114:5175/#/items?free=1",
+   "crumbNavs": [
+    {
+     "total": 1,
+     "pageVals": [
+      "SPAN=page"
+     ]
+    }
+   ],
+   "ariaByVal": {
+    "A=page": 19,
+    "SPAN=page": 1
+   },
+   "ariaTotal": 20,
+   "groups": {
+    "filter-options|": {
+     "n": 15,
+     "page": 15,
+     "vals": {
+      "page": 15
+     }
+    }
+   },
+   "counts": {
+    "toolCards": 12,
+    "toolboxCards": 0,
+    "contentCards": 0,
+    "navCards": 0,
+    "crumbs": 1,
+    "crumbSingular": 0
+   },
+   "tabs": [],
+   "footLinks": [
+    "#/items",
+    "#/items?free=1"
+   ]
+  },
+  {
+   "tag": "items 建议正解 cost=free",
+   "url": "http://192.168.31.114:5175/#/items?cost=free",
+   "crumbNavs": [
+    {
+     "total": 1,
+     "pageVals": [
+      "SPAN=page"
+     ]
+    }
+   ],
+   "ariaByVal": {
+    "A=page": 21,
+    "SPAN=page": 1
+   },
+   "ariaTotal": 22,
+   "groups": {
+    "filter-options|": {
+     "n": 15,
+     "page": 15,
+     "vals": {
+      "page": 15
+     }
+    }
+   },
+   "counts": {
+    "toolCards": 12,
+    "toolboxCards": 0,
+    "contentCards": 0,
+    "navCards": 0,
+    "crumbs": 1,
+    "crumbSingular": 0
+   },
+   "tabs": [],
+   "footLinks": [
+    "#/items",
+    "#/items?free=1"
+   ]
+  },
+  {
+   "tag": "navs 正确键 cat",
+   "url": "http://192.168.31.114:5175/#/navs?cat=market",
+   "crumbNavs": [
+    {
+     "total": 1,
+     "pageVals": [
+      "A=page"
+     ]
+    }
+   ],
+   "ariaByVal": {
+    "A=page": 18
+   },
+   "ariaTotal": 18,
+   "groups": {
+    "filter-options|": {
+     "n": 9,
+     "page": 9,
+     "vals": {
+      "page": 9
+     }
+    }
+   },
+   "counts": {
+    "toolCards": 0,
+    "toolboxCards": 0,
+    "contentCards": 0,
+    "navCards": 6,
+    "crumbs": 1,
+    "crumbSingular": 0
+   },
+   "tabs": [],
+   "footLinks": [
+    "#/navs",
+    "#/navs?cat=market",
+    "#/navs?cat=product",
+    "#/navs?cat=marketing",
+    "#/navs?cat=logistics",
+    "#/navs?cat=compliance"
+   ]
+  }
+ ]
+}
