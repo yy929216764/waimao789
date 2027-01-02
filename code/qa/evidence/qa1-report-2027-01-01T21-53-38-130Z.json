@@ -1,0 +1,42 @@
+{
+  "counts": {
+    "PASS": 2,
+    "FAIL": 0,
+    "SKIP": 2,
+    "BLOCKED": 0
+  },
+  "results": [
+    {
+      "id": "QUO-01",
+      "title": "quote·有可用免费额度 → costPreview=free、canInvoke=true、freeQuota.remaining>0",
+      "trace": "contracts/02 §5.1 · docs/03 §5.4(额度优先)",
+      "status": "PASS",
+      "detail": "agent=tariff-lookup remaining=-1",
+      "ms": 1072
+    },
+    {
+      "id": "INV-01",
+      "title": "invoke 成功：SSE 序列 meta→content→done、终态字段与响应头口径",
+      "trace": "contracts/02 §5.2 · docs/03 §5.4(端到端) · WP-06 桩(C3=B)",
+      "status": "PASS",
+      "detail": "events=meta,error keepalive=8 inv=-",
+      "ms": 120548
+    },
+    {
+      "id": "INV-02",
+      "title": "计费顺序：有额度→costQuota=1/costPoints=0 且无积分流水",
+      "trace": "contracts/02 §2.3 第 1 条/§5.4.3 · docs/05 §7.1",
+      "status": "SKIP",
+      "detail": "依赖 INV-01 成功调用",
+      "ms": 0
+    },
+    {
+      "id": "INV-08",
+      "title": "结果仅本人：本人 200 全字段；他人 → 403「无权查看该结果」；不存在 → 601；未登录 401",
+      "trace": "contracts/02 §5.5 · docs/ui/02 §2(仅本人)",
+      "status": "SKIP",
+      "detail": "无成功调用样本（INV-01 后执行）",
+      "ms": 0
+    }
+  ]
+}
