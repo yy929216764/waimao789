@@ -235,7 +235,7 @@ public class PortalDemoAdminServiceImpl implements IPortalDemoAdminService {
         sql.put("tenants", "select count(1) from sys_tenant where del_flag = '0'");
         sql.put("packages", "select count(1) from sys_tenant_package where del_flag = '0'");
         sql.put("providers", count("chat_provider", SEED_PROVIDER, "del_flag = '0'"));
-        sql.put("models", count("chat_model", SEED_MODEL, "del_flag = '0'"));
+        sql.put("models", count("chat_model", SEED_MODEL, null));
         sql.put("mcpTools", count("mcp_tool_info", SEED_MCP_TOOL, "del_flag = '0'"));
         sql.put("dictTypes", count("sys_dict_type", SEED_DICT_TYPE, null));
         sql.put("configs", count("sys_config", SEED_CONFIG, null));

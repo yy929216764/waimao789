@@ -7,6 +7,7 @@ import org.ruoyi.common.core.utils.StringUtils;
 import org.ruoyi.common.json.utils.JsonUtils;
 import org.ruoyi.common.mybatis.core.page.TableDataInfo;
 import org.ruoyi.common.redis.utils.RedisUtils;
+import org.ruoyi.common.tenant.helper.TenantHelper;
 import org.ruoyi.portal.mapper.PortalPublicQueryMapper;
 import org.ruoyi.portal.service.IPortalPublicService;
 import org.ruoyi.portal.vo.PortalPublicVo;
@@ -737,19 +738,19 @@ public class PortalPublicServiceImpl implements IPortalPublicService {
     }
 
     private <T> T cached(String key, long ttl, Supplier<T> loader, Class<T> clazz) {
-        String hit = RedisUtils.getCacheObject(key);
+        String hit = TenantHelper.ignore(() -> RedisUtils.getCacheObject(key));
         if (StringUtils.isNotBlank(hit)) {
             return JsonUtils.parseObject(hit, clazz);
         }
         T value = loader.get();
         if (value != null) {
-            RedisUtils.setCacheObject(key, JsonUtils.toJsonString(value), Duration.ofSeconds(ttl));
+            TenantHelper.ignore(() -> RedisUtils.setCacheObject(key, JsonUtils.toJsonString(value), Duration.ofSeconds(ttl)));
         }
         return value;
     }
 
     private <T> List<T> cachedList(String key, long ttl, Supplier<List<T>> loader, Class<T> clazz) {
-        String hit = RedisUtils.getCacheObject(key);
+        String hit = TenantHelper.ignore(() -> RedisUtils.getCacheObject(key));
         if (StringUtils.isNotBlank(hit)) {
             List<T> list = JsonUtils.parseArray(hit, clazz);
             if (list != null) {
@@ -757,7 +758,7 @@ public class PortalPublicServiceImpl implements IPortalPublicService {
             }
         }
         List<T> value = loader.get() == null ? List.of() : loader.get();
-        RedisUtils.setCacheObject(key, JsonUtils.toJsonString(value), Duration.ofSeconds(ttl));
+        TenantHelper.ignore(() -> RedisUtils.setCacheObject(key, JsonUtils.toJsonString(value), Duration.ofSeconds(ttl)));
         return value;
     }
 }

@@ -2,6 +2,7 @@ package org.ruoyi.system.service.support;
 
 import lombok.RequiredArgsConstructor;
 import org.redisson.api.RedissonClient;
+import org.ruoyi.common.tenant.helper.TenantHelper;
 import org.springframework.stereotype.Component;
 
 /**
@@ -23,9 +24,11 @@ public class MediaPolicyCacheEvictor {
 
     private final RedissonClient redissonClient;
 
-    /** 删除媒体策略缓存键 */
+    /** 删除媒体策略缓存键（忽略租户上下文，与匿名公开接口共用无租户前缀键） */
     public void evict() {
-        redissonClient.getBucket(CACHE_KEY).delete();
+        TenantHelper.ignore(() -> {
+            redissonClient.getBucket(CACHE_KEY).delete();
+        });
     }
 
     /** 仅当参数键属于 portal.media.* 时失效 */

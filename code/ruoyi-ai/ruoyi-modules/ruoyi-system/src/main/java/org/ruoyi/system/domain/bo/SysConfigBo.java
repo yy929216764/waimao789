@@ -39,9 +39,8 @@ public class SysConfigBo extends BaseEntity {
     private String configKey;
 
     /**
-     * 参数键值
+     * 参数键值（空值校验收敛到服务层，仅豁免 portal.media.allowedDomains）
      */
-    @NotBlank(message = "参数键值不能为空")
     @Size(min = 0, max = 500, message = "参数键值长度不能超过{max}个字符")
     private String configValue;
 

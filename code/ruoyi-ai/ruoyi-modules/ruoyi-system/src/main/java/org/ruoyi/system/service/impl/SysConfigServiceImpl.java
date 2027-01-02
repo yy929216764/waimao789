@@ -50,6 +50,15 @@ public class SysConfigServiceImpl implements ISysConfigService, ConfigService {
 
     private final MediaPolicyCacheEvictor mediaPolicyEvictor;
 
+    /** 允许保存空串的参数键（清空媒体域名白名单） */
+    private static final String ALLOW_EMPTY_VALUE_KEY = "portal.media.allowedDomains";
+
+    private static void validateConfigValue(String configKey, String configValue) {
+        if (StringUtils.isBlank(configValue) && !ALLOW_EMPTY_VALUE_KEY.equals(configKey)) {
+            throw new ServiceException("参数键值不能为空");
+        }
+    }
+
     /**
      * 分页查询参数配置列表
      *
@@ -136,6 +145,7 @@ public class SysConfigServiceImpl implements ISysConfigService, ConfigService {
     @Override
     public String insertConfig(SysConfigBo bo) {
         SysConfig config = convertBo(bo);
+        validateConfigValue(config.getConfigKey(), config.getConfigValue());
         int row = baseMapper.insert(config);
         if (row > 0) {
             mediaPolicyEvictor.evictOnConfigChange(config.getConfigKey());
@@ -155,6 +165,7 @@ public class SysConfigServiceImpl implements ISysConfigService, ConfigService {
     public String updateConfig(SysConfigBo bo) {
         int row = 0;
         SysConfig config = convertBo(bo);
+        validateConfigValue(config.getConfigKey(), config.getConfigValue());
         String previousKey = null;
         if (config.getConfigId() != null) {
             SysConfig temp = baseMapper.selectById(config.getConfigId());
@@ -237,6 +248,7 @@ public class SysConfigServiceImpl implements ISysConfigService, ConfigService {
     @Lock4j(keys = "#configKey")
     @CachePut(cacheNames = CacheNames.SYS_CONFIG, key = "#configKey")
     public String upsertConfigValue(String configKey, String configName, String configValue) {
+        validateConfigValue(configKey, configValue);
         SysConfig current = baseMapper.selectOne(Wrappers.<SysConfig>lambdaQuery()
             .eq(SysConfig::getConfigKey, configKey));
         SysConfig config = new SysConfig();
