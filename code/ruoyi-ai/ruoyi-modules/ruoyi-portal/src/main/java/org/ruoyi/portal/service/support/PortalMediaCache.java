@@ -3,6 +3,7 @@ package org.ruoyi.portal.service.support;
 import org.ruoyi.common.core.utils.StringUtils;
 import org.ruoyi.common.json.utils.JsonUtils;
 import org.ruoyi.common.redis.utils.RedisUtils;
+import org.ruoyi.common.tenant.helper.TenantHelper;
 import org.ruoyi.portal.constant.PortalMediaConstants;
 import org.springframework.stereotype.Component;
 
@@ -20,7 +21,7 @@ public class PortalMediaCache {
     public static final Duration POLICY_TTL = Duration.ofSeconds(PortalMediaConstants.MEDIA_POLICY_TTL_SECONDS);
 
     public PortalMediaPolicy getPolicy() {
-        String raw = RedisUtils.getCacheObject(PortalMediaConstants.REDIS_MEDIA_POLICY);
+        String raw = TenantHelper.ignore(() -> RedisUtils.getCacheObject(PortalMediaConstants.REDIS_MEDIA_POLICY));
         if (StringUtils.isBlank(raw)) {
             return null;
         }
@@ -32,10 +33,13 @@ public class PortalMediaCache {
     }
 
     public void putPolicy(PortalMediaPolicy policy) {
-        RedisUtils.setCacheObject(PortalMediaConstants.REDIS_MEDIA_POLICY, JsonUtils.toJsonString(policy), POLICY_TTL);
+        TenantHelper.ignore(() -> RedisUtils.setCacheObject(
+            PortalMediaConstants.REDIS_MEDIA_POLICY, JsonUtils.toJsonString(policy), POLICY_TTL));
     }
 
     public void evictPolicy() {
-        RedisUtils.deleteObject(PortalMediaConstants.REDIS_MEDIA_POLICY);
+        TenantHelper.ignore(() -> {
+            RedisUtils.deleteObject(PortalMediaConstants.REDIS_MEDIA_POLICY);
+        });
     }
 }

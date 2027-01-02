@@ -216,6 +216,13 @@ class PortalDemoAdminServiceImplTest {
     }
 
     @Test
+    void modelCountUsesSeedIdSegmentOnlyBecauseChatModelHasNoDelFlagColumn() {
+        String sql = PortalDemoAdminServiceImpl.COUNT_SQL.get("models");
+        assertEquals("select count(1) from chat_model where id between 2100000000000000100 and 2100000000000000999", sql);
+        assertFalse(sql.contains("del_flag"), "chat_model 无 del_flag 列，计数不得带该谓词：" + sql);
+    }
+
+    @Test
     void stateOnlyFieldsAreDeclaredForTablesNoScriptSeeds() {
         assertTrue(PortalDemoAdminServiceImpl.STATE_ONLY_FIELDS.containsAll(
             List.of("depts", "tenants", "packages")),

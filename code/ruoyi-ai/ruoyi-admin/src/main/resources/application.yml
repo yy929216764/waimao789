@@ -274,6 +274,11 @@ xss:
     # Coding prompts contain source text (for example TypeScript <T>), rendered as escaped Markdown.
     - /coding/harness/sessions/*/runs
     - /coding/harness/sessions/*/runs/*/inputs
+    # Portal rich text: HTML is validated/normalized by PortalMediaContentGuard/PortalRichMediaValidator.
+    - /portal/admin/news
+    - /portal/admin/news/**
+    - /portal/admin/course
+    - /portal/admin/course/**
 
 --- # 链路追踪配置
 trace:
