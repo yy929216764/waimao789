@@ -275,6 +275,10 @@ public interface PortalAdminQueryMapper {
         """)
     List<PortalAdminVo.ToolRef> selectToolRefs(@Param("ids") List<Long> ids);
 
+    /** sys_oss 行存在性（课时 videoOssId 校验，03 §13.4） */
+    @Select("select count(1) from sys_oss where oss_id = #{ossId}")
+    long countOssById(@Param("ossId") Long ossId);
+
     /** 批量取 agent_info 原样字段（后台列表/详情装配；分页与过滤由 portal_agent_ext 侧完成） */    @Select("""
         <script>
         select id, agent_name, agent_describe, agent_show, model_id,
@@ -294,6 +298,7 @@ public interface PortalAdminQueryMapper {
                e.category_code, c.category_name,
                e.output_format, e.points_per_call, e.quota_type, e.quota_count,
                (e.home_flag = '1') as home_flag, e.home_sort, e.publish_status,
+               e.access_mode, e.timeout_seconds,
                a.model_id, m.model_name, m.provider_code, p.provider_name,
                (a.enable_thinking = '1') as enable_thinking,
                a.mcp_tool_ids as mcp_tool_ids_raw,
@@ -318,6 +323,7 @@ public interface PortalAdminQueryMapper {
         <if test="categoryCode != null and categoryCode != ''">and e.category_code = #{categoryCode}</if>
         <if test="providerCode != null and providerCode != ''">and m.provider_code = #{providerCode}</if>
         <if test="publishStatus != null and publishStatus != ''">and e.publish_status = #{publishStatus}</if>
+        <if test="accessMode != null and accessMode != ''">and e.access_mode = #{accessMode}</if>
         order by e.sort_order asc, a.id asc
         </script>
         """)
@@ -325,7 +331,8 @@ public interface PortalAdminQueryMapper {
                                                 @Param("agentName") String agentName,
                                                 @Param("categoryCode") String categoryCode,
                                                 @Param("providerCode") String providerCode,
-                                                @Param("publishStatus") String publishStatus);
+                                                @Param("publishStatus") String publishStatus,
+                                                @Param("accessMode") String accessMode);
 
     /** 智能体后台详情（未删除 ext 行为准；无行返回 null → 601） */
     @Select("""
@@ -354,4 +361,16 @@ public interface PortalAdminQueryMapper {
         order by dict_sort asc, dict_code asc
         """)
     List<PortalAdminVo.CodeName> selectDictItems(@Param("dictType") String dictType);
+
+    /**
+     * B 模式新增占位绑定（agent_info.model_id NOT NULL）：优先启用百炼对话模型，
+     * 其次任一启用对话模型；B 模式以百炼应用为调用依据，该绑定仅作非空占位。
+     */
+    @Select("""
+        select m.id from chat_model m
+        where m.category = 'chat' and m.status = '0'
+        order by (case when m.provider_code = 'qianwen' then 0 else 1 end), m.id asc
+        limit 1
+        """)
+    Long selectBindableChatModelId();
 }

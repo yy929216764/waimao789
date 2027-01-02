@@ -139,7 +139,7 @@ public final class PortalAdminBo {
         private String lecturer;
         @Size(max = 100, message = "机构长度不能超过 100 个字符")
         private String orgName;
-        @Size(max = 255, message = "封面长度不能超过 255 个字符")
+        @Size(max = 500, message = "封面长度不能超过 500 个字符")
         private String cover;
         private String level;
         private Integer lessonCount;
@@ -151,6 +151,30 @@ public final class PortalAdminBo {
         @Size(max = 500, message = "备注长度不能超过 500 个字符")
         private String remark;
         private List<OutlineInput> outline;
+    }
+
+    /** §13.4 课时新增/编辑（业务校验文案在服务层按契约返回） */
+    @Data
+    public static class LessonSave implements Serializable {
+        @Serial
+        private static final long serialVersionUID = 1L;
+        private Long id;
+        private String lessonTitle;
+        private String contentType;
+        private String contentMd;
+        private String videoUrl;
+        private String videoOssId;
+        private String cover;
+        private Integer durationSeconds;
+        private Integer sortOrder;
+    }
+
+    /** §13.4 课时排序：数组顺序即新的 sort_order（从 1 递增） */
+    @Data
+    public static class LessonSort implements Serializable {
+        @Serial
+        private static final long serialVersionUID = 1L;
+        private List<String> lessonIds;
     }
 
     /** §5 智能体组合保存 */
@@ -182,6 +206,9 @@ public final class PortalAdminBo {
         private List<String> tags;
         @Size(max = 100, message = "平台调用编码长度不能超过 100 个字符")
         private String platformAppCode;
+        private String accessMode;
+        private String providerCode;
+        private Integer timeoutSeconds;
         private Long modelId;
         private Boolean enableThinking;
         private String systemPrompt;

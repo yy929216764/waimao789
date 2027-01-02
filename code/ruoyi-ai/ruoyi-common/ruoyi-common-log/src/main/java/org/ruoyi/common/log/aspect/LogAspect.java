@@ -169,6 +169,10 @@ public class LogAspect {
         } else {
             String params = SensitiveLogSanitizer.sanitizeJson(
                 JsonUtils.toJsonString(paramsMap), ArrayUtil.addAll(excludeParamNames, EXCLUDE_PROPERTIES));
+            String fileParams = multipartArgsToString(joinPoint.getArgs());
+            if (!fileParams.isEmpty()) {
+                params = params.isEmpty() ? fileParams : params + " " + fileParams;
+            }
             operLog.setOperParam(StringUtils.substring(params, 0, 3800));
         }
     }
@@ -183,12 +187,72 @@ public class LogAspect {
         }
         String[] exclude = ArrayUtil.addAll(excludeParamNames, EXCLUDE_PROPERTIES);
         for (Object o : paramsArray) {
-            if (ObjectUtil.isNotNull(o) && !isFilterObject(o)) {
+            if (ObjectUtil.isNull(o)) {
+                continue;
+            }
+            String multipart = describeMultipart(o);
+            if (multipart != null) {
+                params.add(multipart);
+                continue;
+            }
+            if (!isFilterObject(o)) {
                 String str = SensitiveLogSanitizer.sanitizeJson(JsonUtils.toJsonString(o), exclude);
                 params.add(str);
             }
         }
         return params.toString();
+    }
+
+    /**
+     * 上传文件参数摘要（仅文件名、大小、Content-Type，不含文件内容与任何凭据）
+     */
+    private String multipartArgsToString(Object[] paramsArray) {
+        StringJoiner params = new StringJoiner(" ");
+        if (ArrayUtil.isEmpty(paramsArray)) {
+            return params.toString();
+        }
+        for (Object o : paramsArray) {
+            String multipart = describeMultipart(o);
+            if (multipart != null) {
+                params.add(multipart);
+            }
+        }
+        return params.toString();
+    }
+
+    /**
+     * 将 MultipartFile（或文件数组/集合）转为「文件名＋大小＋ContentType」摘要；非文件参数返回 null
+     */
+    static String describeMultipart(Object value) {
+        if (value instanceof MultipartFile file) {
+            return describeFile(file);
+        }
+        if (value instanceof MultipartFile[] files) {
+            return describeFiles(Arrays.asList(files));
+        }
+        if (value instanceof Collection<?> collection && !collection.isEmpty()
+            && collection.stream().allMatch(MultipartFile.class::isInstance)) {
+            return describeFiles(collection);
+        }
+        return null;
+    }
+
+    private static String describeFiles(Collection<?> files) {
+        StringJoiner joiner = new StringJoiner(", ");
+        for (Object item : files) {
+            joiner.add(describeFile((MultipartFile) item));
+        }
+        return joiner.toString();
+    }
+
+    private static String describeFile(MultipartFile file) {
+        return "file[name=" + sanitizeFileValue(file.getOriginalFilename())
+            + ",size=" + file.getSize()
+            + ",contentType=" + sanitizeFileValue(file.getContentType()) + "]";
+    }
+
+    private static String sanitizeFileValue(String value) {
+        return value == null ? "" : SafeRequestLogUtils.sanitizeText(value);
     }
 
     /**

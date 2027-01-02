@@ -228,6 +228,7 @@ public class PortalPublicServiceImpl implements IPortalPublicService {
         detail.setTags(splitTags(detail.getTagsRaw()));
         String cid = String.valueOf(id);
         detail.setOutline(outlineMap().getOrDefault(cid, List.of()));
+        detail.setLessons(lessonMap().getOrDefault(cid, List.of()));
         List<PortalPublicVo.CourseCard> related = courseList().stream()
             .filter(c -> !Objects.equals(c.getId(), detail.getId()))
             .sorted(Comparator.comparingInt(c -> sameLevel(c.getLevel(), detail.getLevel()) ? 0 : 1))
@@ -425,6 +426,30 @@ public class PortalPublicServiceImpl implements IPortalPublicService {
             o.setSectionTitle(row.getSectionTitle());
             o.setContent(row.getContent());
             map.computeIfAbsent(String.valueOf(row.getCourseId()), k -> new ArrayList<>()).add(o);
+        }
+        return map;
+    }
+
+    /** §9.2 课时：按课程分组（仅 del_flag='0'，sort_order asc, id asc）；文档/视频课时仅回显对应内容字段 */
+    private Map<String, List<PortalPublicVo.LessonVo>> lessonMap() {
+        Map<String, List<PortalPublicVo.LessonVo>> map = new LinkedHashMap<>();
+        for (PortalPublicVo.LessonRow row : cachedList("portal:course:lesson:data", 1800,
+            queryMapper::selectCourseLessons, PortalPublicVo.LessonRow.class)) {
+            PortalPublicVo.LessonVo vo = new PortalPublicVo.LessonVo();
+            vo.setId(String.valueOf(row.getId()));
+            vo.setLessonTitle(row.getLessonTitle());
+            vo.setContentType(row.getContentType());
+            if ("1".equals(row.getContentType())) {
+                vo.setContentMd(null);
+                vo.setVideoUrl(row.getVideoUrl());
+            } else {
+                vo.setContentMd(row.getContentMd());
+                vo.setVideoUrl(null);
+            }
+            vo.setCover(row.getCover());
+            vo.setDurationSeconds(row.getDurationSeconds());
+            vo.setSortOrder(row.getSortOrder());
+            map.computeIfAbsent(String.valueOf(row.getCourseId()), k -> new ArrayList<>()).add(vo);
         }
         return map;
     }

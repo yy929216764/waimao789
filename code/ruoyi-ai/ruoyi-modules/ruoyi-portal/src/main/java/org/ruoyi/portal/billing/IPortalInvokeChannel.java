@@ -40,6 +40,12 @@ public interface IPortalInvokeChannel {
         private String stubScenario;
 
         private Map<String, Object> inputs;
+
+        /** 接入模式：'0' 基线编排 A（默认）/ '1' 百炼应用 B（02 §9.5） */
+        private String accessMode;
+
+        /** B 模式百炼应用 App ID（portal_agent_ext.platform_app_code） */
+        private String platformAppCode;
     }
 
     @Data

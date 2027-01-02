@@ -7,6 +7,7 @@ import org.mockito.ArgumentCaptor;
 import org.ruoyi.common.core.constant.SystemConstants;
 import org.ruoyi.system.domain.SysConfig;
 import org.ruoyi.system.mapper.SysConfigMapper;
+import org.ruoyi.system.service.support.MediaPolicyCacheEvictor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -19,7 +20,7 @@ class SysConfigUpsertTest {
     private static final String KEY = "chat.image.visionModels";
     private static final String NAME = "聊天默认视觉模型";
     private final SysConfigMapper mapper = mock(SysConfigMapper.class);
-    private final SysConfigServiceImpl config = new SysConfigServiceImpl(mapper, null);
+    private final SysConfigServiceImpl config = new SysConfigServiceImpl(mapper, null, mock(MediaPolicyCacheEvictor.class));
 
     @Test
     void createsBuiltInSettingWhenTenantHasNoExistingRow() {

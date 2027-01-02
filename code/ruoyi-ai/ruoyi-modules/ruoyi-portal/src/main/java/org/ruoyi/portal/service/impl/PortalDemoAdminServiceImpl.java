@@ -45,12 +45,20 @@ public class PortalDemoAdminServiceImpl implements IPortalDemoAdminService {
     private static final Logger log = LoggerFactory.getLogger(PortalDemoAdminServiceImpl.class);
     private static final DateTimeFormatter TS = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
-    /** 重放顺序与 WP-01 安装顺序一致：字典参数 → 内容 → 菜单权限 → 演示账号与账本 */
-    private static final String[] SCRIPTS = {
+    /**
+     * 重放顺序与 WP-01 安装顺序一致：字典参数 → 内容 → 菜单权限 → 演示账号与账本 → 媒体字典参数 → 媒体种子。
+     *
+     * <p>v1.1（01-db-schema §11.5 / 03 §13.7）：V1.0.10/V1.0.11 一并重放，重置后课时与资讯媒体引用恢复为
+     * 种子态；只重置引用，不删除 OSS 物理文件与 {@code sys_oss} 行。26 个种子智能体经 V1.0.3 的
+     * {@code portal_agent_ext} 行重建后回到 {@code access_mode='0'}（A 模式）、{@code timeout_seconds=120}（列默认值）。</p>
+     */
+    static final String[] SCRIPTS = {
         "sql/portal/V1.0.2__portal_dict_config.sql",
         "sql/portal/V1.0.3__portal_seed_content.sql",
         "sql/portal/V1.0.4__portal_menu_perm.sql",
-        "sql/portal/V1.0.5__portal_seed_demo.sql"};
+        "sql/portal/V1.0.5__portal_seed_demo.sql",
+        "sql/portal/V1.0.10__portal_media_dict_config.sql",
+        "sql/portal/V1.0.11__portal_seed_media.sql"};
 
     /**
      * 演示种子主键段。删除清单与计数谓词共用同一组常量，杜绝「删的是一套范围、数的是另一套」
@@ -83,7 +91,8 @@ public class PortalDemoAdminServiceImpl implements IPortalDemoAdminService {
 
     /**
      * 删除口径：
-     * 1) 门户内容域 9 张表整体清空（表内只有演示内容，重建后与种子行数一致）；
+     * 1) 门户内容域 10 张表整体清空（表内只有演示内容，重建后与种子行数一致；含 v1.1 新增
+     *    {@code portal_course_lesson}，必须排在 {@code portal_course} 之前）；
      * 2) 其余基线/账本表只删 V1.0.x 显式主键段，不触碰 QA 运行期新造数据；账本表（free_quota /
      *    credit_record，主键 AUTO_INCREMENT）按种子显式 id 集合删，不按段——见 DEF-RST-02；
      * 3) portal_* 字典与参数删种子段后由脚本重放还原，管理员新增项保留。
@@ -99,6 +108,7 @@ public class PortalDemoAdminServiceImpl implements IPortalDemoAdminService {
         "delete from portal_agent_field",
         "delete from portal_agent_ext",
         "delete from portal_toolbox_item",
+        "delete from portal_course_lesson",
         "delete from portal_course_outline",
         "delete from portal_course",
         "delete from portal_news_article",

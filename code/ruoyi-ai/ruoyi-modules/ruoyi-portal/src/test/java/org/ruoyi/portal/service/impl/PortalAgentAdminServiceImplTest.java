@@ -450,4 +450,246 @@ class PortalAgentAdminServiceImplTest {
         ext.setHeatScore(0);
         return ext;
     }
+
+    // ---------------- R-01-03 RO-03 接入模式 B（03 §13.6） ----------------
+
+    private PortalAdminBo.AgentSave modeB() {
+        PortalAdminBo.AgentSave bo = valid();
+        bo.setAccessMode("1");
+        bo.setPlatformAppCode("app-12345678");
+        bo.setProviderCode("qianwen");
+        bo.setTimeoutSeconds(45);
+        return bo;
+    }
+
+    private PortalAdminVo.ProviderRef qianwenProvider(String status) {
+        PortalAdminVo.ProviderRef provider = new PortalAdminVo.ProviderRef();
+        provider.setId(5L);
+        provider.setCode("qianwen");
+        provider.setStatus(status);
+        return provider;
+    }
+
+    @Test
+    void accessModeAndTimeoutBoundsValidated() {
+        PortalAdminBo.AgentSave badMode = valid();
+        badMode.setAccessMode("2");
+        assertEquals("接入模式不合法", assertThrows(ServiceException.class, () -> service.save(badMode)).getMessage());
+
+        PortalAdminBo.AgentSave lowTimeout = valid();
+        lowTimeout.setTimeoutSeconds(29);
+        assertEquals("超时秒数超出范围（30-600）",
+            assertThrows(ServiceException.class, () -> service.save(lowTimeout)).getMessage());
+
+        PortalAdminBo.AgentSave highTimeout = valid();
+        highTimeout.setTimeoutSeconds(601);
+        assertEquals("超时秒数超出范围（30-600）",
+            assertThrows(ServiceException.class, () -> service.save(highTimeout)).getMessage());
+    }
+
+    @Test
+    void modeBRequiresPlatformAppCodeFormatAndQianwenProvider() {
+        PortalAdminBo.AgentSave noAppCode = modeB();
+        noAppCode.setPlatformAppCode("  ");
+        assertEquals("平台应用编码不能为空",
+            assertThrows(ServiceException.class, () -> service.save(noAppCode)).getMessage());
+
+        PortalAdminBo.AgentSave badAppCode = modeB();
+        badAppCode.setPlatformAppCode("short");
+        assertEquals("平台应用编码格式不正确",
+            assertThrows(ServiceException.class, () -> service.save(badAppCode)).getMessage());
+
+        PortalAdminBo.AgentSave badAppCode2 = modeB();
+        badAppCode2.setPlatformAppCode("has space 123");
+        assertEquals("平台应用编码格式不正确",
+            assertThrows(ServiceException.class, () -> service.save(badAppCode2)).getMessage());
+
+        PortalAdminBo.AgentSave otherProvider = modeB();
+        otherProvider.setProviderCode("bailian");
+        assertEquals("百炼应用模式仅支持阿里云百炼供应商",
+            assertThrows(ServiceException.class, () -> service.save(otherProvider)).getMessage());
+
+        PortalAdminBo.AgentSave noProvider = modeB();
+        noProvider.setProviderCode(null);
+        assertEquals("百炼应用模式仅支持阿里云百炼供应商",
+            assertThrows(ServiceException.class, () -> service.save(noProvider)).getMessage());
+
+        when(categoryMapper.selectOne(any())).thenReturn(enabledCategory());
+        when(queryMapper.selectProviderRef(isNull(), eq("qianwen"))).thenReturn(null);
+        assertEquals("百炼应用模式仅支持阿里云百炼供应商",
+            assertThrows(ServiceException.class, () -> service.save(modeB())).getMessage());
+
+        when(queryMapper.selectProviderRef(isNull(), eq("qianwen"))).thenReturn(qianwenProvider("1"));
+        assertEquals("百炼应用模式仅支持阿里云百炼供应商",
+            assertThrows(ServiceException.class, () -> service.save(modeB())).getMessage());
+        verify(agentMapper, never()).insert(any(Agent.class));
+        verify(extMapper, never()).insert(any(PortalAgentExt.class));
+    }
+
+    @Test
+    void modeBInsertUsesPlaceholderBindableModelAndPersistsExtMode() {
+        stubHappyPath();
+        when(queryMapper.selectProviderRef(isNull(), eq("qianwen"))).thenReturn(qianwenProvider("0"));
+        when(queryMapper.selectBindableChatModelId()).thenReturn(14L);
+        when(agentMapper.insert(any(Agent.class))).thenAnswer(invocation -> {
+            invocation.getArgument(0, Agent.class).setId(20028L);
+            return 1;
+        });
+        when(extMapper.selectOne(any())).thenReturn(null);
+        when(extMapper.insert(any(PortalAgentExt.class))).thenAnswer(invocation -> {
+            invocation.getArgument(0, PortalAgentExt.class).setId(778L);
+            return 1;
+        });
+
+        PortalAdminBo.AgentSave bo = modeB();
+        bo.setSystemPrompt("不应落库");
+        bo.setMcpToolIds(List.of("5001"));
+        bo.setEnableThinking(true);
+        Long id = service.save(bo);
+
+        assertEquals(Long.valueOf(20028L), id);
+        ArgumentCaptor<Agent> agentCaptor = ArgumentCaptor.forClass(Agent.class);
+        verify(agentMapper).insert(agentCaptor.capture());
+        Agent saved = agentCaptor.getValue();
+        assertEquals(Long.valueOf(14L), saved.getModelId());
+        assertEquals("0", saved.getEnableThinking());
+        assertEquals(null, saved.getSystemPrompt());
+        assertEquals("[]", saved.getMcpToolIds());
+        assertEquals("[]", saved.getSkillNames());
+        assertEquals("[]", saved.getKnowledgeIds());
+        assertEquals("0", saved.getStatus());
+        // B 模式不校验 A 模式模型/MCP 工具
+        verify(queryMapper, never()).selectModelRefs(anyList());
+        verify(queryMapper, never()).selectToolRefs(anyList());
+
+        ArgumentCaptor<PortalAgentExt> extCaptor = ArgumentCaptor.forClass(PortalAgentExt.class);
+        verify(extMapper).insert(extCaptor.capture());
+        assertEquals("1", extCaptor.getValue().getAccessMode());
+        assertEquals(Integer.valueOf(45), extCaptor.getValue().getTimeoutSeconds());
+        assertEquals("app-12345678", extCaptor.getValue().getPlatformAppCode());
+        verify(cacheEvictor).agent();
+    }
+
+    @Test
+    void modeBInsertPrefersSubmittedModelAndFailsWhenNoBindableModel() {
+        stubHappyPath();
+        when(queryMapper.selectProviderRef(isNull(), eq("qianwen"))).thenReturn(qianwenProvider("0"));
+        when(queryMapper.selectBindableChatModelId()).thenReturn(null);
+
+        PortalAdminBo.AgentSave noModel = modeB();
+        noModel.setModelId(null);
+        noModel.setPublishStatus("1");
+        assertEquals("请选择对话模型",
+            assertThrows(ServiceException.class, () -> service.save(noModel)).getMessage());
+
+        // 显式提交 modelId 时不查询默认占位模型
+        when(agentMapper.insert(any(Agent.class))).thenAnswer(invocation -> {
+            invocation.getArgument(0, Agent.class).setId(20029L);
+            return 1;
+        });
+        when(extMapper.selectOne(any())).thenReturn(ext(20029L, 779L));
+        PortalAdminBo.AgentSave withModel = modeB();
+        withModel.setModelId(33L);
+        withModel.setPublishStatus("1");
+        service.save(withModel);
+        ArgumentCaptor<Agent> captor = ArgumentCaptor.forClass(Agent.class);
+        verify(agentMapper).insert(captor.capture());
+        assertEquals(Long.valueOf(33L), captor.getValue().getModelId());
+        verify(queryMapper).selectBindableChatModelId();
+    }
+
+    @Test
+    void modeBUpdateTouchesOnlyDisplayColumnsAndExtModeDefaultsTimeout() {
+        stubHappyPath();
+        when(queryMapper.selectProviderRef(isNull(), eq("qianwen"))).thenReturn(qianwenProvider("0"));
+        when(agentMapper.selectById(20005L)).thenReturn(agent(20005L));
+        when(extMapper.selectOne(any())).thenReturn(ext(20005L, 10L));
+
+        PortalAdminBo.AgentSave bo = modeB();
+        bo.setId(20005L);
+        bo.setPublishStatus("1");
+        bo.setTimeoutSeconds(null);
+        service.save(bo);
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper<Agent>> agentWrapper =
+            ArgumentCaptor.forClass(com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper.class);
+        verify(agentMapper).update(isNull(), agentWrapper.capture());
+        String agentSqlSet = agentWrapper.getValue().getSqlSet();
+        assertTrue(agentSqlSet.contains("agent_name"));
+        assertTrue(!agentSqlSet.contains("model_id"));
+        assertTrue(!agentSqlSet.contains("system_prompt"));
+        assertTrue(!agentSqlSet.contains("mcp_tool_ids"));
+        assertTrue(!agentSqlSet.contains("enable_thinking"));
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper<PortalAgentExt>> extWrapper =
+            ArgumentCaptor.forClass(com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper.class);
+        verify(extMapper).update(isNull(), extWrapper.capture());
+        String extSqlSet = extWrapper.getValue().getSqlSet();
+        assertTrue(extSqlSet.contains("access_mode"));
+        assertTrue(extSqlSet.contains("timeout_seconds"));
+        assertTrue(extSqlSet.contains("platform_app_code"));
+        assertTrue(extWrapper.getValue().getParamNameValuePairs().containsValue(120));
+        assertTrue(extWrapper.getValue().getParamNameValuePairs().containsValue("1"));
+        assertTrue(extWrapper.getValue().getParamNameValuePairs().containsValue("app-12345678"));
+    }
+
+    @Test
+    void modeAProviderCodeMustMatchModelProvider() {
+        stubHappyPath();
+        PortalAdminBo.AgentSave bo = valid();
+        bo.setProviderCode("qianwen");
+        assertEquals("所选模型与供应商不匹配",
+            assertThrows(ServiceException.class, () -> service.save(bo)).getMessage());
+        verify(agentMapper, never()).insert(any(Agent.class));
+    }
+
+    @Test
+    void modeADefaultsPersistAccessModeAAndTimeout120() {
+        stubHappyPath();
+        when(agentMapper.insert(any(Agent.class))).thenAnswer(invocation -> {
+            invocation.getArgument(0, Agent.class).setId(20030L);
+            return 1;
+        });
+        when(extMapper.selectOne(any())).thenReturn(null);
+        when(extMapper.insert(any(PortalAgentExt.class))).thenAnswer(invocation -> {
+            invocation.getArgument(0, PortalAgentExt.class).setId(780L);
+            return 1;
+        });
+
+        PortalAdminBo.AgentSave bo = valid();
+        bo.setAccessMode(null);
+        bo.setTimeoutSeconds(null);
+        bo.setPlatformAppCode(null);
+        service.save(bo);
+
+        ArgumentCaptor<PortalAgentExt> extCaptor = ArgumentCaptor.forClass(PortalAgentExt.class);
+        verify(extMapper).insert(extCaptor.capture());
+        PortalAgentExt saved = extCaptor.getValue();
+        assertEquals("0", saved.getAccessMode());
+        assertEquals(Integer.valueOf(120), saved.getTimeoutSeconds());
+        assertEquals(null, saved.getPlatformAppCode());
+    }
+
+    @Test
+    void listPassesAccessModeFilterAndEchoesFields() {
+        PortalAdminVo.AgentRow row = new PortalAdminVo.AgentRow();
+        row.setId("20001");
+        row.setAgentName("工具");
+        row.setAccessMode("1");
+        row.setTimeoutSeconds(300);
+        row.setMcpToolIdsRaw("[]");
+        when(queryMapper.selectAgentList(any(), isNull(), isNull(), isNull(), isNull(), eq("1")))
+            .thenReturn(List.of(row));
+        when(queryMapper.selectInvocationCountByAgent()).thenReturn(List.of());
+
+        org.ruoyi.common.mybatis.core.page.TableDataInfo<PortalAdminVo.AgentRow> page =
+            service.list(null, null, null, null, " 1 ", new org.ruoyi.common.mybatis.core.page.PageQuery(1, 10));
+
+        assertEquals(1, page.getRows().size());
+        assertEquals("1", page.getRows().get(0).getAccessMode());
+        assertEquals(Integer.valueOf(300), page.getRows().get(0).getTimeoutSeconds());
+        verify(queryMapper).selectAgentList(any(), isNull(), isNull(), isNull(), isNull(), eq("1"));
+    }
 }

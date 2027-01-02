@@ -31,14 +31,19 @@ class PortalCourseAdminServiceImplTest {
 
     private final PortalCourseMapper courseMapper = mock(PortalCourseMapper.class);
     private final PortalCourseOutlineMapper outlineMapper = mock(PortalCourseOutlineMapper.class);
+    private final org.ruoyi.portal.mapper.PortalCourseLessonMapper lessonMapper =
+        mock(org.ruoyi.portal.mapper.PortalCourseLessonMapper.class);
     private final PortalAdminQueryMapper queryMapper = mock(PortalAdminQueryMapper.class);
+    private final org.ruoyi.portal.service.support.PortalRichMediaValidator mediaValidator =
+        mock(org.ruoyi.portal.service.support.PortalRichMediaValidator.class);
     private final PortalCacheEvictor cacheEvictor = mock(PortalCacheEvictor.class);
 
     private PortalCourseAdminServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new PortalCourseAdminServiceImpl(courseMapper, outlineMapper, queryMapper, cacheEvictor);
+        service = new PortalCourseAdminServiceImpl(courseMapper, outlineMapper, lessonMapper,
+            queryMapper, mediaValidator, cacheEvictor);
         when(queryMapper.selectOutlineCountByCourse()).thenReturn(List.of());
     }
 
@@ -136,5 +141,101 @@ class PortalCourseAdminServiceImplTest {
         assertEquals("简介", detail.getIntro());
         assertEquals(1, detail.getOutline().size());
         assertEquals("第一章", detail.getOutline().get(0).getSectionTitle());
+    }
+
+    // ---------------- R-01-03 RO-01 增量 ----------------
+
+    @Test
+    void saveDelegatesCoverToValidatorAndPersistsReturnedValue() {
+        PortalAdminBo.CourseSave bo = valid();
+        bo.setCover("/icon/legacy.png");
+        when(mediaValidator.requireCourseCover("/icon/legacy.png", null)).thenReturn("/icon/legacy.png");
+        when(courseMapper.insert(any(PortalCourse.class))).thenAnswer(invocation -> {
+            invocation.getArgument(0, PortalCourse.class).setId(30L);
+            return 1;
+        });
+
+        service.save(bo);
+
+        verify(mediaValidator).requireCourseCover("/icon/legacy.png", null);
+        ArgumentCaptor<PortalCourse> captor = ArgumentCaptor.forClass(PortalCourse.class);
+        verify(courseMapper).insert(captor.capture());
+        assertEquals("/icon/legacy.png", captor.getValue().getCover());
+    }
+
+    @Test
+    void saveUpdatePassesStoredCoverForLegacyException() {
+        PortalCourse stored = new PortalCourse();
+        stored.setId(31L);
+        stored.setCover("/icon/legacy.png");
+        stored.setStatus("1");
+        when(courseMapper.selectById(31L)).thenReturn(stored);
+        PortalAdminBo.CourseSave bo = valid();
+        bo.setId(31L);
+        bo.setCover("/icon/legacy.png");
+        when(mediaValidator.requireCourseCover("/icon/legacy.png", "/icon/legacy.png"))
+            .thenReturn("/icon/legacy.png");
+
+        service.save(bo);
+
+        verify(mediaValidator).requireCourseCover("/icon/legacy.png", "/icon/legacy.png");
+        verify(courseMapper).updateById(any(PortalCourse.class));
+    }
+
+    @Test
+    void saveWithExistingLessonsIgnoresSubmittedLessonCountAndUsesActiveCount() {
+        PortalCourse stored = new PortalCourse();
+        stored.setId(32L);
+        stored.setStatus("1");
+        when(courseMapper.selectById(32L)).thenReturn(stored);
+        when(lessonMapper.countAllByCourseId(32L)).thenReturn(5L);
+        when(lessonMapper.countActiveByCourseId(32L)).thenReturn(2L);
+        when(mediaValidator.requireCourseCover(null, null)).thenReturn(null);
+
+        PortalAdminBo.CourseSave bo = valid();
+        bo.setId(32L);
+        bo.setLessonCount(99);
+        service.save(bo);
+
+        ArgumentCaptor<PortalCourse> captor = ArgumentCaptor.forClass(PortalCourse.class);
+        verify(courseMapper).updateById(captor.capture());
+        assertEquals(Integer.valueOf(2), captor.getValue().getLessonCount());
+
+        // 已有课时行时（含逻辑删除行）不再校验入参 lessonCount
+        bo.setLessonCount(0);
+        service.save(bo);
+        verify(courseMapper, times(2)).updateById(any(PortalCourse.class));
+    }
+
+    @Test
+    void saveWithoutAnyLessonRowsStillRequiresPositiveLessonCount() {
+        PortalCourse stored = new PortalCourse();
+        stored.setId(33L);
+        stored.setStatus("1");
+        when(courseMapper.selectById(33L)).thenReturn(stored);
+        when(lessonMapper.countAllByCourseId(33L)).thenReturn(0L);
+        when(mediaValidator.requireCourseCover(null, null)).thenReturn(null);
+
+        PortalAdminBo.CourseSave bo = valid();
+        bo.setId(33L);
+        bo.setLessonCount(0);
+        assertEquals("课时数需大于 0",
+            assertThrows(ServiceException.class, () -> service.save(bo)).getMessage());
+        verify(courseMapper, never()).updateById(any(PortalCourse.class));
+    }
+
+    @Test
+    void removeCascadesLogicalDeleteToLessonsWithoutTouchingOss() {
+        PortalCourse offShelf = new PortalCourse();
+        offShelf.setId(8L);
+        offShelf.setStatus("1");
+        when(courseMapper.selectByIds(List.of(8L))).thenReturn(List.of(offShelf));
+
+        service.remove(List.of(8L));
+
+        verify(courseMapper).deleteByIds(List.of(8L));
+        verify(outlineMapper).delete(any());
+        verify(lessonMapper).delete(any());
+        verify(cacheEvictor).course();
     }
 }

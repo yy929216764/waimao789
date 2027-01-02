@@ -132,7 +132,7 @@ public class PortalInvokeServiceImpl implements IPortalInvokeService {
             return replay;
         }
 
-        int timeoutSeconds = intConfig(PortalConstants.CFG_INVOKE_TIMEOUT, 120);
+        int timeoutSeconds = effectiveTimeoutSeconds(ctx);
         if (!rateLimiter.allowUser(userId, intConfig(PortalConstants.CFG_RATE_USER_PER_MINUTE, 20))
             || !rateLimiter.allowGlobal(intConfig(PortalConstants.CFG_RATE_GLOBAL_PER_MINUTE, 100))) {
             throw PortalApiException.fail(PortalConstants.MSG_RATE_LIMITED);
@@ -229,8 +229,9 @@ public class PortalInvokeServiceImpl implements IPortalInvokeService {
 
     @Override
     public Map<String, Object> compensateTimeoutsReport() {
-        int timeoutSeconds = intConfig(PortalConstants.CFG_INVOKE_TIMEOUT, 120);
-        Date deadline = new Date(System.currentTimeMillis() - (timeoutSeconds + 60L) * 1000L);
+        // 有效超时按行计算（timeout_seconds 合法 30–600 优先，否则 portal.invoke.timeout/120），
+        // 阈值 = 有效超时 + 60s（02 §9.5 / §5.3），SQL 内以 now() 比较，这里只卡 create_time 上限。
+        Date deadline = new Date();
         List<PortalInvocation> candidates = invocationMapper.selectTimeoutCandidates(deadline);
         int failed = 0;
         int skipped = 0;
@@ -365,6 +366,8 @@ public class PortalInvokeServiceImpl implements IPortalInvokeService {
                 request.setTimeoutMs(budgetMs);
                 request.setStubScenario(stubScenario);
                 request.setInputs(parseInputs(invocation.getInputJson()));
+                request.setAccessMode(ctx.getAccessMode());
+                request.setPlatformAppCode(ctx.getPlatformAppCode());
 
                 IPortalInvokeChannel.Outcome outcome;
                 try {
@@ -644,6 +647,16 @@ public class PortalInvokeServiceImpl implements IPortalInvokeService {
         } catch (NumberFormatException e) {
             return def;
         }
+    }
+
+    /** 单智能体有效超时（02 §9.5）：timeout_seconds 合法 30–600 优先，脏数据/缺失回退 portal.invoke.timeout（默认 120） */
+    private int effectiveTimeoutSeconds(PortalAgentContext ctx) {
+        Integer perAgent = ctx == null ? null : ctx.getTimeoutSeconds();
+        if (perAgent != null && perAgent >= PortalConstants.AGENT_TIMEOUT_MIN_SECONDS
+            && perAgent <= PortalConstants.AGENT_TIMEOUT_MAX_SECONDS) {
+            return perAgent;
+        }
+        return intConfig(PortalConstants.CFG_INVOKE_TIMEOUT, 120);
     }
 
     private static int nullToZero(Integer value) {

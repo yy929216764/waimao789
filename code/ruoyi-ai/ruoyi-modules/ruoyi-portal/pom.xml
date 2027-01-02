@@ -119,6 +119,9 @@
                     <include>V1.0.3__portal_seed_content.sql</include>
                     <include>V1.0.4__portal_menu_perm.sql</include>
                     <include>V1.0.5__portal_seed_demo.sql</include>
+                    <include>V1.0.7__portal_oss_config.sql</include>
+                    <include>V1.0.10__portal_media_dict_config.sql</include>
+                    <include>V1.0.11__portal_seed_media.sql</include>
                 </includes>
             </resource>
         </resources>

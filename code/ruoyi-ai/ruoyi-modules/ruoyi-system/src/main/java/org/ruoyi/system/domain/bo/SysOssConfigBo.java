@@ -38,17 +38,19 @@ public class SysOssConfigBo extends BaseEntity {
     private String configKey;
 
     /**
-     * accessKey
+     * accessKey（编辑时可回传脱敏值或空值，服务层保留原值）
      */
-    @NotBlank(message = "accessKey不能为空", groups = {AddGroup.class, EditGroup.class})
-    @Size(min = 2, max = 100, message = "accessKey长度必须介于{min}和{max} 之间")
+    @NotBlank(message = "accessKey不能为空", groups = {AddGroup.class})
+    @Size(min = 2, max = 100, message = "accessKey长度必须介于{min}和{max} 之间", groups = {AddGroup.class})
+    @Size(max = 100, message = "accessKey长度不能超过{max}", groups = {EditGroup.class})
     private String accessKey;
 
     /**
-     * 秘钥
+     * 秘钥（编辑时可回传空值/掩码，服务层保留原值）
      */
-    @NotBlank(message = "secretKey不能为空", groups = {AddGroup.class, EditGroup.class})
-    @Size(min = 2, max = 100, message = "secretKey长度必须介于{min}和{max} 之间")
+    @NotBlank(message = "secretKey不能为空", groups = {AddGroup.class})
+    @Size(min = 2, max = 100, message = "secretKey长度必须介于{min}和{max} 之间", groups = {AddGroup.class})
+    @Size(max = 100, message = "secretKey长度不能超过{max}", groups = {EditGroup.class})
     private String secretKey;
 
     /**

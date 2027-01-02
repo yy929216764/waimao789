@@ -9,13 +9,16 @@ import org.ruoyi.common.mybatis.core.page.PageQuery;
 import org.ruoyi.common.mybatis.core.page.TableDataInfo;
 import org.ruoyi.portal.bo.PortalAdminBo;
 import org.ruoyi.portal.domain.PortalCourse;
+import org.ruoyi.portal.domain.PortalCourseLesson;
 import org.ruoyi.portal.domain.PortalCourseOutline;
 import org.ruoyi.portal.mapper.PortalAdminQueryMapper;
+import org.ruoyi.portal.mapper.PortalCourseLessonMapper;
 import org.ruoyi.portal.mapper.PortalCourseMapper;
 import org.ruoyi.portal.mapper.PortalCourseOutlineMapper;
 import org.ruoyi.portal.service.IPortalCourseAdminService;
 import org.ruoyi.portal.service.support.PortalAdminSupport;
 import org.ruoyi.portal.service.support.PortalCacheEvictor;
+import org.ruoyi.portal.service.support.PortalRichMediaValidator;
 import org.ruoyi.portal.vo.PortalAdminVo;
 import org.ruoyi.portal.vo.PortalPublicVo;
 import org.springframework.stereotype.Service;
@@ -38,7 +41,9 @@ public class PortalCourseAdminServiceImpl implements IPortalCourseAdminService {
 
     private final PortalCourseMapper courseMapper;
     private final PortalCourseOutlineMapper outlineMapper;
+    private final PortalCourseLessonMapper lessonMapper;
     private final PortalAdminQueryMapper queryMapper;
+    private final PortalRichMediaValidator mediaValidator;
     private final PortalCacheEvictor cacheEvictor;
 
     @Override
@@ -84,22 +89,32 @@ public class PortalCourseAdminServiceImpl implements IPortalCourseAdminService {
         if (StringUtils.isBlank(bo.getLecturer())) {
             throw new ServiceException("讲师不能为空");
         }
-        if (PortalAdminSupport.defaultInt(bo.getLessonCount(), 0) < 1) {
-            throw new ServiceException("课时数需大于 0");
-        }
         if (PortalAdminSupport.defaultInt(bo.getDurationMinutes(), 0) < 1) {
             throw new ServiceException("课程时长需大于 0 分钟");
         }
         String level = PortalAdminSupport.trimToNull(bo.getLevel());
         requireDictValue(level);
         PortalCourse entity = bo.getId() == null ? new PortalCourse() : requireCourse(bo.getId());
+        // §13.4：已有课时行（含逻辑删除）时忽略入参 lessonCount，以有效课时数回写；从未有课时时沿用入参校验与落库
+        boolean hasLessons = entity.getId() != null && lessonMapper.countAllByCourseId(entity.getId()) > 0;
+        int lessonCount;
+        if (hasLessons) {
+            lessonCount = (int) lessonMapper.countActiveByCourseId(entity.getId());
+        } else {
+            if (PortalAdminSupport.defaultInt(bo.getLessonCount(), 0) < 1) {
+                throw new ServiceException("课时数需大于 0");
+            }
+            lessonCount = bo.getLessonCount();
+        }
+        // §13.4：封面非空须为 OSS 图片 URL；旧值兼容例外（与库中现值一致且为存量非 https 图标标识）
+        String cover = mediaValidator.requireCourseCover(bo.getCover(), entity.getId() == null ? null : entity.getCover());
         entity.setCourseName(StringUtils.trim(bo.getCourseName()));
         entity.setSubTitle(PortalAdminSupport.trimToNull(bo.getSubTitle()));
         entity.setLecturer(StringUtils.trim(bo.getLecturer()));
         entity.setOrgName(PortalAdminSupport.trimToNull(bo.getOrgName()));
-        entity.setCover(PortalAdminSupport.trimToNull(bo.getCover()));
+        entity.setCover(cover);
         entity.setLevel(level);
-        entity.setLessonCount(bo.getLessonCount());
+        entity.setLessonCount(lessonCount);
         entity.setDurationMinutes(bo.getDurationMinutes());
         entity.setTags(PortalAdminSupport.joinTags(bo.getTags()));
         entity.setIntro(bo.getIntro());
@@ -139,6 +154,8 @@ public class PortalCourseAdminServiceImpl implements IPortalCourseAdminService {
         courseMapper.deleteByIds(ids);
         // 大纲随课程逻辑删除（同事务，整体覆盖口径一致）
         outlineMapper.delete(Wrappers.<PortalCourseOutline>lambdaQuery().in(PortalCourseOutline::getCourseId, ids));
+        // §13.4/§13.7：课程删除同事务逻辑删除其下全部课时（不物理删除 OSS 对象与 sys_oss 行）
+        lessonMapper.delete(Wrappers.<PortalCourseLesson>lambdaQuery().in(PortalCourseLesson::getCourseId, ids));
         cacheEvictor.course();
     }
 

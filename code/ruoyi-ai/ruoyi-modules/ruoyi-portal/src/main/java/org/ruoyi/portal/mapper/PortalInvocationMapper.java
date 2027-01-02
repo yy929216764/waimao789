@@ -39,8 +39,24 @@ public interface PortalInvocationMapper extends BaseMapperPlus<PortalInvocation,
         + " and del_flag = '0' and status in ('0','1')")
     long countQuotaUsed(@Param("userId") Long userId, @Param("agentId") Long agentId);
 
-    /** 超时补偿扫描（02 §5.3）：status='0' 且创建时间超过 timeout+60s */
-    @Select("select * from portal_invocation where status = '0' and del_flag = '0' and create_time < #{deadline}")
+    /**
+     * 超时补偿扫描（02 §5.3 / §9.5）：status='0' 且已超过「有效超时 + 60s」。
+     * 有效超时 = portal_agent_ext.timeout_seconds（合法 30–600）；否则回退 portal.invoke.timeout（正数）；再回退 120。
+     */
+    @Select("""
+        select i.* from portal_invocation i
+        left join portal_agent_ext e on e.agent_id = i.agent_id and e.del_flag = '0'
+        where i.status = '0' and i.del_flag = '0' and i.create_time <= #{deadline}
+          and timestampdiff(second, i.create_time, now()) > 60 + coalesce(
+              case when e.timeout_seconds between 30 and 600 then e.timeout_seconds end,
+              (select cast(c.config_value as signed) from sys_config c
+                where c.config_key = 'portal.invoke.timeout'
+                  and c.config_value regexp '^[0-9]+$'
+                  and cast(c.config_value as signed) > 0
+                order by c.config_id asc
+                limit 1),
+              120)
+        """)
     java.util.List<PortalInvocation> selectTimeoutCandidates(@Param("deadline") java.util.Date deadline);
 
     @Select("select * from portal_invocation where request_no = #{requestNo} and del_flag = '0' limit 1")

@@ -50,10 +50,11 @@ public class PortalCacheEvictor {
         RedisUtils.deleteKeys(SEARCH);
     }
 
-    /** 课程变更（含大纲整体覆盖） */
+    /** 课程变更（含大纲整体覆盖、课时增删改排） */
     public void course() {
         RedisUtils.deleteObject("portal:course:list");
         RedisUtils.deleteObject("portal:course:outline:data");
+        RedisUtils.deleteObject("portal:course:lesson:data");
         RedisUtils.deleteKeys("portal:course:detail:*");
         RedisUtils.deleteObject(HOME);
         RedisUtils.deleteKeys(SEARCH);
@@ -62,6 +63,7 @@ public class PortalCacheEvictor {
     public void courseDetail(Object courseId) {
         RedisUtils.deleteObject("portal:course:detail:" + courseId);
         RedisUtils.deleteObject("portal:course:list");
+        RedisUtils.deleteObject("portal:course:lesson:data");
         RedisUtils.deleteObject(HOME);
     }
 
@@ -98,6 +100,8 @@ public class PortalCacheEvictor {
         RedisUtils.deleteKeys("portal:toolbox:*");
         RedisUtils.deleteKeys("portal:agent:*");
         RedisUtils.deleteKeys("portal:counter:visit:site:*");
+        // v1.1：媒体策略缓存（TTL 300s 兜底；03 §13.7 演示重置额外删除）
+        RedisUtils.deleteObject("portal:media:policy");
     }
 
     /** 演示数据重置：额外清掉调用侧幂等/赠送/额度/登录失败标记（虚竹 seq=318 第 1 条） */
