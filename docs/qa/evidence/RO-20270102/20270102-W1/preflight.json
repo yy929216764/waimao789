@@ -1,0 +1,656 @@
+{
+ "startedAt": "2027-01-02T11:45:25.472Z",
+ "adminLogin": {
+  "code": 200,
+  "msg": "操作成功",
+  "has_token": true
+ },
+ "snapshot": {
+  "courses_admin_total": 6,
+  "courses_rows": [
+   {
+    "id": "1",
+    "name": "跨境出海第一步：市场选择与验证",
+    "status": "0",
+    "lessonCount": 3
+   },
+   {
+    "id": "2",
+    "name": "FOB 报价与利润试算",
+    "status": "0",
+    "lessonCount": 2
+   },
+   {
+    "id": "3",
+    "name": "海外经销商开发与筛选",
+    "status": "0",
+    "lessonCount": 5
+   },
+   {
+    "id": "4",
+    "name": "跨境店铺结算与广告复盘",
+    "status": "0",
+    "lessonCount": 4
+   },
+   {
+    "id": "5",
+    "name": "出口单证与合规资料检查",
+    "status": "0",
+    "lessonCount": 5
+   },
+   {
+    "id": "6",
+    "name": "AI 工具辅助跨境日常工作",
+    "status": "0",
+    "lessonCount": 4
+   }
+  ],
+  "articles_admin_total": 12,
+  "articles_rows": [
+   {
+    "id": "9",
+    "title": "哈萨克斯坦市场资料更新：进口结构与渠道核",
+    "status": "0"
+   },
+   {
+    "id": "5",
+    "title": "欧盟包装与环保合规资料核对提示",
+    "status": "0"
+   },
+   {
+    "id": "1",
+    "title": "岁末店铺结算与退货高峰核对清单",
+    "status": "0"
+   },
+   {
+    "id": "10",
+    "title": "沙特阿拉伯市场观察：家居收纳品类渠道参考",
+    "status": "0"
+   },
+   {
+    "id": "6",
+    "title": "出口退税申报资料归档要点梳理",
+    "status": "0"
+   },
+   {
+    "id": "3",
+    "title": "外贸询盘跟进观察：报价有效期与交期确认受",
+    "status": "0"
+   },
+   {
+    "id": "2",
+    "title": "节前上新节奏：商品页与库存核对重点",
+    "status": "0"
+   },
+   {
+    "id": "11",
+    "title": "美国市场资料更新：庭院与户外品类需求参考",
+    "status": "0"
+   },
+   {
+    "id": "7",
+    "title": "美国商品关税查询与归类核对指引",
+    "status": "0"
+   },
+   {
+    "id": "4",
+    "title": "跨境物流岁末时效提示：热门线路预留交接时",
+    "status": "0"
+   },
+   {
+    "id": "12",
+    "title": "越南市场经营资料：电商平台与支付方式参考",
+    "status": "0"
+   },
+   {
+    "id": "8",
+    "title": "跨境电商零售出口单证留存提示",
+    "status": "0"
+   }
+  ],
+  "agents_admin_total": 26,
+  "lessonCounts": {
+   "1": 3,
+   "2": 2,
+   "3": 0,
+   "4": 0,
+   "5": 0,
+   "6": 0
+  },
+  "invocations_total": 73,
+  "portal_users_total": 260
+ },
+ "policy": {
+  "code": 200,
+  "keys": [
+   "image",
+   "video",
+   "ossHosts",
+   "allowedImageHosts"
+  ],
+  "data": {
+   "image": {
+    "maxSizeMb": 5,
+    "extensions": [
+     "jpg",
+     "jpeg",
+     "png",
+     "webp",
+     "gif"
+    ]
+   },
+   "video": {
+    "maxSizeMb": 200,
+    "extensions": [
+     "mp4",
+     "webm"
+    ]
+   },
+   "ossHosts": [
+    "super-trade-fat.oss-cn-beijing.aliyuncs.com"
+   ],
+   "allowedImageHosts": []
+  }
+ },
+ "oss_config": {
+  "code": 200,
+  "total": 5,
+  "rows": [
+   {
+    "ossConfigId": "1",
+    "configKey": "minio",
+    "bucketName": "ruoyi",
+    "prefix": "",
+    "endpoint": "127.0.0.1:9000",
+    "accessPolicy": "1",
+    "domain": "",
+    "accessKey_shape": "masked:****",
+    "secretKey_shape": "len0_nonstd"
+   },
+   {
+    "ossConfigId": "2",
+    "configKey": "qiniu",
+    "bucketName": "ruoyi",
+    "prefix": "",
+    "endpoint": "s3-cn-north-1.qiniucs.com",
+    "accessPolicy": "1",
+    "domain": "",
+    "accessKey_shape": "masked:XXXX****XXXX",
+    "secretKey_shape": "len0_nonstd"
+   },
+   {
+    "ossConfigId": "3",
+    "configKey": "aliyun",
+    "bucketName": "super-trade-fat",
+    "prefix": "portal",
+    "endpoint": "oss-cn-beijing.aliyuncs.com",
+    "accessPolicy": "1",
+    "domain": "super-trade-fat.oss-cn-beijing.aliyuncs.com",
+    "accessKey_shape": "LTAI***(len12)",
+    "secretKey_shape": "len0_nonstd",
+    "remark": ""
+   },
+   {
+    "ossConfigId": "4",
+    "configKey": "qcloud",
+    "bucketName": "example-1234567890",
+    "prefix": "",
+    "endpoint": "cos.ap-guangzhou.myqcloud.com",
+    "accessPolicy": "1",
+    "domain": "",
+    "accessKey_shape": "masked:****",
+    "secretKey_shape": "len0_nonstd",
+    "remark": ""
+   },
+   {
+    "ossConfigId": "5",
+    "configKey": "image",
+    "bucketName": "ruoyi",
+    "prefix": "image",
+    "endpoint": "127.0.0.1:9000",
+    "accessPolicy": "1",
+    "domain": "",
+    "accessKey_shape": "masked:****",
+    "secretKey_shape": "len0_nonstd"
+   }
+  ]
+ },
+ "agent20010": {
+  "id": "20010",
+  "slug": "linkedin-prospect",
+  "agentName": "领英潜客画像与开场白",
+  "subtitle": "根据目标公司与联系人角色，生成个性化开发切入角度与开场白",
+  "summary": "输入目标公司、联系人角色、你的产品与国家，快速生成潜客关注点画像、3 条不同风格的领英开场白与后续跟进节奏，让冷启动更自然。",
+  "icon": "users",
+  "categoryCode": "sales",
+  "categoryName": "客户开发",
+  "outputFormat": "0",
+  "pointsPerCall": 6,
+  "quotaType": "1",
+  "quotaCount": 3,
+  "homeFlag": true,
+  "homeSort": 3,
+  "publishStatus": "0",
+  "accessMode": "0",
+  "timeoutSeconds": 120,
+  "modelId": "2100000000000000110",
+  "modelName": "qwen3.8-flash",
+  "providerCode": "custom_api",
+  "providerName": "阿里云百炼（工作区网关）",
+  "enableThinking": false,
+  "mcpToolIds": [],
+  "heatScore": 1145,
+  "rating": 4.8,
+  "invocationCount": 5,
+  "sortOrder": 10,
+  "createTime": "2026-12-20 10:00:00",
+  "updateTime": "2026-12-20 10:00:00",
+  "description": "输入目标公司、联系人角色、你的产品与国家，快速生成潜客关注点画像、3 条不同风格的领英开场白与后续跟进节奏，让冷启动更自然。",
+  "highlights": [
+   "判断联系人最关心的业务议题",
+   "3 条自然不模板化的开场白",
+   "附带 2 次跟进的话术节奏"
+  ],
+  "tags": [
+   "领英",
+   "开发客户",
+   "开场白"
+  ],
+  "fields": [
+   {
+    "fieldKey": "company",
+    "fieldLabel": "目标公司",
+    "fieldType": "text",
+    "required": true,
+    "placeholder": "例如：Northwind Outdoor GmbH",
+    "defaultValue": "Northwind Outdoor GmbH",
+    "options": [],
+    "sortOrder": 1
+   },
+   {
+    "fieldKey": "role",
+    "fieldLabel": "联系人角色",
+    "fieldType": "select",
+    "required": true,
+    "options": [
+     {
+      "label": "创始人 / CEO",
+      "value": "创始人 / CEO"
+     },
+     {
+      "label": "采购负责人",
+      "value": "采购负责人"
+     },
+     {
+      "label": "品牌经理",
+      "value": "品牌经理"
+     },
+     {
+      "label": "运营总监",
+      "value": "运营总监"
+     }
+    ],
+    "sortOrder": 2
+   },
+   {
+    "fieldKey": "product",
+    "fieldLabel": "你的产品",
+    "fieldType": "text",
+    "required": true,
+    "placeholder": "例如：户外折叠收纳箱",
+    "defaultValue": "轻量化户外折叠收纳箱",
+    "options": [],
+    "sortOrder": 3
+   },
+   {
+    "fieldKey": "country",
+    "fieldLabel": "目标国家",
+    "fieldType": "select",
+    "required": true,
+    "options": [
+     {
+      "label": "德国",
+      "value": "德国"
+     },
+     {
+      "label": "美国",
+      "value": "美国"
+     },
+     {
+      "label": "英国",
+      "value": "英国"
+     },
+     {
+      "label": "阿联酋",
+      "value": "阿联酋"
+     },
+     {
+      "label": "澳大利亚",
+      "value": "澳大利亚"
+     }
+    ],
+    "sortOrder": 4
+   }
+  ]
+ },
+ "agent20010_fields": {
+  "status": 200,
+  "code": 200,
+  "msg": "操作成功",
+  "data": [
+   {
+    "fieldKey": "company",
+    "fieldLabel": "目标公司",
+    "fieldType": "text",
+    "required": true,
+    "placeholder": "例如：Northwind Outdoor GmbH",
+    "defaultValue": "Northwind Outdoor GmbH",
+    "options": [],
+    "sortOrder": 1
+   },
+   {
+    "fieldKey": "role",
+    "fieldLabel": "联系人角色",
+    "fieldType": "select",
+    "required": true,
+    "options": [
+     {
+      "label": "创始人 / CEO",
+      "value": "创始人 / CEO"
+     },
+     {
+      "label": "采购负责人",
+      "value": "采购负责人"
+     },
+     {
+      "label": "品牌经理",
+      "value": "品牌经理"
+     },
+     {
+      "label": "运营总监",
+      "value": "运营总监"
+     }
+    ],
+    "sortOrder": 2
+   },
+   {
+    "fieldKey": "product",
+    "fieldLabel": "你的产品",
+    "fieldType": "text",
+    "required": true,
+    "placeholder": "例如：户外折叠收纳箱",
+    "defaultValue": "轻量化户外折叠收纳箱",
+    "options": [],
+    "sortOrder": 3
+   },
+   {
+    "fieldKey": "country",
+    "fieldLabel": "目标国家",
+    "fieldType": "select",
+    "required": true,
+    "options": [
+     {
+      "label": "德国",
+      "value": "德国"
+     },
+     {
+      "label": "美国",
+      "value": "美国"
+     },
+     {
+      "label": "英国",
+      "value": "英国"
+     },
+     {
+      "label": "阿联酋",
+      "value": "阿联酋"
+     },
+     {
+      "label": "澳大利亚",
+      "value": "澳大利亚"
+     }
+    ],
+    "sortOrder": 4
+   }
+  ],
+  "body": {
+   "code": 200,
+   "msg": "操作成功",
+   "data": [
+    {
+     "fieldKey": "company",
+     "fieldLabel": "目标公司",
+     "fieldType": "text",
+     "required": true,
+     "placeholder": "例如：Northwind Outdoor GmbH",
+     "defaultValue": "Northwind Outdoor GmbH",
+     "options": [],
+     "sortOrder": 1
+    },
+    {
+     "fieldKey": "role",
+     "fieldLabel": "联系人角色",
+     "fieldType": "select",
+     "required": true,
+     "options": [
+      {
+       "label": "创始人 / CEO",
+       "value": "创始人 / CEO"
+      },
+      {
+       "label": "采购负责人",
+       "value": "采购负责人"
+      },
+      {
+       "label": "品牌经理",
+       "value": "品牌经理"
+      },
+      {
+       "label": "运营总监",
+       "value": "运营总监"
+      }
+     ],
+     "sortOrder": 2
+    },
+    {
+     "fieldKey": "product",
+     "fieldLabel": "你的产品",
+     "fieldType": "text",
+     "required": true,
+     "placeholder": "例如：户外折叠收纳箱",
+     "defaultValue": "轻量化户外折叠收纳箱",
+     "options": [],
+     "sortOrder": 3
+    },
+    {
+     "fieldKey": "country",
+     "fieldLabel": "目标国家",
+     "fieldType": "select",
+     "required": true,
+     "options": [
+      {
+       "label": "德国",
+       "value": "德国"
+      },
+      {
+       "label": "美国",
+       "value": "美国"
+      },
+      {
+       "label": "英国",
+       "value": "英国"
+      },
+      {
+       "label": "阿联酋",
+       "value": "阿联酋"
+      },
+      {
+       "label": "澳大利亚",
+       "value": "澳大利亚"
+      }
+     ],
+     "sortOrder": 4
+    }
+   ]
+  },
+  "ms": 110
+ },
+ "portal_register": {
+  "code": 500,
+  "msg": "该邮箱已注册，请直接登录"
+ },
+ "portal_login": {
+  "code": 500,
+  "msg": "邮箱或密码错误",
+  "has_token": false
+ },
+ "roles": [
+  {
+   "roleId": "1",
+   "roleKey": "superadmin",
+   "roleName": "超级管理员",
+   "dataScope": "1",
+   "status": "0"
+  },
+  {
+   "roleId": "2300000000000001001",
+   "roleKey": "super_admin",
+   "roleName": "超级管理员",
+   "dataScope": "1",
+   "status": "0"
+  },
+  {
+   "roleId": "2099010100000000030",
+   "roleKey": "user",
+   "roleName": "普通用户",
+   "dataScope": "5",
+   "status": "0"
+  },
+  {
+   "roleId": "2300000000000001002",
+   "roleKey": "ops_admin",
+   "roleName": "运营管理员",
+   "dataScope": "4",
+   "status": "0"
+  },
+  {
+   "roleId": "3",
+   "roleKey": "test1",
+   "roleName": "本部门及以下",
+   "dataScope": "4",
+   "status": "0"
+  },
+  {
+   "roleId": "2300000000000001003",
+   "roleKey": "content_editor",
+   "roleName": "内容编辑",
+   "dataScope": "3",
+   "status": "0"
+  },
+  {
+   "roleId": "4",
+   "roleKey": "test2",
+   "roleName": "仅本人",
+   "dataScope": "5",
+   "status": "0"
+  },
+  {
+   "roleId": "2300000000000001004",
+   "roleKey": "service_agent",
+   "roleName": "客服支持",
+   "dataScope": "5",
+   "status": "0"
+  },
+  {
+   "roleId": "2300000000000001005",
+   "roleKey": "auditor",
+   "roleName": "合规审计",
+   "dataScope": "2",
+   "status": "0"
+  },
+  {
+   "roleId": "2300000000000003101",
+   "roleKey": "qa1_lowpriv",
+   "roleName": "QA1只读低权",
+   "dataScope": "1",
+   "status": "0"
+  },
+  {
+   "roleId": "2300000000000001006",
+   "roleKey": "portal_user",
+   "roleName": "门户用户",
+   "dataScope": "5",
+   "status": "0"
+  },
+  {
+   "roleId": "2300000000000003102",
+   "roleKey": "qa1_portal_ops",
+   "roleName": "QA1门户内容权",
+   "dataScope": "1",
+   "status": "0"
+  }
+ ],
+ "lowpriv_pre": {
+  "total": 0
+ },
+ "lowpriv_add": {
+  "code": 200,
+  "msg": "操作成功",
+  "role": "auditor"
+ },
+ "lowpriv_login": {
+  "code": 200,
+  "msg": "操作成功",
+  "has_token": true
+ },
+ "lowpriv_perms": {
+  "roles": [
+   "auditor"
+  ],
+  "hasCourseEdit": false,
+  "hasArticleEdit": false,
+  "permCount": 11,
+  "isSuper": false
+ },
+ "fixtures": {
+  "ok_png": {
+   "size": 768578
+  },
+  "ok_webp": {
+   "size": 230738
+  },
+  "over_png": {
+   "size": 20285753
+  },
+  "svg": {
+   "size": 41
+  },
+  "exe": {
+   "size": 130
+  },
+  "txt": {
+   "size": 16
+  },
+  "html_as_png": {
+   "size": 33
+  },
+  "mov": {
+   "size": 768578
+  },
+  "empty": {
+   "size": 0
+  },
+  "mp4_small": {
+   "size": 2097152
+  },
+  "mp4_real": {
+   "size": 20670781
+  }
+ },
+ "targets": {
+  "PORTAL": "http://192.168.31.114:5175",
+  "ADMIN": "http://192.168.31.114:5178",
+  "API": "http://192.168.31.183:6039",
+  "head_sha": "1a3a5f1"
+ }
+}

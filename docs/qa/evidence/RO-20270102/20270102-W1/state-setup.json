@@ -1,0 +1,360 @@
+{
+ "builtAt": "2027-01-02T11:51:16.730Z",
+ "portal_register": {
+  "code": 500,
+  "msg": "该邮箱已注册，请直接登录"
+ },
+ "portal_login": {
+  "code": 200,
+  "msg": "操作成功",
+  "has_token": true
+ },
+ "portal_token_keys": [
+  "userId",
+  "email",
+  "nickname",
+  "points",
+  "giftPoints",
+  "access_token",
+  "expire_in",
+  "client_id"
+ ],
+ "upload_image": {
+  "code": 200,
+  "msg": "操作成功",
+  "url": "https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/2027/01/02/b5d39d819a5a4f8593faa7d8ab1df0d8.png",
+  "ossId": "2139327794080399361",
+  "ext": "png",
+  "size": "768578"
+ },
+ "upload_video": {
+  "code": 200,
+  "msg": "操作成功",
+  "url": "https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/2027/01/02/f9ed22f350314f08a5d1e4f5977285ae.mp4",
+  "ossId": "2139327814372442114",
+  "ext": "mp4",
+  "size": "20670781",
+  "ms": 3504
+ },
+ "upload_article_cover": {
+  "code": 200,
+  "url": "https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/2027/01/02/6b1cf7d178a34a8bba795f7b2e265c80.png",
+  "ossId": "2139327821326598145"
+ },
+ "anon_read": {
+  "status": 200,
+  "ctype": "image/png",
+  "clen": "768578"
+ },
+ "anon_read_video": {
+  "status": 206,
+  "ctype": "video/mp4",
+  "clen": "1024"
+ },
+ "course_save": {
+  "code": "reused"
+ },
+ "course": {
+  "id": "12",
+  "courseName": "qa2-课时链路验证课",
+  "subTitle": "文档+视频课时",
+  "lecturer": "QA-2",
+  "orgName": "易运盈学院",
+  "cover": "https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/2027/01/02/b5d39d819a5a4f8593faa7d8ab1df0d8.png",
+  "level": "basic",
+  "lessonCount": 3,
+  "durationMinutes": 20,
+  "tags": [
+   "qa2"
+  ],
+  "status": "0",
+  "sortOrder": 90,
+  "outlineCount": 1,
+  "createTime": "2027-01-02 19:48:52",
+  "updateTime": "2027-01-02 19:48:57"
+ },
+ "lessons": {
+  "reused": true,
+  "ids": [
+   "41028",
+   "41029",
+   "41030"
+  ]
+ },
+ "lesson_list": [
+  {
+   "id": "41028",
+   "t": "qa2-文档课时A（含OSS图片）",
+   "type": "0",
+   "sort": 1,
+   "keys": [
+    "id",
+    "courseId",
+    "lessonTitle",
+    "contentType",
+    "contentMd",
+    "cover",
+    "sortOrder",
+    "createTime",
+    "updateTime"
+   ]
+  },
+  {
+   "id": "41029",
+   "t": "qa2-视频课时B（OSS mp4）",
+   "type": "1",
+   "sort": 2,
+   "keys": [
+    "id",
+    "courseId",
+    "lessonTitle",
+    "contentType",
+    "videoUrl",
+    "videoOssId",
+    "cover",
+    "durationSeconds",
+    "sortOrder",
+    "createTime",
+    "updateTime"
+   ]
+  },
+  {
+   "id": "41030",
+   "t": "qa2-文档课时C（待排序）",
+   "type": "0",
+   "sort": 3,
+   "keys": [
+    "id",
+    "courseId",
+    "lessonTitle",
+    "contentType",
+    "contentMd",
+    "sortOrder",
+    "createTime",
+    "updateTime"
+   ]
+  }
+ ],
+ "course_lessonCount": 3,
+ "channels": [
+  {
+   "id": "1",
+   "name": "资讯",
+   "status": "0"
+  },
+  {
+   "id": "2",
+   "name": "政策",
+   "status": "0"
+  },
+  {
+   "id": "3",
+   "name": "全球市场",
+   "status": "0"
+  }
+ ],
+ "article_save": {
+  "code": 200,
+  "msg": "操作成功"
+ },
+ "article": {
+  "id": "17",
+  "title": "qa2-资讯图文与视频验证",
+  "status": "0",
+  "cover": "https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/2027/01/02/b5d39d819a5a4f8593faa7d8ab1df0d8.png"
+ },
+ "agent20010_before": {
+  "id": "20010",
+  "slug": "linkedin-prospect",
+  "agentName": "领英潜客画像与开场白",
+  "subtitle": "根据目标公司与联系人角色，生成个性化开发切入角度与开场白",
+  "summary": "输入目标公司、联系人角色、你的产品与国家，快速生成潜客关注点画像、3 条不同风格的领英开场白与后续跟进节奏，让冷启动更自然。",
+  "icon": "users",
+  "categoryCode": "sales",
+  "categoryName": "客户开发",
+  "outputFormat": "0",
+  "pointsPerCall": 6,
+  "quotaType": "1",
+  "quotaCount": 3,
+  "homeFlag": true,
+  "homeSort": 3,
+  "publishStatus": "0",
+  "accessMode": "0",
+  "timeoutSeconds": 120,
+  "modelId": "2100000000000000110",
+  "modelName": "qwen3.8-flash",
+  "providerCode": "custom_api",
+  "providerName": "阿里云百炼（工作区网关）",
+  "enableThinking": false,
+  "mcpToolIds": [],
+  "heatScore": 1145,
+  "rating": 4.8,
+  "invocationCount": 5,
+  "sortOrder": 10,
+  "createTime": "2026-12-20 10:00:00",
+  "updateTime": "2026-12-20 10:00:00",
+  "description": "输入目标公司、联系人角色、你的产品与国家，快速生成潜客关注点画像、3 条不同风格的领英开场白与后续跟进节奏，让冷启动更自然。",
+  "highlights": [
+   "判断联系人最关心的业务议题",
+   "3 条自然不模板化的开场白",
+   "附带 2 次跟进的话术节奏"
+  ],
+  "tags": [
+   "领英",
+   "开发客户",
+   "开场白"
+  ],
+  "fields": [
+   {
+    "fieldKey": "company",
+    "fieldLabel": "目标公司",
+    "fieldType": "text",
+    "required": true,
+    "placeholder": "例如：Northwind Outdoor GmbH",
+    "defaultValue": "Northwind Outdoor GmbH",
+    "options": [],
+    "sortOrder": 1
+   },
+   {
+    "fieldKey": "role",
+    "fieldLabel": "联系人角色",
+    "fieldType": "select",
+    "required": true,
+    "options": [
+     {
+      "label": "创始人 / CEO",
+      "value": "创始人 / CEO"
+     },
+     {
+      "label": "采购负责人",
+      "value": "采购负责人"
+     },
+     {
+      "label": "品牌经理",
+      "value": "品牌经理"
+     },
+     {
+      "label": "运营总监",
+      "value": "运营总监"
+     }
+    ],
+    "sortOrder": 2
+   },
+   {
+    "fieldKey": "product",
+    "fieldLabel": "你的产品",
+    "fieldType": "text",
+    "required": true,
+    "placeholder": "例如：户外折叠收纳箱",
+    "defaultValue": "轻量化户外折叠收纳箱",
+    "options": [],
+    "sortOrder": 3
+   },
+   {
+    "fieldKey": "country",
+    "fieldLabel": "目标国家",
+    "fieldType": "select",
+    "required": true,
+    "options": [
+     {
+      "label": "德国",
+      "value": "德国"
+     },
+     {
+      "label": "美国",
+      "value": "美国"
+     },
+     {
+      "label": "英国",
+      "value": "英国"
+     },
+     {
+      "label": "阿联酋",
+      "value": "阿联酋"
+     },
+     {
+      "label": "澳大利亚",
+      "value": "澳大利亚"
+     }
+    ],
+    "sortOrder": 4
+   }
+  ]
+ },
+ "agent20010_fields_before": [
+  {
+   "fieldKey": "company",
+   "fieldLabel": "目标公司",
+   "fieldType": "text",
+   "required": true,
+   "placeholder": "例如：Northwind Outdoor GmbH",
+   "defaultValue": "Northwind Outdoor GmbH",
+   "options": [],
+   "sortOrder": 1
+  },
+  {
+   "fieldKey": "role",
+   "fieldLabel": "联系人角色",
+   "fieldType": "select",
+   "required": true,
+   "options": [
+    {
+     "label": "创始人 / CEO",
+     "value": "创始人 / CEO"
+    },
+    {
+     "label": "采购负责人",
+     "value": "采购负责人"
+    },
+    {
+     "label": "品牌经理",
+     "value": "品牌经理"
+    },
+    {
+     "label": "运营总监",
+     "value": "运营总监"
+    }
+   ],
+   "sortOrder": 2
+  },
+  {
+   "fieldKey": "product",
+   "fieldLabel": "你的产品",
+   "fieldType": "text",
+   "required": true,
+   "placeholder": "例如：户外折叠收纳箱",
+   "defaultValue": "轻量化户外折叠收纳箱",
+   "options": [],
+   "sortOrder": 3
+  },
+  {
+   "fieldKey": "country",
+   "fieldLabel": "目标国家",
+   "fieldType": "select",
+   "required": true,
+   "options": [
+    {
+     "label": "德国",
+     "value": "德国"
+    },
+    {
+     "label": "美国",
+     "value": "美国"
+    },
+    {
+     "label": "英国",
+     "value": "英国"
+    },
+    {
+     "label": "阿联酋",
+     "value": "阿联酋"
+    },
+    {
+     "label": "澳大利亚",
+     "value": "澳大利亚"
+    }
+   ],
+   "sortOrder": 4
+  }
+ ]
+}
