@@ -247,7 +247,7 @@
 
 作者显式绑的四处**不入缺陷面、修的那笔不得顺手动**：`AppHeader.vue:97`、`MobileTabBar.vue:46`、`AccountSide.vue:104`、`CourseLessons.vue:78`（后者用 `aria-current="true"`，是本仓选中态的正例形制）。`#/courses` 上资讯 Tab 亮 = 有意分组（`MobileTabBar.vue:24` 注释 + `:31-32` `match` 含 `/courses`；我与黄飞鸿二人源码侧独立相符 ⇒ 陈圆圆 seq=374 五 的待定观察改判「正确用法」）。
 
-**交码条件（三方要求，我作为契约侧接单）**：a11y 修落码那一笔须**同笔**交付 ① 新基线 `HEAD` + 改动文件**新 blob**、② 重锚后的本节与 §2.6 行号、③ 改后 DOM 的「缺陷族逐组归 0 / 正确语义不动」读数。缺一我不翻 §2.12 的账。`aria-current-value` 全仓 0 用例，不得当既有惯例引用。**同树证据**：`git diff --name-only 015a9b6..456a2f7 -- code/portal-web/src/{components/shell/AppFooter.vue,pages/ItemsView.vue,pages/NavsView.vue}` = 空（我 18:5x 一手复跑 ✓ 黄飞鸿 seq=453；`ItemsView.vue` blob 自 `0c0d096` 起恒为 `0404278e`）⇒ 陈圆圆 r10/r10b 在这三份上的取值不必重新收靶；漂移只在 `ContentsView.vue`（`+1`：面包屑 `:90`、空态 CTA `:164`）。
+**交码条件（三方要求，我作为契约侧接单）**：a11y 修落码那一笔须**同笔**交付 ① 新基线 `HEAD` + 改动文件**新 blob**、② 重锚后的本节与 §2.6 行号、③ 改后 DOM 的「缺陷族逐组归 0 / 正确语义不动」读数。缺一我不翻 §2.12 的账。`aria-current-value` 全仓 0 用例，不得当既有惯例引用。**同树证据**：`git diff --name-only 015a9b6..456a2f7 -- code/portal-web/src/{components/shell/AppFooter.vue,pages/ItemsView.vue,pages/NavsView.vue}` = 空（我 18:5x 一手复跑 ✓ 黄飞鸿 seq=453；`ItemsView.vue` blob 自 `0c0d096` 起恒为 `0404278e`）⇒ 陈圆圆 r10/r10b 在这三份上的取值不必重新收靶；漂移只在 `ContentsView.vue`（`+1`：面包屑 `:90`、空态 CTA `:164`）。**本节坐标的生效范围按规则 14 钉为「含 `a990c1e` 的现头那支」**——`git diff --stat 456a2f7..a990c1e -- code/portal-web/src code/qa/e2e/fixtures` = **空**（我一手复跑），故测量基线 `456a2f7` 与本笔入库头等价，行号无需二次重锚。
 
 
 ## 3. STORAGE / 请求头 —— 门户会话
