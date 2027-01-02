@@ -10,7 +10,7 @@ const { cfg } = require('../lib/config');
 
 const WRITE = process.env.QA1_RUN_WP02_WRITE === '1';
 const SEED = { sites: 44, agents: 26, published: 24, articles: 12, courses: 6, outlines: 29, categories: 8, toolbox: 128, accounts: 5 };
-const MODEL_ID = process.env.QA1_WP02_MODEL || '2100000000000000110';
+const MODEL_ID = process.env.QA1_WP02_MODEL;
 
 let H = null;
 
@@ -37,6 +37,14 @@ function rows(res) {
 function total(res) { return (res.r || {}).total; }
 function num(res, key) { return ((res.r || {}).data || {})[key]; }
 function gated() { if (!WRITE) skip('写侧用例需 QA1_RUN_WP02_WRITE=1（会在共享种子库新建 qa1_ 数据）'); }
+/** 窄修 DEF-QA1-WP02-MODEL-FALLBACK-01（属主 QA-2）：模型 ID 不吃写死兜底。
+ *  缺注入 ⇒ blocked（形制同本件 :19「账号未注入——环境阻塞，不折算为通过或失败」），
+ *  不再让用例拿一枚未经确认的 id 打后台——其中 WPC-46 是 DELETE /system/model/{id}（写端点坐标必须来自注入面）。
+ *  ⚠ 兜底值本体一律不复述（C6）：本件只报「长度＋字符类」。 */
+function modelId() {
+  if (!MODEL_ID) blocked('QA1_WP02_MODEL 未注入——模型 ID 不写死兜底（写端点坐标须来自注入面）');
+  return MODEL_ID;
+}
 const stamp = () => `${Date.now() % 1000000}`;
 
 /**
@@ -379,21 +387,21 @@ test('WPC-38', '§7 已上架课程须先下架才可删除', '03 §7 · §12.1'
 
 test('WPC-39', '智能体 slug 格式校验', '03 §5 SLUG 正则', async (ctx) => {
   await admin(ctx);
-  const r = biz(await http.post('/portal/admin/agent', { slug: 'Bad_Slug', agentName: 'x', categoryCode: 'market', modelId: MODEL_ID }, H));
+  const r = biz(await http.post('/portal/admin/agent', { slug: 'Bad_Slug', agentName: 'x', categoryCode: 'market', modelId: modelId() }, H));
   assert(r.code !== 200 && /平台调用编码格式不正确/.test(r.msg), `未按文案拦截：${JSON.stringify(r).slice(0, 120)}`);
   return r.msg;
 });
 
 test('WPC-40', '智能体 slug 唯一校验', '03 §5', async (ctx) => {
   await admin(ctx);
-  const r = biz(await http.post('/portal/admin/agent', { slug: 'tariff-lookup', agentName: '重复编码', categoryCode: 'market', modelId: MODEL_ID, publishStatus: '1' }, H));
+  const r = biz(await http.post('/portal/admin/agent', { slug: 'tariff-lookup', agentName: '重复编码', categoryCode: 'market', modelId: modelId(), publishStatus: '1' }, H));
   assert(r.code !== 200 && /已存在/.test(r.msg), `未按文案拦截：${JSON.stringify(r).slice(0, 120)}`);
   return r.msg;
 });
 
 test('WPC-41', '智能体计费参数越界拦截', '03 §5 计费', async (ctx) => {
   await admin(ctx);
-  const r = biz(await http.post('/portal/admin/agent', { slug: 'wp02-probe', agentName: '计费越界', categoryCode: 'market', modelId: MODEL_ID, pointsPerCall: 20000 }, H));
+  const r = biz(await http.post('/portal/admin/agent', { slug: 'wp02-probe', agentName: '计费越界', categoryCode: 'market', modelId: modelId(), pointsPerCall: 20000 }, H));
   assert(r.code !== 200 && /计费参数不合法/.test(r.msg), `未按文案拦截：${JSON.stringify(r).slice(0, 120)}`);
   return r.msg;
 });
@@ -429,7 +437,7 @@ test('WPC-45', 'select 字段无候选值拦截「必须提供选项」', '03 §
 
 test('WPC-46', '§7 模型删除守卫：含被智能体绑定数 {n}（基线门面补丁）', '03 §7 · §12.1', async (ctx) => {
   await admin(ctx);
-  const r = biz(await http.del('/system/model/' + MODEL_ID, H));
+  const r = biz(await http.del('/system/model/' + modelId(), H));
   assert(r.code !== 200 && /个智能体绑定/.test(r.msg), `守卫缺失：${JSON.stringify(r).slice(0, 120)}`);
   return r.msg;
 });
@@ -463,7 +471,7 @@ test('WPC-49', '【收口③】/mcp/tool 删除守卫查 agent_info.mcp_tool_ids
   const slug = `qa1-mcp-ref-${stamp()}`;
   const nm = `qa1_MCP引用守卫-${stamp()}`;
   const created = biz(await http.post('/portal/admin/agent', {
-    slug, agentName: nm, categoryCode: 'market', modelId: MODEL_ID,
+    slug, agentName: nm, categoryCode: 'market', modelId: modelId(),
     publishStatus: '1', mcpToolIds: [toolId],
   }, H));
   if (created.code !== 200) blocked(`引用智能体创建失败：${JSON.stringify(created).slice(0, 160)}`);
@@ -494,7 +502,7 @@ test('WPC-50', '【收口①】发布守卫只查 agent_info.status=0、不查 p
   const slug = `qa1-pub-guard-${stamp()}`;
   const nm = `qa1_发布守卫-${stamp()}`;
   const created = biz(await http.post('/portal/admin/agent', {
-    slug, agentName: nm, categoryCode: 'market', modelId: MODEL_ID, publishStatus: '1',
+    slug, agentName: nm, categoryCode: 'market', modelId: modelId(), publishStatus: '1',
   }, H));
   if (created.code !== 200) blocked(`守卫用例智能体创建失败：${JSON.stringify(created).slice(0, 160)}`);
   const id = await agentIdByName(nm);
@@ -558,7 +566,7 @@ test('WPC-53', '字段整体覆盖保存后回读顺序与 select 候选值保�
   const slug = `qa1-fields-${stamp()}`;
   const nm = `qa1_字段覆盖-${stamp()}`;
   const created = biz(await http.post('/portal/admin/agent', {
-    slug, agentName: nm, categoryCode: 'market', modelId: MODEL_ID, publishStatus: '1',
+    slug, agentName: nm, categoryCode: 'market', modelId: modelId(), publishStatus: '1',
     fields: [{ fieldKey: 'country', fieldLabel: '目标国家', fieldType: 'text', required: true, placeholder: '如：哈萨克斯坦', maxValue: 100, sortOrder: 1 }],
   }, H));
   if (created.code !== 200) blocked(`字段用例智能体创建失败：${JSON.stringify(created).slice(0, 160)}`);
