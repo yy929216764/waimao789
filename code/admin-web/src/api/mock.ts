@@ -544,8 +544,8 @@ export async function mockRequest<T>(path: string, options: RequestOptions = {})
     if (t) { t.status = b.status; if (b.status === '0') t.isDraft = '0' }
     return ok(null)
   }
-  // 契约 v1.1 §4.3：详情 GET /portal/admin/news/{id}；删除仍走 portal/admin/news/article/{ids}
-  if (seg[0] === 'portal' && seg[1] === 'admin' && seg[2] === 'news' && seg.length === 4 && seg[3] !== 'article') {
+  // 契约 v1.1 §4.3：详情 GET /portal/admin/news/{id}，id 是数字主键（BE `PortalNewsAdminController:70 @PathVariable Long id`）；删除仍走 portal/admin/news/article/{ids}
+  if (seg[0] === 'portal' && seg[1] === 'admin' && seg[2] === 'news' && seg.length === 4 && /^\d+$/.test(seg[3])) {
     const t = articles.find((x) => x.id === Number(seg[3]))
     if (m === 'GET') return ok(t ?? null)
   }
