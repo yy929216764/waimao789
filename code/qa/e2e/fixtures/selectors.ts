@@ -78,10 +78,11 @@ export const SEL = {
    *  我已逐字核过 57ae199 实码（`ItemsView.vue` :407/:409/:425/:508/:510 + CSS :685/:969/:975/:982）。 */
   itemsPanel: '[role="tabpanel"]',
   /** 智能体侧（原型 `.tool-grid`/`.tool-card`，`client.css:391/393`） */
-  toolGrid: 'ul.tool-grid', // `57ae199` 陷阱：:385 骨架 div 同名 .tool-grid，必须 ul. 限定（黄飞鸿 seq=272 §二.1）
+  toolGrid: 'ul.tool-grid', // 陷阱同原注：骨架 div 与内容栅格**同类名只差标签**，必须 `ul.` 限定（黄飞鸿 seq=272 §二.1）。
+                            // 行号按叶问 **v1.1.15 重锚现头**：内容栅格 `ItemsView.vue:424`、骨架容器 `:402`（一手复核 `adee720` ✓）
   toolCard: '.tool-card',
   /** 工具箱侧（原型 `.toolbox-grid`/`.toolbox-card`，`client.css:955` / `app.js:705`） */
-  toolboxGrid: 'ul.toolbox-grid', // 同上：:486 骨架 div 同名
+  toolboxGrid: 'ul.toolbox-grid', // 同类名陷阱：内容栅格 `:525`、骨架容器 `:503`（一手复核 `adee720` ✓）
   toolboxCard: '.toolbox-card',
   agentCostFree: '.tool-price.free', // 实码类名 `ItemsView.vue:425`，r8 侧的 `.agent-cost.free` 为陈旧值
   toolPillP0: '.tool-meta .pill-violet',
@@ -152,14 +153,23 @@ export const TXT = {
   searchQuickLinks: ['资源导航', 'AI 工具', '资讯', '公开课程'] as const,
   msgSearchGroupFailed: /加载失败，其他结果不受影响/,
   msgSearchEmptyLead: '换个关键词试试',
-  /** NavsView 空态 h2（v1.1.2，NavsView.vue:187） */
-  msgNavEmptyTitle: '没有符合条件的站点',
-  /** 叶问 seq=218 裁定 2 落两个键：NavsView 空态回退按钮＝「浏览全部站点」（app.js:1061 ↔ 实码 :190） */
+  /** **v4.4 改锚（叶问 v1.1.16 §4 死锚改判）**：PR #47（`9c701d2`）已把 NavsView 空态标题改成原型逐字新文，
+   *  实码一手读数 `NavsView.vue:187`（现头 `adee720`）＝`<h3>这个场景暂时还没有站点</h3>`（↔ 原型 `app.js:1061`）。
+   *  旧值「没有符合条件的站点」在现头**已不存在**——不改这里，`e02-navs-empty-state.spec.ts:36` 会在下一轮打**假红**
+   *  （文案已入仓对齐，不是产品缺陷）。层级同时由 h2 降 h3（貂蝉 seq=218 那条 P3，随 UI-R1.2-04 一并闭合）。 */
+  msgNavEmptyTitle: '这个场景暂时还没有站点',
+  /** 叶问 seq=218 裁定 2：NavsView 空态回退按钮＝「浏览全部站点」（`app.js:1061` ↔ 实码 `NavsView.vue:190`，现头逐字未变 ✓） */
   btnNavViewAll: '浏览全部站点',
-  /** 契约 v1.1.10 定版：三页三值不混用。ItemsView＝「清除全部筛选」（:403/:504 ↔ app.js:887/973） */
+  /** 契约 **v1.1.10 定版、v1.1.15 重锚现头**：三页三值不混用。ItemsView＝「清除全部筛选」
+   *  （一手行号 `adee720`：`ItemsView.vue:420/:521`；叶问 v1.1.15 记的 TXT 段 `:418–421/:519–522` 逐字对上 ✓。
+   *  **旧注 `:403/:504` 是 `57ae199` 行号，已随 v1.1.15 作废**——`403/504` 在现头是骨架 `div.v-for` 行。）
+   *  断言限制：只在 `anyFilter` 分支断它（v1.1.12「防首刷假红」口径），无筛选零结果走 FE-2 自创句。 */
   btnItemsClearAll: '清除全部筛选',
-  /** `btnClearFilters` v1.1.10 收窄：**只属** Contents/Courses（`ContentsView.vue:155`/`CoursesView.vue:148`），逐字「清空筛选」 */
-  btnClearFilters: '清空筛选',
+  // `btnClearFilters` 已随 **v4.4 删净**：契约 **v1.1.12 废弃、v1.1.14 归零**（原型 grep「清空筛选」=0，登记实码偏离＝核对永真），
+  // v1.1.16 §4 记为我 fixtures 的死键；PM V3.82 下令删净（貂蝉 seq=347 §三／叶问 seq=355 §三）。
+  // Contents/Courses canonical 是 `btnContentsViewAll`「查看全部资讯」/`btnCoursesViewAll`「查看全部课程」（`app.js:1148/1236`，
+  // 现码已由 PR #47 落齐：`ContentsView.vue:163`/`CoursesView.vue:148`）——**本文件暂不立这两键**：我方无消费方，
+  // 立空键等于再造一枚「下一轮换名的种子」，随 Contents/Courses 空态用例落地同笔引入。
   msgNavCatFailed: '该场景分类暂未开放',
   msgArticlesFailed: '资讯列表加载失败，可重试或返回首页。',
   btnRetry: '重试',

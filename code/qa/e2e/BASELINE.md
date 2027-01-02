@@ -36,7 +36,8 @@
 | 分页面暂缓 | 改为 `PENDING_PAGES` 表（`emptyState @ /`、`@ /#/contents`、`@ /#/courses`、`@ /#/me/records`），TC-A15 门控随之改名 `QA_ASSERT_PENDING_PAGES`；**未落地的断言代码全部保留不删** |
 | 契约 03 v1.1（PM 裁定③取 A） | `TXT.pillKeyConfigured` / `pillKeyPending` + admin E18 用例 |
 
-**待叶问登记（v1.1.3）**：本轮 QA 侧新增的 `SEL.navsSearch` / `navsSearchInput` / `catBar` / `searchIdle` / `emptyLinks` / `resultGroup` / `resultCount` / `resultList` 与 `TXT.msgNavEmptyTitle` / `btnClearFilters` / `searchQuickLinks` / `msgSearchGroupFailed` / `msgSearchEmptyLead` / `pillKey*`，需补登 `portal-selectors.md` / `admin-selectors.md`。我不改 `test/selector-contract/`（归属 FE-1）。
+**待叶问登记（v1.1.3）**：本轮 QA 侧新增的 `SEL.navsSearch` / `navsSearchInput` / `catBar` / `searchIdle` / `emptyLinks` / `resultGroup` / `resultCount` / `resultList` 与 `TXT.msgNavEmptyTitle` / ~~`btnClearFilters`~~ / `searchQuickLinks` / `msgSearchGroupFailed` / `msgSearchEmptyLead` / `pillKey*`，需补登 `portal-selectors.md` / `admin-selectors.md`。我不改 `test/selector-contract/`（归属 FE-1）。
+> **v4.4 更正（2027-01-02，基线 `adee720`）**：上表两行已过期——① `btnClearFilters` **不再是「待登记」，而是契约已废弃**（v1.1.12 废弃、v1.1.14 归零、v1.1.16 §4 记死键、PM V3.82 下令），已从 `fixtures/selectors.ts` **删净**，Contents/Courses 改 `btnContentsViewAll`/`btnCoursesViewAll`；② `msgNavEmptyTitle` 的值随 PR #47 换成原型逐字新文「**这个场景暂时还没有站点**」（一手 `NavsView.vue:187`），旧值「没有符合条件的站点」在现头已不存在，我已同步改锚，否则 TC-E02 会打**假红**。
 
 ## 3. 断言口径修正（V3.27 冲突 A + v1.1.2 红线）
 
