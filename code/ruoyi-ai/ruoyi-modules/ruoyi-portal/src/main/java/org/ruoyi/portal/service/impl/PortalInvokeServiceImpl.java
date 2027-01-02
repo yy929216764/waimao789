@@ -167,7 +167,7 @@ public class PortalInvokeServiceImpl implements IPortalInvokeService {
     public PortalInvocationDetailVo detail(Long userId, Long invocationId) {
         PortalInvocation row = invocationMapper.selectActiveById(invocationId);
         if (Objects.isNull(row)) {
-            throw PortalApiException.notFound(PortalConstants.MSG_TOOL_OFFLINE);
+            throw PortalApiException.notFound(PortalConstants.MSG_INVOCATION_NOT_FOUND);
         }
         if (!Objects.equals(row.getUserId(), userId)) {
             throw PortalApiException.forbidden(PortalConstants.MSG_FORBIDDEN);
@@ -202,7 +202,7 @@ public class PortalInvokeServiceImpl implements IPortalInvokeService {
     public void cancel(Long userId, Long invocationId) {
         PortalInvocation row = invocationMapper.selectActiveById(invocationId);
         if (Objects.isNull(row)) {
-            throw PortalApiException.notFound(PortalConstants.MSG_TOOL_OFFLINE);
+            throw PortalApiException.notFound(PortalConstants.MSG_INVOCATION_NOT_FOUND);
         }
         if (!Objects.equals(row.getUserId(), userId)) {
             throw PortalApiException.forbidden(PortalConstants.MSG_FORBIDDEN);
