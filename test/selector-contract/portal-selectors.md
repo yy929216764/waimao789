@@ -211,6 +211,7 @@
 | `txtLessonsHead` | 课程课时 | `CourseDetailView.vue:175`（h2） |
 | `txtVideoUnavailable` | 视频暂不可用 | `CourseLessons.vue:101/:115` + `mediaFallback.ts` 占位（§9.2/§9.3 固定占位串，三处同文） |
 | `txtImgLoadFailed` | 图片加载失败 | `mediaFallback.ts:11`（仅无 alt 图片失败时以 alt 呈现，§9.3 兜底行） |
+| `txtLessonBadgeEmpty`（**v1.1.27a 修靶包补**，DEF-RO-COURSE-01 叶问侧） | 暂无课时 | `utils/format.ts lessonBadge()`；出现位=课程卡徽标/详情 pill/相关卡（`CourseDetailView.vue:133/:191`、`CoursesView.vue:165`「节」位、`HomeView.vue:260`）——`lessonCount=0` 时替换「0 课时/0 节」；N>0 仍为「N 课时」「N 节」原形（在役断言不受影响） |
 
 ### 回归注记（不新增锚，行为改判）
 

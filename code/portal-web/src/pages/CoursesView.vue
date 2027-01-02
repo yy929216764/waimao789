@@ -14,6 +14,7 @@ import type { CourseCard } from '@/api/types'
 import BaseCrumbs from '@/components/base/BaseCrumbs.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
 import CoverImage from '@/components/portal/CoverImage.vue'
+import { lessonBadge } from '@/utils/format'
 
 const route = useRoute()
 const router = useRouter()
@@ -161,7 +162,7 @@ watch(() => [route.query.lv, route.query.q], () => {
               <span class="course-sub">{{ c.subTitle }}</span>
               <span class="course-meta">
                 <span class="meta-teacher"><BaseIcon name="user" :size="12" /> {{ c.lecturer }}</span>
-                <span>{{ c.lessonCount }} 节</span>
+                <span>{{ lessonBadge(c.lessonCount, '节') }}</span>
                 <span v-if="c.durationMinutes">{{ fmtDuration(c.durationMinutes) }}</span>
                 <span v-if="c.orgName" class="meta-org">{{ c.orgName }}</span>
               </span>

@@ -32,3 +32,12 @@ export function domainOf(url: string): string {
 export function formatPoints(points: number): string {
   return points > 0 ? `+${points}` : String(points)
 }
+
+/**
+ * 课时计数徽标（DEF-RO-COURSE-01 叶问侧，PM seq=236 §五.5）：
+ * N>0 →「N 课时/节」；N=0 →「暂无课时」——与详情 lessons=[] 回退大纲同口径，避免「N 节→空白」误导。
+ * 计数口径以后端真实有效课时行数为准（一致性守卫归乔峰）。
+ */
+export function lessonBadge(count: number | null | undefined, unit = '课时'): string {
+  return (count ?? 0) > 0 ? `${count} ${unit}` : '暂无课时'
+}
