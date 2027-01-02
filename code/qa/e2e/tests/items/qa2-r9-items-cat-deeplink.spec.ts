@@ -16,6 +16,12 @@ import { SEL } from '../../fixtures/selectors';
  * 写法红线（PM V3.76 / V3.79 口径）：
  * - **不写死行数常量**——`DEF-PGB-01` 未修前资讯侧带宽可漂；这里全部用「过滤后 < 未过滤」的相对判据 + 文案形态。
  * - 面包屑只按单值锚 `.crumbs` 与 aria 口径（PM V3.79 ④.1 已放开单值类名锚）。
+ *
+ * **v4.5 换轨（叶问 v1.1.13 `ae9a734`，items 基线红线第三代 ≥`e352f8c`）**：本文件三处旧轨锚点已迁——
+ * ① `.chip` → `.filter-group:first-of-type a.filter-opt`；② `.chip.on/.active` → `a.filter-opt.active`（且必须 scope 到组内）；
+ * ③ 头部「chip 高亮」的取证叙述保留为**旧轨历史事实**（readmark 2027-01-01T23:33Z），不代表现头形态。
+ * 现头一手：`ItemsView.vue:461-476`（场景组）/`:471`（`active` 绑定）/`:543`（`div.tool-grid[role="list"]`）/
+ * `:961`（3 列）/`:1315`（≤980→2）/`:1320`（≤768→1）/`:1327`（≤640→1）。
  */
 
 const CARDS = '.tool-card';
@@ -31,9 +37,13 @@ async function settle(page: Page) {
   await page.waitForTimeout(1_500);
 }
 
-/** 取一个真实存在的分类码：从当前页的分类 chip 里拿，不硬编码（种子改名不会把用例打红） */
+/** 取一个真实存在的分类码：从当前页的筛选项里拿，不硬编码（种子改名不会把用例打红）。
+ *  **v4.5 换轨**：叶问 v1.1.13 把筛选位从 `.chip` 改成原型同壳左栏 `a.filter-opt`（`ItemsView.vue:464-509`），
+ *  `.chip.on` 已退役——旧选择器在现头**命中 0**，会把「深链生效」误判成「点了没写 URL」。
+ *  并且**必须 scope 到第一个 `.filter-group`（`:461` 业务场景）**：`.filter-opt` 现在横跨三组（场景/费用/输出格式），
+ *  不 scope 就会点到费用或格式项，它们的 URL 段不是 `cat=`，本例就会假判「深链键名漂回」。 */
 async function pickCategoryCode(page: Page): Promise<string | null> {
-  const chips = page.locator('.chip');
+  const chips = page.locator('.filter-group').first().locator(SEL.filterOpt);
   const n = await chips.count();
   for (let i = 0; i < n; i += 1) {
     const t = (await chips.nth(i).innerText()).trim();
@@ -68,8 +78,13 @@ test('TC-IT06 分类深链 `?cat=` 真生效：相对计数下降 + chip 高亮 
   const filtered = await page.locator(CARDS).count();
   expect(filtered, `深链 \`?cat=${code}\` 未缩小结果集（${filtered} vs 未过滤 ${unfiltered}）＝静默丢筛选复发`).toBeLessThan(unfiltered);
 
-  const onChip = (await page.locator('.chip.on, .chip.active').allInnerTexts()).map((t) => t.trim());
-  expect(onChip.join('|'), '筛选生效时必须有且仅有一个分类 chip 处于选中态').toMatch(/[\u4e00-\u9fa5A-Za-z]/);
+  // v4.5 换轨：选中态锚 `.filter-opt.active`（`:471` 用 `activeCategory === c.categoryCode`）。
+  // 注意 **`.filter-opt.active` 会跨三组各出一枚**（每组都有「全部」态），所以判「唯一」必须 scope 到第一个
+  // `.filter-group`，整页判 count===1 在现头必假红；这里判「场景组内恰一枚，且不是全部场景」。
+  const activeInScene = await page.locator('.filter-group').first().locator(SEL.filterOptActive).allInnerTexts();
+  const normalized = activeInScene.map((t) => t.trim()).filter(Boolean);
+  expect(normalized.length, `场景组内应恰有一枚选中态筛选，实测 ${normalized.length} 枚：${normalized.join('|')}`).toBe(1);
+  expect(normalized[0], '选中态不能是「全部场景」，否则 `?cat=` 深链没落到筛选态').not.toMatch(/全部/);
 
   const foot = (await page.locator(SEL.footCount).first().innerText().catch(() => '')).trim().replace(/\s+/g, ' ');
   const m = /已加载\s*(\d+)\s*\/\s*(\d+)/.exec(foot);

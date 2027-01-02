@@ -4,9 +4,12 @@ import { SEL, TXT } from '../../fixtures/selectors';
 /**
  * #/items 首轮覆盖（PM V3.47 第四条：黄飞鸿 `e9a4c13` 诚实自报的未验证面转陈圆圆）。
  * 靶：portal dev `192.168.31.114:5173` 已钉 `ba8647c`（含 `e9a4c13`），后端 183:6039=`bb1bbfb`（叶问 V3.47 只读直出取证 + 黄飞鸿逐项命中回执）。
- * 定位口径：15 个 ItemsView 锚点键已随契约 **v1.1.10（`8d81d0c`）** 落册 → 本 spec 按登记名断言
- *          （`.ai-tool-tabs`/`.ai-tool-tab`/`ul.tool-grid`/`ul.toolbox-grid`/`btnItemsClearAll`），
+ * 定位口径：15 个 ItemsView 锚点键已随契约 **v1.1.13（`ae9a734`，换轨笔）** 整段重钉 → 本 spec 按登记名断言
+ *          （`.ai-tool-tabs`/`.ai-tool-tab`/`div.tool-grid[role="list"]`/`div.toolbox-grid[role="list"]`/
+ *           `gridItem=[role="listitem"]`/`gridBusy=[aria-busy]`/`btnItemsClearAll`），
  *          Tab 侧仍优先用 `id`＋role/aria（黄飞鸿 seq=230 §四 保住的 `items-tab-*`/`#items-panel` 六点位）。
+ * **红线第三代**：`#/items` 断言基线 ≥`e352f8c`。`57ae199`–`e0b49c9` 段的读数（含我 r9 那六例）**冻结在旧轨**，
+ *          跨轨复用即作废（契约 conflicts §8）——所以本轮读数一律标「新轨 `e352f8c`」，不引用旧轨任何数值。
  * 全部零百炼真调；只有 IT-04 用 route 注入造接口异常。
  */
 
@@ -14,10 +17,11 @@ const PANEL = SEL.itemsPanel;
 
 /**
  * 延后闸门（叶问 seq=193 §四.4 + 黄飞鸿 seq=230 §五 + 貂蝉 seq=245 §五）。
- * 红线：**`#/items` 断言基线 ≥`57ae199`**，`ed8955b` 及以前的任何本页读数跨 SHA 一律不复用。
- * 两道放行条件（2027-01-02 06:57 我自核同真）：
- *   ① 契约 v1.1.10 已入 develop（`8d81d0c`，develop 现头 `75838f7`；键名 `.ai-tool-tabs`/`.ai-tool-tab`/
- *      `ul.tool-grid`/`ul.toolbox-grid` + `btnItemsClearAll` ＋ 768/640 不对称阈值逐字在册）；
+ * 红线（第三代）：**`#/items` 断言基线 ≥`e352f8c`**（叶问 v1.1.13 换轨笔 `ae9a734` 定）。
+ * 两道放行条件（改判时点 2027-01-02 08:0x，我自核）：
+ *   ① 契约 v1.1.13 已入 develop（`ae9a734`：`div.tool-grid[role="list"]` :543 / `div.toolbox-grid[role="list"]` :673 /
+ *      `gridItem=[role="listitem"]` 仅内容态 / `gridBusy=[aria-busy]` 恒存在 ＋ 768/640 不对称阈值不变）；
+ *   ② 现网已重钉到含 `e352f8c` 的树——由下面 `beforeEach` 直读被测端服务的 `ItemsView.vue` 判「新轨在码 ＋ 旧轨不并存」。
  *   ② 现网已重钉——直读 114 服务的 `ItemsView.vue` 实测 `ai-tool-tabs`=1 / `toolbox-grid`=2 / 旧名 `card-grid`=0 /
  *      「清除全部筛选」=2 / 「清空筛选」=0。
  * 防第三次作废：不再只靠人工 env。每例先用 `request` 直读**被测端真实服务的源码**做锚点自检，
@@ -31,8 +35,12 @@ test.beforeEach(async ({ request }, testInfo) => {
   test.skip(process.env.QA_ITEMS_READY === '0', 'BLOCKED：本轮人工停用 `#/items`');
   const resp = await request.get(ENTRY + '/src/pages/ItemsView.vue').catch(() => null);
   const src = resp && resp.ok() ? await resp.text() : '';
-  const ok = src.includes('.ai-tool-tabs') || src.includes('toolbox-grid');
-  test.skip(!ok, `BLOCKED（靶不符）：${ENTRY}/src/pages/ItemsView.vue 未含 ≥57ae199 锚点 → 现网未重钉，本轮不出读数`);
+  // 新轨（≥`e352f8c`）判据：三态归一的 `role="list"` 栅格必须在码面，且旧轨 `ul class="tool-grid"` 形态必须已消失。
+  // 两条一起判——只判前者会让「同一文件里新旧并存」的半迁移态蒙过闸门，那正是跨轨复用读数的入口。
+  const newTrack = /class="tool-grid"\s+role="list"/.test(src) && /class="toolbox-grid"\s+role="list"/.test(src);
+  const oldTrackLeft = /<ul\s+class="tool(box)?-grid"/.test(src);
+  const ok = newTrack && !oldTrackLeft;
+  test.skip(!ok, `BLOCKED（靶不符）：${ENTRY}/src/pages/ItemsView.vue 非 v1.1.13 新轨（新轨=${newTrack} 旧轨残留=${oldTrackLeft}）→ 现网未钉到 ≥\`e352f8c\`，本轮不出读数`);
   testInfo.setTimeout(testInfo.timeout + 30_000);
 });
 
@@ -42,15 +50,19 @@ async function openItems(page: Page, query = '') {
 }
 
 /**
- * G5 前置门（貂蝉 seq=283 §四 判据 ＋ 黄飞鸿 seq=289 §五 点名本轮就写）：
- * 读「列数/行数」之前必须先证明容器不是骨架——`57ae199` 上 `:385`/`:486` 的 loading 容器与内容栅格
- * 共用 `.tool-grid`/`.toolbox-grid` 类名（仅标签不同，我已用 `ul.` 限定挡住），
- * 骨架态本身就能读出「3 列」→ 不限定就是**假通过**。
+ * G5 前置门（貂蝉 seq=283 §四 判据 ＋ 黄飞鸿 seq=289 §五 ＋ v1.1.13 换轨后加强）。
+ * 旧轨靠 `ul.` 标签限定区分骨架容器与内容栅格；**新轨两者已是同一个元素**（三态归一），
+ * 所以限定作废，判据改为三条并列、缺一不可：
+ *   ① 容器内 `.skeleton` 计数为 0（骨架行 `:545`/`:675` 已退场）；
+ *   ② `aria-busy="false"`（v1.1.13 定版恒存在，加载语义的唯一自证，值只取 true/false）；
+ *   ③ 容器内有 `[role="listitem"]` 行（`:560`/`:690`，**只给内容态**——空态 `:548` 不带它，
+ *      所以这条同时排掉了「空态被读成一行」的假通过）。
+ * 层级一手：`div[role=list] > div[role=listitem] > a.tool-card`（CSS `:977-982`），卡片不是栅格的直接子。
  */
 async function g5ContentGrid(page: Page, grid: ReturnType<Page['locator']>) {
   await expect(grid.locator('.skeleton'), 'G5：读数前骨架必须已退场').toHaveCount(0, { timeout: 25_000 });
-  // 实码结构是 `ul.tool-grid > li > a.tool-card`（:406-409 / :507-510），卡片不是 ul 的直接子元素
-  await expect(grid.locator('> li a'), 'G5：读数前容器必须已有真实卡片').not.toHaveCount(0, { timeout: 25_000 });
+  await expect(grid, 'G5：`aria-busy` 必须为 false（v1.1.13 恒存在键）').toHaveAttribute('aria-busy', 'false', { timeout: 25_000 });
+  await expect(grid.locator('> [role="listitem"] > a'), 'G5：读数前容器必须已有真实内容行').not.toHaveCount(0, { timeout: 25_000 });
 }
 
 test('TC-IT01 Tab 切换为 router push：URL 与 tabpanel 的 aria-labelledby 同步 @P1 @items', async ({ page }) => {
@@ -138,8 +150,13 @@ test('TC-IT03 筛选无结果 → 空态 + 「清空筛选」可回退；默认�
   // 黄飞鸿事实②：sort=popular 是默认值，不得写进 URL
   await expect(page).not.toHaveURL(/sort=popular/);
 
-  const clear = page.getByRole('button', { name: TXT.btnItemsClearAll });
-  await expect(clear, '有筛选零结果必须给「清除全部筛选」回退（契约 v1.1.10 §2.6：ItemsView 三页三值之第三值）').toBeVisible({ timeout: 20_000 });
+  // v4.5 换轨修正（叶问 v1.1.13 §2.6 注记「空态位 scope 到 `.empty-state`」）：
+  // 现头「清除全部筛选」在模板里有 **3 枚**（`.active-filters` 的 reset `:527` 是 `<button>`，
+  // 智能体/工具箱空态 `:556`/`:686` 是 `<RouterLink>`＝role=link）。整页 `getByRole('button')` 会抓到 `:527`
+  // 那枚 → **空态回退坏了也照样绿**（假通过）。故 scope 到空态内、并按现码角色断 link。
+  const clear = empty.getByRole('link', { name: TXT.btnItemsClearAll });
+  await expect(clear, '空态内必须恰有一枚「清除全部筛选」回退入口（v1.1.13 口径：空态位 scope 到 `.empty-state`）').toHaveCount(1);
+  await expect(clear).toBeVisible({ timeout: 20_000 });
   await clear.click();
   await expect(page.locator(SEL.emptyState)).toBeHidden({ timeout: 20_000 });
   await expect(page.locator(SEL.toolGrid).first()).toBeVisible({ timeout: 20_000 });
@@ -201,7 +218,8 @@ test('TC-IT04 facets 拉失败时工具箱列表仍可用（降级不阻断） @
 });
 
 /**
- * TC-IT05 智能体 Tab 栅格：**3 → ≤980 2 → ≤768 1**（`57ae199` 实码 CSS :685/:969/:975）。
+ * TC-IT05 智能体 Tab 栅格：**3 → ≤980 2 → ≤768 1**（现头 `e66d690` 一手：3 列在共享段 `:956-962`（声明行 `:961`）、
+ * 两列 `:1313-1316`、一列 `:1320-1323`）。
  * 黄飞鸿 seq=230 §五 硬提醒已吃进：两侧**收口断点不同**（智能体 768、工具箱 640），
  * 共用一套阈值会在 640–768 之间误判——这是本页最容易复读成假缺陷的地方。
  */
@@ -232,7 +250,8 @@ test('TC-IT05 智能体栅格 3→2→1 且收口在 768（实测 computed style
 });
 
 /**
- * TC-IT05b 工具箱 Tab 栅格：**3 → ≤980 2 → ≤640 1**（`57ae199` 实码 :685/:969/:982）。
+ * TC-IT05b 工具箱 Tab 栅格：**3 → ≤980 2 → ≤640 1**（现头 `e66d690` 一手：3 列 `:961`、两列 `:1315`、一列 `:1327-1330`；
+ * 与智能体侧**不同收口断点**——768 只降智能体，640 才降工具箱）。
  * 关键差异点：700px 时工具箱**仍应是 2 列**（智能体侧已 1 列）——这条专门盯住「两侧断点不同」不被并档。
  */
 test('TC-IT05b 工具箱栅格 3→2→1 且收口在 640（700px 必须仍是 2 列） @P1 @items @responsive', async ({ page }) => {

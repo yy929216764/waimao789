@@ -72,21 +72,30 @@ export const SEL = {
   /** 源码容器实为 `<pre class="source-view">`（SandboxFrame.vue:116）；「查看源码」按钮无专用类名，走 role+文案 */
   sandboxSourceView: '.source-view',
   sandboxFallbackActions: '.fallback-actions',
-  /** ItemsView：**基线红线 ≥`57ae199`**（黄飞鸿按 `docs/ui/04` §7.4 裁定改齐原型名，叶问 seq=209 §三 定「跨 SHA 不复用读数」）。
-   *  QA-2 r8 退役 `itemsTabs` / `itemsTabActive` / `agentCard`（一手 DOM 四路由命中全 0，消费方逐字清点零引用）；
-   *  本笔 PM 合入时按 develop `63379b1`（已含 r8）与 QA-2 v4.2 取并集：保留退役、只补 v4.2 新需要的栅格两键与卡片两键。
-   *  我已逐字核过 57ae199 实码（`ItemsView.vue` :407/:409/:425/:508/:510 + CSS :685/:969/:975/:982）。 */
+  /** ItemsView：**基线红线第三代 ≥`e352f8c`**（叶问 v1.1.13 换轨笔 `ae9a734` 定；`57ae199`–`e0b49c9` 段读数
+   *  结构上冻结在轨前，**跨轨复用即作废**，见契约 conflicts §8）。
+   *  v4.5 换轨（我按现头 `e66d690` 一手逐行核过，不是照抄申报）：
+   *  三态归一到同一个 `div.tool-grid[role="list"]`，骨架行与空态**都不带** `role="listitem"`，
+   *  加载语义只由恒存在的 `aria-busy="true|false"` 承担（黄飞鸿 `765d4a2` 落码 ＋ 貂蝉 seq=327 §三 定版）。 */
   itemsPanel: '[role="tabpanel"]',
-  /** 智能体侧（原型 `.tool-grid`/`.tool-card`，`client.css:391/393`） */
-  toolGrid: 'ul.tool-grid', // 陷阱同原注：骨架 div 与内容栅格**同类名只差标签**，必须 `ul.` 限定（黄飞鸿 seq=272 §二.1）。
-                            // 行号按叶问 **v1.1.15 重锚现头**：内容栅格 `ItemsView.vue:424`、骨架容器 `:402`（一手复核 `adee720` ✓）
-  toolCard: '.tool-card',
-  /** 工具箱侧（原型 `.toolbox-grid`/`.toolbox-card`，`client.css:955` / `app.js:705`） */
-  toolboxGrid: 'ul.toolbox-grid', // 同类名陷阱：内容栅格 `:525`、骨架容器 `:503`（一手复核 `adee720` ✓）
+  /** 智能体侧内容栅格（`ItemsView.vue:543`；旧 `ul.tool-grid` 形态已在 `e352f8c` 退役，`ul.` 限定随之作废） */
+  toolGrid: 'div.tool-grid[role="list"]',
+  /** 内容态行容器（`:560`，**仅内容态**——骨架行 `:545` 与空态 `:548` 都不带它，G5 判定的结构依据） */
+  gridItem: '[role="listitem"]',
+  /** 加载态自证（`:543`/`:673` 恒存在，值只取 `"true"`/`"false"`；v1.1.13 新登的 canonical 键） */
+  gridBusy: '[aria-busy]',
+  toolCard: '.tool-card', // 层级：`div[role=list] > div[role=listitem] > a.tool-card`（CSS `:977-982` 逐字对齐）
+  /** 工具箱侧（`ItemsView.vue:673`；列数收口断点与智能体侧**不同**：工具箱 640、智能体 768） */
+  toolboxGrid: 'div.toolbox-grid[role="list"]',
   toolboxCard: '.toolbox-card',
-  agentCostFree: '.tool-price.free', // 实码类名 `ItemsView.vue:425`，r8 侧的 `.agent-cost.free` 为陈旧值
-  toolPillP0: '.tool-meta .pill-violet',
-  chipOn: '.chip.on',
+  agentCostFree: '.tool-price .p-main.free', // 一手：模板 `:578` `class="p-main" :class="{free}"` ＋ 样式 `:1110`；旧值 `.tool-price.free` 在现头不存在
+  toolPillP0: '.toolbox-meta .pill-violet', // 一手：`:698-701`；旧值 `.tool-meta …` 的父容器名已随 `e352f8c` 改为 `.toolbox-meta`
+  /** `.chip.on` 随 v1.1.13 退役（筛选从 chip 改左栏 `a.filter-opt`＋`.active`，`ItemsView.vue:464-509` / 样式 `:854`） */
+  filterOpt: 'a.filter-opt',
+  filterOptActive: 'a.filter-opt.active',
+  /** 工具箱侧无 `.active-filters` 回显、无 `.sort-select`（§3.11 无 sort，代码注释 `:653` 逐字说明） */
+  sortSelect: 'select.sort-select',
+  activeFilters: '.active-filters',
   /** 契约注记：`.search-box` 跨页同名，断言必须 scope 到当前 tabpanel 内 */
   itemsSearchBox: '.search-box',
   listFoot: '.list-foot',
