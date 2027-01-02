@@ -178,7 +178,14 @@ class PortalDemoAdminServiceImplTest {
         assertFalse(script.toUpperCase().contains("INSERT INTO AGENT_INFO"), "不得新增智能体种子行（agents=26 计数不变）");
         assertFalse(script.contains("INSERT INTO portal_agent_ext"), "不得重插 portal_agent_ext 种子行");
         List<String> statements = PortalSqlScriptSplitter.split(script);
-        assertEquals(8, statements.size(), "V1.0.11 语句数应为 5 课时 + 1 回写 + 2 资讯");
+        int lessonWriteBacks = occurrences(script, "UPDATE portal_course c");
+        int newsWriteBacks = occurrences(script, "UPDATE portal_news_article");
+        assertEquals(lessonInserts + lessonWriteBacks + newsWriteBacks, statements.size(),
+            "V1.0.11 语句总数应＝课时 INSERT 枚数＋课时计数回写枚数＋资讯回写枚数（三族各自从脚本派生，禁写死总量）");
+        assertTrue(statements.stream().allMatch(sql -> sql.startsWith("INSERT INTO portal_course_lesson")
+                || sql.startsWith("UPDATE portal_course c")
+                || sql.startsWith("UPDATE portal_news_article")),
+            "V1.0.11 出现三族之外的语句形制：本断言族表需与脚本同步");
         assertTrue(statements.stream().noneMatch(sql -> sql.toLowerCase().contains("sys_oss")),
             "种子脚本语句不写 sys_oss（OSS 行与对象随环境预置并保留）");
     }
