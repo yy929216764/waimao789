@@ -105,6 +105,18 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL: PORTAL, channel: CHANNEL },
     },
     {
+      name: 'portal-privilege',
+      /**
+       * B 域越权隔离（TC-B01…B11）——群主 seq=644 ③a 裁「B 域纳入一期」，PM seq=647 排两批：
+       * 第一批 `b01-b04-cross-owner.spec.ts`（P0 四枚）、第二批 `b06-b11-boundary.spec.ts`（P1/P2）。
+       * 此前**没有 B 域 project**（我 seq=630 §四 的自证：`playwright.config.ts:87-108` 六项里无越权位）
+       * ⇒ 这条 project 声明本身就是「B 域从没被收集过、更没跑过」的账面对齐。
+       * 零 invoke：两个文件都不打 `POST /portal/tool/invoke`；「他人资源」用库内既有行（见 spec 头）。
+       */
+      testMatch: /b-privilege[\\/]/,
+      use: { ...devices['Desktop Chrome'], baseURL: PORTAL, channel: CHANNEL },
+    },
+    {
       name: 'portal-mobile',
       testMatch: /mobile[\\/]/, // D14 移动黄金链路（第三批落地）
       use: { ...devices['Desktop Chrome'], baseURL: PORTAL, channel: CHANNEL, viewport: { width: 390, height: 844 } },

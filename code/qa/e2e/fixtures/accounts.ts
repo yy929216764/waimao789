@@ -91,12 +91,17 @@ export async function registerViaUi(page: Page, email: string, password: string)
   await expect(page.locator(SEL.authModal)).toBeHidden({ timeout: 15_000 });
 }
 
-/** UI 登录（当前页弹窗口径，docs/ui/02 §2.1） */
+/** UI 登录（当前页弹窗口径，docs/ui/02 §2.1）
+ *  ⚠ 2027-01-02 B 域窗实测：`getByRole('button', { name: '登录' })` 在结果页门禁态**严格模式命中 3 枚**
+ *    （顶栏「登录 / 注册」、失败态「立即登录」、弹窗内 `button.auth-submit`「登录」）⇒ 不加 `exact` 也不加作用域就是必红。
+ *    收口口径：限定在 `SEL.authModal` 内 ＋ `exact: true`（实测唯一命中 `button[type=submit].auth-submit`）。
+ *    这不是产品缺陷：三枚按钮各自语义正确，是我夹具的判据过宽。
+ */
 export async function loginViaUi(page: Page, email: string, password: string) {
   await switchAuthTab(page, '登录');
   await page.getByPlaceholder('name@example.com').fill(email);
   await page.locator(`${SEL.authModal} input[type="password"]`).first().fill(password);
-  await page.getByRole('button', { name: TXT.btnLoginSubmit }).click();
+  await page.locator(SEL.authModal).getByRole('button', { name: TXT.btnLoginSubmit, exact: true }).click();
 }
 
 /** 确保登录态：goto 首页弹窗注册新账号；返回凭据（内存对象，勿打印 password） */
@@ -153,16 +158,30 @@ export async function portalSessionViaApi(
 }
 
 let apiSession: Record<string, unknown> | null = null;
+let apiEmail = '';
 let apiPwd = ''; // 一次性口令仅存 worker 内存
 
-/** apiLogin 旁路的「确保登录态」：worker 内复用同一账号（注册限流 10 次/分钟，纪律同赵飞燕） */
-export async function ensureLoggedUpAccountApi(page: Page, request: APIRequestContext) {
+/**
+ * worker 内唯一一枚 apiLogin 旁路号（注册限流 10 次/分钟 ⇒ 只建一次、全程复用；**本件不做第二次建号**）。
+ * 关键设计：**这里只产凭据，不做任何页面侧副作用**——是否把令牌写进 localStorage 由调用方决定。
+ * 原因（v4.6.3 自检踩到的自伤）：`applyPortalStorage` 走 `addInitScript`，一旦调用，**同一 context 后续所有
+ * goto 都自带登录态**（localStorage 按 origin 共享，不只是那一次导航）。TC-B02 要断的是「未登录必须当前页弹窗」，
+ * 若先注入再进页面，弹窗恒不出现＝**我自己把 P0 用例写成必红**。
+ * 返回的 `email` 取**我生成的那一枚**而非 VO 回显：门户 VO 若不回 `email`，按 VO 读会得到空串，
+ * 拿空串去 B02 登录 / B09 错密码支会打出「email不能为空」，把**夹具取值失败**误读成**凭据缺陷**（假红）。
+ */
+async function workerSession(request: APIRequestContext) {
   if (!apiSession) {
-    const email = newQaEmail();
+    apiEmail = newQaEmail();
     apiPwd = oneTimePassword();
-    apiSession = await portalSessionViaApi(request, email, apiPwd);
+    apiSession = await portalSessionViaApi(request, apiEmail, apiPwd);
   }
   const vo = apiSession;
+  return { vo, email: apiEmail || String(vo.email ?? ''), password: apiPwd };
+}
+
+/** 把门户身份写进被测端 localStorage（`stores/auth.ts:8-10` 三键；B 域与 A 域共用同一条注入路径，避免两套口径） */
+async function applyPortalStorage(page: Page, vo: Record<string, unknown>) {
   await page.addInitScript((data) => {
     try {
       window.localStorage.setItem('portal_token', String(data.access_token ?? ''));
@@ -181,5 +200,48 @@ export async function ensureLoggedUpAccountApi(page: Page, request: APIRequestCo
       /* 隐私模式下内存态兜底，由用例自检判 BLOCKED */
     }
   }, vo);
-  return { email: String(vo.email ?? ''), password: apiPwd, apiInjected: true };
 }
+
+/** apiLogin 旁路的「确保登录态」：worker 内复用同一账号（注册限流 10 次/分钟，纪律同赵飞燕） */
+export async function ensureLoggedUpAccountApi(page: Page, request: APIRequestContext) {
+  const s = await workerSession(request);
+  await applyPortalStorage(page, s.vo);
+  return { email: s.email, password: s.password, apiInjected: true };
+}
+
+/**
+ * **只取凭据、绝不写 localStorage** 的身份出口（TC-B02 ③ 那类「必须从未登录态出发走真实 UI 登录」的用例）。
+ * 与 `portalIdentity` 共用同一枚 worker 缓存号 ⇒ 不额外建号；口令仅内存。
+ */
+export async function portalCredentials(request: APIRequestContext): Promise<{ email: string; password: string }> {
+  const s = await workerSession(request);
+  return { email: s.email, password: s.password };
+}
+
+/**
+ * B 域（越权隔离）用的身份：同一枚 worker 内复用号，但**同时给出两种消费形态**——
+ * ① UI 态（localStorage 注入，走真实前端渲染）②接口态请求头（越权直取只需要令牌，不需要界面）。
+ * 请求头名一手对齐 `portal-web/src/api/http.ts:131-132`（`Authorization: Bearer` ＋ 小写 `clientid`），
+ * 自造头名会把 401 判成缺陷（假红）。口令只在内存，返回值不含 token 之外的敏感项，且**任何断言消息不得打印 token**。
+ */
+export async function portalIdentity(page: Page, request: APIRequestContext) {
+  const s = await workerSession(request);
+  const token = String(s.vo.access_token ?? '');
+  if (!token) {
+    // fail-closed：没有令牌，越权批的 401/403 断言会全部退化成「未授权也能读到」的假绿，必须停在这儿
+    throw new Error('BLOCKED（夹具身份注入受阻）：门户注册未回签发令牌（access_token 缺失），B 域批不判定');
+  }
+  await applyPortalStorage(page, s.vo);
+  return {
+    email: s.email,
+    password: s.password,
+    userId: String(s.vo.userId ?? ''),
+    token,
+    clientId: String(s.vo.client_id ?? ''),
+    headers: { Authorization: `Bearer ${token}`, clientid: String(s.vo.client_id ?? '') } as Record<string, string>,
+  };
+}
+
+/** 门户接口基址（与 `portalTokenViaApi` 同源，避免两处默认值漂移） */
+export const PORTAL_API = process.env.QA_API_BASE ?? 'http://192.168.31.183:6039';
+
