@@ -1,0 +1,37 @@
+{
+  "window": "R-QA1-REVERIFY (fix2 559ca32 + OSS injected)",
+  "date": "2027-01-02",
+  "branch": "test/R-QA1-reverify",
+  "real_invocations_consumed": 0,
+  "ledger_after": "22/500 (unchanged; portal_invocation 73 rows, max id 1073)",
+  "cases": {
+    "RO3-G01": "PASS (gate)",
+    "RO3-V01": "PASS (EVICT-01 closed: 5->8 instant, upload layer same-moment, 5-restore instant reject)",
+    "RO3-V02": "PASS (allowedDomains split/clear instant)",
+    "RO3-V03": "PASS (video key instant propagation)",
+    "RO3-V04": "PASS (policy zero-secret + R-08 host shape)",
+    "RO3-W01": "PASS (FIELDSWIPE-01 closed: B-PUT w/o fields keeps fields; gray model_id preserved)",
+    "RO3-W02": "PASS (explicit [] clears / non-empty overwrites / fields endpoint unchanged)",
+    "RO3-W03": "PASS (A-mode no-fields keep)",
+    "RO3-W04": "PASS (F08/F09 regression)",
+    "RO3-O01": "PASS (upload success face: host=super-trade-fat subdomain==policy.ossHosts==sys_oss_config.domain, public readable, bytes match)",
+    "RO3-O02": "PASS (article bizType)",
+    "RO3-O03": "PASS (mp4 video upload public readable)",
+    "RO3-O04": "PASS (sys_oss rows + @Log trail zero-credential + chain scan clean)",
+    "RO3-O05": "PASS (rejection family 9x re-confirmed incl 403/401/case-insensitive ext)",
+    "RO3-H04": "PASS (reset diff: sys_oss rows/qa1rv list zero-deletion)",
+    "RO3-Z01": "PASS (product-path DELETE rows, objects still public-readable, seeds restored)"
+  },
+  "first_pass_artifacts": {
+    "RO3-G01(r1)": "harness col-name guess (config_id) -> fixed oss_config_id",
+    "RO3-W01/W02/W03(r1)": "harness soft-deleted-row filtering + @RepeatSubmit 3s window on fields PUT -> pacing/filter fixed; no product fail reproduced",
+    "note": "OBS for PM: consecutive agent-save + fields-PUT within 3s hits @RepeatSubmit 500 (by design; front-end awareness item)"
+  },
+  "defect_changes": {
+    "closed": ["DEF-RO-EVICT-01(P1)", "DEF-RO-AGENTSAVE-FIELDSWIPE-01(P1)"],
+    "finalized": ["DEF-INV-SSEACCEPT attribution = 67dac22 fix(DEF-SSE-01), regression tests exist; 406 bare R.fail branch = residual non-blocking"],
+    "new": []
+  },
+  "still_blocked": ["F15/F17 (second real-call or stub window)", "F16 (no >120s discriminating sample)", "V1.0.11 placeholder URL rework (PM scheduled after this window)", "multi-node Caffeine replica (single-node env, disclosed)"],
+  "g2_params_final": { "portal.media.image.maxSizeMb": "5", "portal.media.allowedDomains": "''", "portal.media.video.maxSizeMb": "200" }
+}
