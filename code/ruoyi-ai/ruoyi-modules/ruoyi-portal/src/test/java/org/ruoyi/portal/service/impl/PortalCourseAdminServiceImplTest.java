@@ -3,7 +3,9 @@ package org.ruoyi.portal.service.impl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.ruoyi.common.core.exception.ServiceException;
+import org.ruoyi.common.mybatis.core.page.PageQuery;
 import org.ruoyi.portal.bo.PortalAdminBo;
 import org.ruoyi.portal.domain.PortalCourse;
 import org.ruoyi.portal.domain.PortalCourseOutline;
@@ -225,8 +227,7 @@ class PortalCourseAdminServiceImplTest {
     }
 
     @Test
-    void removeCascadesLogicalDeleteToLessonsWithoutTouchingOss() {
-        PortalCourse offShelf = new PortalCourse();
+    void removeCascadesLogicalDeleteToLessonsWithoutTouchingOss() {        PortalCourse offShelf = new PortalCourse();
         offShelf.setId(8L);
         offShelf.setStatus("1");
         when(courseMapper.selectByIds(List.of(8L))).thenReturn(List.of(offShelf));
@@ -237,5 +238,52 @@ class PortalCourseAdminServiceImplTest {
         verify(outlineMapper).delete(any());
         verify(lessonMapper).delete(any());
         verify(cacheEvictor).course();
+    }
+
+    // ---------------- R-QA2 DEF-RO-COURSE-01 lessonCount 一致性守卫（03 §4.4 / 02 §9.2） ----------------
+
+    private PortalAdminVo.CountItem countItem(Long id, int total) {
+        PortalAdminVo.CountItem item = new PortalAdminVo.CountItem();
+        item.setId(id);
+        item.setTotal(total);
+        return item;
+    }
+
+    private PortalCourse course(Long id, int columnLessonCount) {
+        PortalCourse course = new PortalCourse();
+        course.setId(id);
+        course.setCourseName("课程" + id);
+        course.setLessonCount(columnLessonCount);
+        course.setStatus("1");
+        return course;
+    }
+
+    @Test
+    void listDerivesLessonCountFromActiveLessonRowsNotColumnValue() {
+        when(courseMapper.selectPage(any(), any())).thenAnswer(invocation -> {
+            Page<PortalCourse> page = invocation.getArgument(0);
+            page.setRecords(List.of(course(3L, 5), course(1L, 9)));
+            page.setTotal(2);
+            return page;
+        });
+        when(queryMapper.selectActiveLessonCountByCourse()).thenReturn(List.of(countItem(1L, 3)));
+
+        var result = service.list(null, null, null, new PageQuery(10, 1));
+
+        assertEquals(2, result.getRows().size());
+        assertEquals(0, result.getRows().get(0).getLessonCount(), "列值 5 但无有效课时行 → 出参必须 0");
+        assertEquals(3, result.getRows().get(1).getLessonCount(), "列值 9 但有效课时 3 行 → 出参按真实行数");
+    }
+
+    @Test
+    void detailDerivesLessonCountFromActiveLessonRows() {
+        when(courseMapper.selectById(6L)).thenReturn(course(6L, 4));
+        when(outlineMapper.selectList(any())).thenReturn(List.of());
+        when(lessonMapper.countActiveByCourseId(6L)).thenReturn(0L);
+
+        assertEquals(0, service.detail(6L).getLessonCount(), "课时删至 0 → 后台详情同显 0");
+
+        when(lessonMapper.countActiveByCourseId(6L)).thenReturn(2L);
+        assertEquals(2, service.detail(6L).getLessonCount());
     }
 }

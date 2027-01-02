@@ -430,7 +430,7 @@
 | `LessonVo` | `{ id, lessonTitle, contentType("0" 文档 / "1" 视频), contentMd(文档正文 Markdown；视频课时为 null), videoUrl(视频 OSS URL；文档课时为 null), cover(课时封面 OSS 图片 URL，可空), durationSeconds(视频时长秒，可空), sortOrder }`；ID 按字符串输出 |
 | 文档课时渲染 | `contentMd` 按 `docs/05` §6 白名单 Markdown 渲染（与资讯正文同口径，见 §9.3 媒体节点规则） |
 | 视频课时播放 | `videoUrl` 由 `<video controls playsinline preload="metadata">` 播放（**无 `autoplay`**）；`videoUrl` 非 `https://` 或 host 非本站 OSS 域名时前台不渲染播放器、展示「视频暂不可用」占位 |
-| `lessonCount` 语义 | 服务端写入值 = 有效课时数（后台课时写操作后自动回写）；前台以出参 `lessonCount` 直接展示；从未创建过课时的存量课程保持原值（`01-db-schema.md` §11.2） |
+| `lessonCount` 语义 | **出参一律按真实有效课时行数派生** `COUNT(del_flag='0')`（DEF-RO-COURSE-01，V3.175 裁定）：课程卡片/首页课程位取该课程实际课时行数，与同出参 `lessons[]` 恒等；从未创建过课时行的课程出参为 `0`（不再显示 `portal_course.lesson_count` 的计划值），空态文案由前端呈现。服务端仍按后台课时写操作自动回写该列（`01-db-schema.md` §11.2），列值仅作库侧冗余，不参与前台出参 |
 | 兼容回退 | `lessons=[]` 的存量课程前台仅展示 `outline[]`，与原行为一致；未上架/不存在仍 `601 该课程已下线或不存在` |
 | 缓存 | 课时/课程写操作后服务端失效 `portal:course:detail:{courseId}`、`portal:course:list`、`portal:home:aggregate`（`01-db-schema.md` §11.6），前台刷新即见 |
 

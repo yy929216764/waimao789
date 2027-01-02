@@ -54,8 +54,10 @@ public class PortalCourseAdminServiceImpl implements IPortalCourseAdminService {
             .eq(StringUtils.isNotBlank(status), PortalCourse::getStatus, status)
             .orderByAsc(PortalCourse::getSortOrder, PortalCourse::getId));
         Map<Long, Integer> counts = PortalAdminSupport.countMap(queryMapper.selectOutlineCountByCourse());
+        // DEF-RO-COURSE-01：lessonCount 一律取真实有效课时行数，不采信 portal_course.lesson_count 冗余列
+        Map<Long, Integer> lessonCounts = PortalAdminSupport.countMap(queryMapper.selectActiveLessonCountByCourse());
         List<PortalAdminVo.CourseRow> rows = page.getRecords().stream()
-            .map(item -> toRow(item, counts))
+            .map(item -> toRow(item, counts, PortalAdminSupport.countOf(lessonCounts, item.getId())))
             .toList();
         TableDataInfo<PortalAdminVo.CourseRow> result = TableDataInfo.build(rows);
         result.setTotal(page.getTotal());
@@ -66,7 +68,8 @@ public class PortalCourseAdminServiceImpl implements IPortalCourseAdminService {
     public PortalAdminVo.CourseDetail detail(Long id) {
         PortalCourse entity = requireCourse(id);
         PortalAdminVo.CourseDetail detail = new PortalAdminVo.CourseDetail();
-        copyTo(entity, detail, PortalAdminSupport.countMap(queryMapper.selectOutlineCountByCourse()));
+        copyTo(entity, detail, PortalAdminSupport.countMap(queryMapper.selectOutlineCountByCourse()),
+            (int) lessonMapper.countActiveByCourseId(entity.getId()));
         detail.setIntro(entity.getIntro());
         detail.setOutline(outlineMapper.selectList(Wrappers.<PortalCourseOutline>lambdaQuery()
                 .eq(PortalCourseOutline::getCourseId, entity.getId())
@@ -201,13 +204,13 @@ public class PortalCourseAdminServiceImpl implements IPortalCourseAdminService {
         return entity;
     }
 
-    private PortalAdminVo.CourseRow toRow(PortalCourse entity, Map<Long, Integer> counts) {
+    private PortalAdminVo.CourseRow toRow(PortalCourse entity, Map<Long, Integer> counts, int lessonCount) {
         PortalAdminVo.CourseRow row = new PortalAdminVo.CourseRow();
-        copyTo(entity, row, counts);
+        copyTo(entity, row, counts, lessonCount);
         return row;
     }
 
-    private void copyTo(PortalCourse entity, PortalAdminVo.CourseRow row, Map<Long, Integer> counts) {
+    private void copyTo(PortalCourse entity, PortalAdminVo.CourseRow row, Map<Long, Integer> counts, int lessonCount) {
         row.setId(String.valueOf(entity.getId()));
         row.setCourseName(entity.getCourseName());
         row.setSubTitle(entity.getSubTitle());
@@ -215,7 +218,7 @@ public class PortalCourseAdminServiceImpl implements IPortalCourseAdminService {
         row.setOrgName(entity.getOrgName());
         row.setCover(entity.getCover());
         row.setLevel(entity.getLevel());
-        row.setLessonCount(PortalAdminSupport.defaultInt(entity.getLessonCount(), 0));
+        row.setLessonCount(lessonCount);
         row.setDurationMinutes(PortalAdminSupport.defaultInt(entity.getDurationMinutes(), 0));
         row.setTags(PortalAdminSupport.splitTags(entity.getTags()));
         row.setStatus(entity.getStatus());

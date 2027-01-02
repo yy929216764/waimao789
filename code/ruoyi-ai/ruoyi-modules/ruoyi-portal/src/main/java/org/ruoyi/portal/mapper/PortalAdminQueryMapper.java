@@ -47,6 +47,21 @@ public interface PortalAdminQueryMapper {
         """)
     List<PortalAdminVo.CountItem> selectOutlineCountByCourse();
 
+    /**
+     * 各课程有效课时数（§4.4 lessonCount、02 §9.2 lessons 同源：仅 `del_flag='0'`）
+     * <p>
+     * DEF-RO-COURSE-01：出参「N 节」一律以真实有效课时行数为准，不直读 {@code portal_course.lesson_count}
+     * 冗余列（该列在课程从未有过课时行时仍是种子/入参的计划值，会与 {@code lessons=[]} 自相矛盾）。
+     * 单次聚合查询，逐行计数不打 N+1。
+     */
+    @Select("""
+        select course_id as id, count(1) as total
+        from portal_course_lesson
+        where del_flag = '0'
+        group by course_id
+        """)
+    List<PortalAdminVo.CountItem> selectActiveLessonCountByCourse();
+
     /** 各智能体调用记录条数（§5 invocationCount、删除守卫「已有 {n} 条调用记录」同源，不减退） */
     @Select("""
         select agent_id as id, count(1) as total
