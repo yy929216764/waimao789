@@ -68,7 +68,8 @@ async function load(slug: string): Promise<void> {
   try {
     agent.value = await fetchAgentDetail(slug)
   } catch (error) {
-    failedBiz.value = error instanceof ApiError
+    /** DEF-UI08-01：normalizeError 把一切异常归一成 ApiError ⇒ instanceof 恒真；biz 只认「msg 确为服务端签发」三型（02 §1.3：401/403/业务码均属业务域）；network/timeout/parse/http(无信封状态映射，含 5xx) 归 load */
+    failedBiz.value = error instanceof ApiError && ['business', 'forbidden', 'unauthorized'].includes(error.kind)
     failedMsg.value = error instanceof ApiError ? error.message : '加载失败，请稍后再试'
   } finally {
     loading.value = false
