@@ -14,6 +14,7 @@ import type { ArticleCard, NewsChannel } from '@/api/types'
 import BaseCrumbs from '@/components/base/BaseCrumbs.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
 import CoverImage from '@/components/portal/CoverImage.vue'
+import { pickCode } from '@/utils/deeplink'
 import { safeExternalUrl } from '@/utils/format'
 
 const route = useRoute()
@@ -29,7 +30,9 @@ const firstLoading = ref(true)
 const loadingMore = ref(false)
 const failedMsg = ref('')
 
-const activeCh = computed(() => String(route.query.ch ?? ''))
+const channelCodes = computed(() => channels.value.map((c) => c.channelCode))
+/* DEF-DEEPLINK-STAGE-SILENT-EMPTY 同族：非法 ?ch= 会让 role=tab 组「恰一枚 selected」破口 */
+const activeCh = computed(() => pickCode(String(route.query.ch ?? ''), channelCodes.value))
 const keyword = ref(String(route.query.q ?? ''))
 let reqSeq = 0
 
@@ -122,7 +125,7 @@ watch(() => [route.query.ch, route.query.q], () => {
       <p class="contents-sub">行业动态与政策速递，免登录浏览；标注快照日期，来源外链仅供溯源。</p>
       <div class="contents-tools">
         <nav class="channel-tabs" role="tablist" aria-label="资讯频道">
-          <button type="button" role="tab" class="channel-tab" :class="{ active: !activeCh }" :aria-selected="!activeCh" @click="navigate('')">
+          <button type="button" role="tab" class="channel-tab" :class="{ active: !activeCh || !channels.length }" :aria-selected="!activeCh || !channels.length" @click="navigate('')">
             全部 <span class="ch-count">{{ allCount }}</span>
           </button>
           <button
@@ -159,8 +162,8 @@ watch(() => [route.query.ch, route.query.q], () => {
 
     <section v-else-if="!articles.length" class="empty-state">
       <span class="empty-ico" aria-hidden="true"><BaseIcon name="doc" :size="24" /></span>
-      <h3>{{ searched ? '没有找到相关资讯' : '这个频道暂时还没有内容' }}</h3>
-      <p>{{ searched ? '试试更换关键词，或切换其他频道看看。' : '运营团队正在整理内容，先看看其他频道吧。' }}</p>
+      <h3>{{ !channels.length ? '频道列表暂时无法加载' : activeCh && !channels.some((c) => c.channelCode === activeCh) ? '这个频道不存在或已下线' : searched ? '没有找到相关资讯' : '这个频道暂时还没有内容' }}</h3>
+      <p>{{ !channels.length ? '稍后重试或刷新页面即可重新拉取频道列表。' : activeCh && !channels.some((c) => c.channelCode === activeCh) ? '请从上方频道重新选择，或直接查看全部资讯。' : searched ? '试试更换关键词，或切换其他频道看看。' : '运营团队正在整理内容，先看看其他频道吧。' }}</p>
       <RouterLink class="btn btn-ghost btn-sm empty-action" to="/contents">查看全部资讯</RouterLink>
     </section>
 

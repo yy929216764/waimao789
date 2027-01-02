@@ -31,6 +31,7 @@ import type { AgentCard, NavCategory, ToolboxCard, ToolboxFacets } from '@/api/t
 import BaseCrumbs from '@/components/base/BaseCrumbs.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
 import { categoryColorClass, formColorVar, formIcon } from '@/utils/category'
+import { pickCode } from '@/utils/deeplink'
 import { formatPoints } from '@/utils/format'
 
 type TabKey = 'agents' | 'toolbox'
@@ -53,6 +54,9 @@ const SORTS = [
   { code: 'rating', name: '评分最高' },
   { code: 'priceAsc', name: '积分从低到高' },
 ] as const
+const COST_CODES = COSTS.map((c) => c.code).filter((code) => code !== '')
+const FORMAT_CODES = FORMATS.map((f) => f.code).filter((code) => code !== '')
+const SORT_CODES = SORTS.map((s) => s.code)
 
 const route = useRoute()
 const router = useRouter()
@@ -69,10 +73,11 @@ const agentsMore = ref(false)
 const agentsFailed = ref('')
 let agentsSeq = 0
 
-const activeCategory = computed(() => String(route.query.cat ?? ''))
-const activeCost = computed(() => String(route.query.cost ?? ''))
-const activeFormat = computed(() => String(route.query.fmt ?? ''))
-const activeSort = computed(() => String(route.query.sort ?? 'popular'))
+const categoryCodes = computed(() => categories.value.map((c) => c.categoryCode))
+const activeCategory = computed(() => pickCode(String(route.query.cat ?? ''), categoryCodes.value))
+const activeCost = computed(() => pickCode(String(route.query.cost ?? ''), COST_CODES))
+const activeFormat = computed(() => pickCode(String(route.query.fmt ?? ''), FORMAT_CODES))
+const activeSort = computed(() => pickCode(String(route.query.sort ?? 'popular'), SORT_CODES, 'popular'))
 /* DEF-ITEMS-01：URL 的 q 是唯一真源，下面两个 ref 只服务输入框（本地未提交态），不参与取数 */
 const urlKeyword = computed(() => String(route.query.q ?? '').trim())
 const agentKeyword = ref(String(route.query.q ?? ''))
@@ -152,9 +157,9 @@ const toolsFailed = ref('')
 const facets = ref<ToolboxFacets | null>(null)
 let toolsSeq = 0
 
-const activeStage = computed(() => String(route.query.stage ?? ''))
-const activeForm = computed(() => String(route.query.form ?? ''))
-const activePriority = computed(() => String(route.query.prio ?? ''))
+const activeStage = computed(() => pickCode(String(route.query.stage ?? ''), facets.value?.stages.map((s) => s.code) ?? []))
+const activeForm = computed(() => pickCode(String(route.query.form ?? ''), facets.value?.forms.map((f) => f.code) ?? []))
+const activePriority = computed(() => pickCode(String(route.query.prio ?? ''), facets.value?.priorities.map((p) => p.code) ?? []))
 const toolKeyword = ref(String(route.query.q ?? ''))
 
 async function loadTools(reset: boolean): Promise<void> {
