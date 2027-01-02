@@ -1,0 +1,23 @@
+[
+ {
+  "caseId": "TC-ROSEC-02",
+  "status": "PASS",
+  "detail": "{\"param\":\"5\",\"expected_over_text\":\"文件大小超过图片上限 5MB\",\"responses\":[{\"size_bytes\":5138022,\"size_mb\":4.9,\"http\":200,\"code\":200,\"msg\":\"操作成功\",\"oss_fileName\":\"present\"},{\"size_bytes\":5242880,\"size_mb\":5,\"http\":200,\"code\":200,\"msg\":\"操作成功\",\"oss_fileName\":\"present\"},{\"size_bytes\":5347737,\"size_mb\":5.1,\"http\":200,\"code\":500,\"msg\":\"文件大小超过图片上限 5MB\",\"oss_fileName\":\"none\"}],\"sys_oss_before\":32,\"sys_oss_after\":34,\"sys_oss_delta_over_size\":1,\"readmark\":\"2027-01-02T14:32:44.685Z\"}",
+  "evidence": [],
+  "ts": "2027-01-02T14:32:44.688Z"
+ },
+ {
+  "caseId": "TC-ROSEC-03b",
+  "status": "PASS",
+  "detail": "{\"purpose\":\"隔离容器 30MB 上限与应用层 200MB 校验：应用层文案在 <30MB 区间可达即证明 TC-ROSEC-03 的拒绝来自容器 multipart 上限\",\"G2\":{\"before\":\"200\",\"set_1_code\":200,\"policy_video_max_after_set\":{\"image\":{\"maxSizeMb\":5,\"extensions\":[\"jpg\",\"jpeg\",\"png\",\"webp\",\"gif\"]},\"video\":{\"maxSizeMb\":1,\"extensions\":[\"mp4\",\"webm\"]},\"ossHosts\":[\"super-trade-fat.oss-cn-beijing.aliyuncs.com\"],\"allowedImageHosts\":[]},\"rollback_code\":200,\"after\":\"200\",\"policy_after_rollback\":{\"image\":{\"maxSizeMb\":5,\"extensions\":[\"jpg\",\"jpeg\",\"png\",\"webp\",\"gif\"]},\"video\":{\"maxSizeMb\":200,\"extensions\":[\"mp4\",\"webm\"]},\"ossHosts\":[\"super-trade-fat.oss-cn-beijing.aliyuncs.com\"],\"allowedImageHosts\":[]}},\"upload_2MB_with_limit_1MB\":{\"http\":200,\"code\":500,\"msg\":\"文件大小超过视频上限 1MB\"},\"expected_text\":\"文件大小超过视频上限 1MB\"}",
+  "evidence": [],
+  "ts": "2027-01-02T14:32:50.430Z"
+ },
+ {
+  "caseId": "TC-ROSEC-11b",
+  "status": "PASS",
+  "detail": "{\"raw_echo_rows\":[],\"oss_config_rows\":[{\"ossConfigId\":\"1\",\"configKey_present\":true,\"endpoint\":\"127.0.0.1:9000\",\"region\":\"\",\"bucketName\":\"ruoyi\",\"accessKey\":\"MASKED(len=4)\",\"secretKey\":\"EMPTY\",\"remark_len\":0},{\"ossConfigId\":\"2\",\"configKey_present\":true,\"endpoint\":\"s3-cn-north-1.qiniucs.com\",\"region\":\"\",\"bucketName\":\"ruoyi\",\"accessKey\":\"MASKED(len=12)\",\"secretKey\":\"EMPTY\",\"remark_len\":0},{\"ossConfigId\":\"3\",\"configKey_present\":true,\"endpoint\":\"oss-cn-beijing.aliyuncs.com\",\"region\":\"\",\"bucketName\":\"super-trade-fat\",\"accessKey\":\"MASKED(len=12)\",\"secretKey\":\"EMPTY\",\"remark_len\":0},{\"ossConfigId\":\"4\",\"configKey_present\":true,\"endpoint\":\"cos.ap-guangzhou.myqcloud.com\",\"region\":\"ap-guangzhou\",\"bucketName\":\"example-1234567890\",\"accessKey\":\"MASKED(len=4)\",\"secretKey\":\"EMPTY\",\"remark_len\":0},{\"ossConfigId\":\"5\",\"configKey_present\":true,\"endpoint\":\"127.0.0.1:9000\",\"region\":\"\",\"bucketName\":\"ruoyi\",\"accessKey\":\"MASKED(len=4)\",\"secretKey\":\"EMPTY\",\"remark_len\":0}],\"agent_list_scan\":{\"LTAI\":0,\"sk\":0,\"bearer\":0,\"key_field_present\":false},\"agent_20010_detail_scan\":{\"LTAI\":0,\"sk\":0,\"bearer\":0,\"key_field_present\":false},\"note\":\"按 G3：基线 /resource/oss/config 若回显 accessKey/secretKey 原文＝P1 判缺陷；此处只报状态与原长，不贴值\"}",
+  "evidence": [],
+  "ts": "2027-01-02T14:32:50.810Z"
+ }
+]

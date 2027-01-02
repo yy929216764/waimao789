@@ -1,0 +1,9 @@
+[
+ {
+  "caseId": "TC-RO2-06",
+  "status": "FAIL",
+  "detail": "{\"method_change\":\"第 1 次判红无效：非白名单域在保存侧即被拒（正文图片地址不在允许范围），无法产生「已入库失败图」；本轮改用白名单 OSS 域内不存在对象 ⇒ 保存通过、渲染期 404\",\"save\":{\"code\":500,\"msg\":\"系统异常，请联系管理员\",\"id\":null},\"read\":null,\"overflow\":null,\"requests\":[],\"anchor\":\"契约 02 §9.3 加载失败兜底 + v1.1.27 §2.13 锚点 txtImgLoadFailed=「图片加载失败」/ txtVideoUnavailable=「视频暂不可用」\",\"readmark\":\"2027-01-02T14:56:43.455Z\",\"ttl_min\":30}",
+  "evidence": [],
+  "ts": "2027-01-02T14:56:43.461Z"
+ }
+]

@@ -1,0 +1,44 @@
+[
+ {
+  "caseId": "TC-ROSEC-11-STORE2",
+  "status": "ERROR",
+  "detail": "Error: EVAL: \"ReferenceError: pl is not defined\\n    at <anonymous>:1:588\\n    at <anonymous>:1:663\\n    at <anonymous>:1:667\"",
+  "evidence": [],
+  "ts": "2027-01-02T14:42:19.225Z"
+ },
+ {
+  "caseId": "TC-ROSEC-07R",
+  "status": "PASS",
+  "detail": "{\"save\":{\"article\":{\"code\":500,\"msg\":\"正文包含不允许的链接协议\",\"id\":null},\"lesson\":{\"code\":500,\"msg\":\"正文包含不允许的链接协议\",\"id\":null}},\"after_click_globals\":{},\"note\":\"保存侧已接受 a[href=javascript:]/iframe[src=javascript:]/a[href=file:] ⇒ 渲染侧为唯一防线，本格为 P0 判定关键\"}",
+  "evidence": [],
+  "ts": "2027-01-02T14:42:22.254Z"
+ },
+ {
+  "caseId": "TC-ROSEC-09",
+  "status": "ERROR",
+  "detail": "SyntaxError: \"[object Object]\" is not valid JSON",
+  "evidence": [],
+  "ts": "2027-01-02T14:42:32.288Z"
+ },
+ {
+  "caseId": "TC-ROSEC-10",
+  "status": "ERROR",
+  "detail": "SyntaxError: \"[object Object]\" is not valid JSON",
+  "evidence": [],
+  "ts": "2027-01-02T14:42:40.407Z"
+ },
+ {
+  "caseId": "TC-ROSEC-12",
+  "status": "ERROR",
+  "detail": "SyntaxError: \"[object Object]\" is not valid JSON",
+  "evidence": [],
+  "ts": "2027-01-02T14:42:48.652Z"
+ },
+ {
+  "caseId": "ROSEC-CLEANUP2",
+  "status": "PASS",
+  "detail": "{\"attempted\":20,\"residual_articles\":[],\"residual_lessons\":[],\"admin_total_after\":13}",
+  "evidence": [],
+  "ts": "2027-01-02T14:43:40.402Z"
+ }
+]

@@ -1,0 +1,182 @@
+[
+ {
+  "caseId": "TC-RO1-01",
+  "status": "PASS",
+  "detail": "{\"flow\":{\"add\":\"OK\",\"title_fill\":\"OK:INPUT\",\"radio\":\"OK:SPAN:文档（Markdown）\",\"md_fill\":\"OK:TEXTAREA\",\"save\":\"OK\",\"save_resp\":200},\"listHas\":true,\"countText\":\"共 4 个有效课时；文档＝Markdown 白名单渲染，视频＝OSS mp4/webm\",\"api_lesson\":{\"id\":\"41046\",\"hasMd\":true,\"videoUrl\":\"absent\"},\"dom\":{\"h2\":1,\"li\":2,\"code\":1,\"blockquote\":1,\"img\":{\"src\":\"https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/2027/01/02/b5d39d819a5a4f8593faa7d8ab1df0d8.png\",\"nw\":640,\"complete\":true},\"viewer\":true,\"aria\":\"课时内容：qa2-E2E文档课时-01\"},\"imgReq\":[{\"u\":\"https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/2027/01/02/\",\"s\":200},{\"u\":\"https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/2027/01/02/\",\"s\":200}],\"clicked\":\"OK\"}",
+  "evidence": [
+   "shots/ro1-01-admin-lesson-saved.png",
+   "shots/ro1-01-portal-lesson-doc.png"
+  ],
+  "ts": "2027-01-02T14:03:40.816Z"
+ },
+ {
+  "caseId": "TC-RO1-02",
+  "status": "PASS",
+  "detail": "{\"upload_resp\":{\"code\":200,\"mediaType\":\"video\",\"ext\":\"mp4\",\"size\":\"20670781\",\"url_host\":\"https://super-trade-fat.oss-cn-beijing.aliyuncs.com\"},\"field_state\":\"替换,移除,上传图片\",\"db_videoUrl\":\"https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/2027/01/02/7a44fdf649544d82a7adde042f7085c7.mp4\",\"video\":{\"src\":\"https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/2027/01/02/7a44fdf649544d82a7adde042f7085c7.mp4\",\"controls\":true,\"playsinline\":true,\"pi_prop\":\"true\",\"preload\":\"metadata\",\"autoplay_attr\":false,\"autoplay\":false,\"poster\":null,\"dur\":222.533333,\"w\":1272,\"h\":480},\"after_play\":{\"paused\":false,\"ct\":3.868393,\"net\":1,\"err\":null},\"api_dur\":482}",
+  "evidence": [
+   "shots/ro1-01-admin-lesson-saved.png",
+   "shots/ro1-01-portal-lesson-doc.png",
+   "shots/ro1-02-admin-video-uploaded.png",
+   "shots/ro1-02-portal-player.png"
+  ],
+  "ts": "2027-01-02T14:04:04.742Z"
+ },
+ {
+  "caseId": "TC-RO1-03",
+  "status": "PASS",
+  "detail": "{\"first_read\":[{\"attr\":false,\"autoplay\":false,\"paused\":true,\"ct\":0}],\"after_reload\":[{\"attr\":false,\"autoplay\":false,\"paused\":true,\"ct\":0}]}",
+  "evidence": [
+   "shots/ro1-01-admin-lesson-saved.png",
+   "shots/ro1-01-portal-lesson-doc.png",
+   "shots/ro1-02-admin-video-uploaded.png",
+   "shots/ro1-02-portal-player.png",
+   "shots/ro1-03-no-autoplay.png"
+  ],
+  "ts": "2027-01-02T14:04:25.788Z"
+ },
+ {
+  "caseId": "TC-RO1-04",
+  "status": "PASS",
+  "detail": "{\"before\":[\"qa2-文档课时A（含OSS图片）\",\"qa2-视频课时B（OSS mp4）\",\"qa2-文档课时C（待排序）\",\"qa2-E2E文档课时-01\",\"qa2-E2E视频课时-02\"],\"clicked\":\"CLICKED_UP_FROM:qa2-E2E视频课时-02\",\"toast\":\"课时顺序已更新 | 课时顺序已更新 | 14 / 200\",\"resp\":\"{\\\"code\\\":200,\\\"msg\\\":\\\"操作成功\\\"}\",\"admin_after\":[\"qa2-文档课时A（含OSS图片）\",\"qa2-视频课时B（OSS mp4）\",\"qa2-文档课时C（待排序）\",\"qa2-E2E视频课时-02\",\"qa2-E2E文档课时-01\"],\"portal_order\":[\"qa2-文档课时A（含OSS图片）\",\"qa2-视频课时B（OSS mp4）\",\"qa2-文档课时C（待排序）\",\"qa2-E2E视频课时-02\",\"qa2-E2E文档课时-01\"],\"portal_order_norm\":[\"qa2-\",\"qa2-\",\"qa2-\",\"qa2-E2E\",\"qa2-E2E\"],\"api_sorts\":[1,2,3,4,5],\"api_order\":[\"qa2-文档课时A（含OSS图片）\",\"qa2-视频课时B（OSS mp4）\",\"qa2-文档课时C（待排序）\",\"qa2-E2E视频课时-02\",\"qa2-E2E文档课时-01\"],\"lessonCount\":5,\"api_rows\":5}",
+  "evidence": [
+   "shots/ro1-01-admin-lesson-saved.png",
+   "shots/ro1-01-portal-lesson-doc.png",
+   "shots/ro1-02-admin-video-uploaded.png",
+   "shots/ro1-02-portal-player.png",
+   "shots/ro1-03-no-autoplay.png"
+  ],
+  "ts": "2027-01-02T14:04:33.360Z"
+ },
+ {
+  "caseId": "TC-RO1-06",
+  "status": "PASS",
+  "detail": "{\"uploaded\":\"https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/2027/01/02/93f731c585424fe49798401a67a9138b.png\",\"api_detail_cover\":\"https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/2027/01/02/93f731c585424fe49798401a67a9138b.png\",\"api_card_cover\":\"https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/2027/01/02/93f731c585424fe49798401a67a9138b.png\",\"portal_detail_imgs\":[\"https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/2027/01/02/93f731c585424fe49798401a67a9138b.png\",\"https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/2027/01/02/b5d39d819a5a4f8593faa7d8ab1df0d8.png\"],\"portal_card_img\":\"https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/2027/01/02/93f731c585424fe49798401a67a9138b.png\",\"home_oss_imgs\":[],\"save_resp\":\"{\\\"total\\\":7,\\\"rows\\\":[{\\\"id\\\":\\\"1\\\",\\\"courseName\\\":\\\"跨境出海第一步：市场选择与验证\\\",\",\"seed_cover_value\":\"users\",\"seed_page_images\":[],\"seed_fallback\":{\"fallback\":8,\"emptySrcImg\":0},\"seed_outbound_reqs\":[]}",
+  "evidence": [
+   "shots/ro1-01-admin-lesson-saved.png",
+   "shots/ro1-01-portal-lesson-doc.png",
+   "shots/ro1-02-admin-video-uploaded.png",
+   "shots/ro1-02-portal-player.png",
+   "shots/ro1-03-no-autoplay.png",
+   "shots/ro1-06-course-cover-uploaded.png"
+  ],
+  "ts": "2027-01-02T14:05:01.998Z"
+ },
+ {
+  "caseId": "TC-RO1-07",
+  "status": "PASS",
+  "detail": "{\"api_cases\":[{\"name\":\"title空\",\"code\":500,\"msg\":\"课时标题不能为空\",\"expect\":\"课时标题不能为空\",\"hit\":true},{\"name\":\"title201\",\"code\":500,\"msg\":\"课时标题超出长度上限 200\",\"expect\":\"课时标题超出长度上限 200\",\"hit\":true},{\"name\":\"形态非法\",\"code\":500,\"msg\":\"内容形态不合法\",\"expect\":\"内容形态不合法\",\"hit\":true},{\"name\":\"正文空白\",\"code\":500,\"msg\":\"文档正文不能为空\",\"expect\":\"文档正文不能为空\",\"hit\":true},{\"name\":\"视频地址空\",\"code\":500,\"msg\":\"视频地址不能为空\",\"expect\":\"视频地址不能为空\",\"hit\":true},{\"name\":\"明文http\",\"code\":500,\"msg\":\"视频地址须为 OSS 上传的 mp4/webm 地址\",\"expect\":\"视频地址须为 OSS 上传的 mp4/webm 地址\",\"hit\":true},{\"name\":\"mov扩展名\",\"code\":500,\"msg\":\"视频地址须为 OSS 上传的 mp4/webm 地址\",\"expect\":\"视频地址须为 OSS 上传的 mp4/webm 地址\",\"hit\":true},{\"name\":\"时长0\",\"code\":500,\"msg\":\"视频时长不合法\",\"expect\":\"视频时长不合法\",\"hit\":true},{\"name\":\"时长-1\",\"code\":500,\"msg\":\"视频时长不合法\",\"expect\":\"视频时长不合法\",\"hit\":true},{\"name\":\"ossId不存在\",\"code\":500,\"msg\":\"视频文件不存在\",\"expect\":\"视频文件不存在\",\"hit\":true},{\"name\":\"封面非OSS\",\"code\":500,\"msg\":\"封面须为 OSS 上传的图片地址\",\"expect\":\"封面须为 OSS 上传的图片地址\",\"hit\":true},{\"name\":\"课程不存在\",\"code\":601,\"msg\":\"课程不存在或已删除\",\"expect\":\"601 课程不存在或已删除\",\"hit\":true}],\"ui_form_validation\":[{\"title_blank\":[],\"resp\":\"{\\\"code\\\":500,\\\"msg\\\":\\\"课时标题不能为空\\\"}\",\"dialog_still_open\":true,\"value_kept\":true}]}",
+  "evidence": [
+   "shots/ro1-01-admin-lesson-saved.png",
+   "shots/ro1-01-portal-lesson-doc.png",
+   "shots/ro1-02-admin-video-uploaded.png",
+   "shots/ro1-02-portal-player.png",
+   "shots/ro1-03-no-autoplay.png",
+   "shots/ro1-06-course-cover-uploaded.png"
+  ],
+  "ts": "2027-01-02T14:05:19.638Z"
+ },
+ {
+  "caseId": "TC-RO1-08",
+  "status": "PASS",
+  "detail": "{\"miss_one\":{\"code\":500,\"msg\":\"课时排序数据不合法\"},\"foreign_id\":{\"code\":500,\"msg\":\"课时排序数据不合法\"},\"order_unchanged\":true}",
+  "evidence": [
+   "shots/ro1-01-admin-lesson-saved.png",
+   "shots/ro1-01-portal-lesson-doc.png",
+   "shots/ro1-02-admin-video-uploaded.png",
+   "shots/ro1-02-portal-player.png",
+   "shots/ro1-03-no-autoplay.png",
+   "shots/ro1-06-course-cover-uploaded.png"
+  ],
+  "ts": "2027-01-02T14:05:21.853Z"
+ },
+ {
+  "caseId": "TC-RO1-05",
+  "status": "PASS",
+  "detail": "{\"created\":\"41048\",\"del_click\":\"OK\",\"confirm\":\"OK::删除课时 确定删除课时「qa2-E2E待删课时」？仅解除引用，OSS 文件与 sys_oss 记录不物理删除。 取消 确认删除\",\"admin_list_gone\":true,\"portal_gone\":true,\"oss_url_status_after_delete\":200,\"audit_log_rows\":[\" 下架 AI 智能体 修改 周予安 研发部门 PUT /portal/admin/agent/publishStatus 10.8.2.16 内网IP 正常 19ms 2026-1\",\" 上架 AI 智能体 修改 周予安 研发部门 PUT /portal/admin/agent/publishStatus 10.8.2.16 内网IP 正常 22ms 2026-1\",\" 调整用户积分 修改 周予安 研发部门 POST /portal/admin/credit/adjust 10.8.2.16 内网IP 正常 41ms 2026-12-31 10:\",\" 修改积分规则 修改 周予安 研发部门 PUT /portal/admin/rule 10.8.2.16 内网IP 正常 28ms 2026-12-31 10:01:00 详情 删\",\" 用户登录 其他 周予安 研发部门 POST /auth/login 10.8.2.16 内网IP 正常 35ms 2027-01-01 09:02:00 详情 删除\",\" 课程课时 删除 admin 研发部门 DELETE /portal/admin/course/12/lesson/41048 192.168.31.114 内网IP 正常 165\",\" 课程课时 新增 admin 研发部门 POST /portal/admin/course/12/lesson 192.168.31.114 内网IP 正常 208ms 2027-\",\" 课程课时 修改 admin 研发部门 PUT /portal/admin/course/12/lesson/sort 192.168.31.114 内网IP 异常 57ms 20\"]}",
+  "evidence": [
+   "shots/ro1-01-admin-lesson-saved.png",
+   "shots/ro1-01-portal-lesson-doc.png",
+   "shots/ro1-02-admin-video-uploaded.png",
+   "shots/ro1-02-portal-player.png",
+   "shots/ro1-03-no-autoplay.png",
+   "shots/ro1-06-course-cover-uploaded.png",
+   "shots/ro1-05-audit-log-list.png"
+  ],
+  "ts": "2027-01-02T14:05:42.567Z"
+ },
+ {
+  "caseId": "TC-RO1-11",
+  "status": "PASS",
+  "detail": "{\"flow\":{\"add\":\"OK\",\"title_fill\":\"OK:INPUT\",\"radio\":\"OK:SPAN:文档（Markdown）\",\"md_fill\":\"OK:TEXTAREA\",\"save\":\"OK\",\"err\":[]},\"created_by_ui\":true,\"negative_saves\":[{\"tag\":\"javascript:\",\"resp\":\"{\\\"code\\\":200,\\\"msg\\\":\\\"操作成功\\\",\\\"data\\\":[{\\\"id\\\":\\\"41028\\\",\\\"courseId\\\":\\\"12\\\",\\\"lessonTitle\\\":\\\"qa2-文档课时A（含OSS图片）\\\",\\\"contentType\\\":\\\"0\\\",\\\"contentMd\\\":\\\"# qa2 文档课时A\\\\n\\\\n![示意配图](https://s\",\"still_open\":1},{\"tag\":\"http 明文\",\"resp\":\"{\\\"code\\\":200,\\\"msg\\\":\\\"操作成功\\\",\\\"data\\\":[{\\\"id\\\":\\\"41028\\\",\\\"courseId\\\":\\\"12\\\",\\\"lessonTitle\\\":\\\"qa2-文档课时A（含OSS图片）\\\",\\\"contentType\\\":\\\"0\\\",\\\"contentMd\\\":\\\"# qa2 文档课时A\\\\n\\\\n![示意配图](https://s\",\"still_open\":1},{\"tag\":\"data:\",\"resp\":\"{\\\"code\\\":200,\\\"msg\\\":\\\"操作成功\\\",\\\"data\\\":[{\\\"id\\\":\\\"41028\\\",\\\"courseId\\\":\\\"12\\\",\\\"lessonTitle\\\":\\\"qa2-文档课时A（含OSS图片）\\\",\\\"contentType\\\":\\\"0\\\",\\\"contentMd\\\":\\\"# qa2 文档课时A\\\\n\\\\n![示意配图](https://s\",\"still_open\":1}],\"lesson_md_head\":\"### 附件区\\n\\n[课件下载.pdf](https://super-trade-fat.oss-cn-beijing.a\",\"anchors\":[{\"href\":\"https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/2027/01/02/f9ed22f350314f08a5d1e4f5977285ae.pdf\",\"rel\":\"noopener noreferrer nofollow\",\"target\":\"_blank\",\"text\":\"课件下载.pdf\"},{\"href\":\"https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/2027/01/02/f9ed22f350314f08a5d1e4f5977285ae.mp4\",\"rel\":\"noopener noreferrer nofollow\",\"target\":\"_blank\",\"text\":\"视频资料\"}],\"viewer_aria\":\"课时内容：qa2-E2E附件链接课时\",\"pdf_object_status\":404,\"video_object_status\":200,\"javascript_link_present\":false,\"plain_http_link_present\":false}",
+  "evidence": [
+   "shots/ro1-01-admin-lesson-saved.png",
+   "shots/ro1-01-portal-lesson-doc.png",
+   "shots/ro1-02-admin-video-uploaded.png",
+   "shots/ro1-02-portal-player.png",
+   "shots/ro1-03-no-autoplay.png",
+   "shots/ro1-06-course-cover-uploaded.png",
+   "shots/ro1-05-audit-log-list.png",
+   "shots/ro1-11-attachment-links.png"
+  ],
+  "ts": "2027-01-02T14:06:22.449Z"
+ },
+ {
+  "caseId": "TC-RO1-10",
+  "status": "PASS",
+  "detail": "{\"guest_token\":{\"token\":null},\"invoke_reqs\":0,\"http_401\":[],\"course12\":{\"items\":7,\"doc\":true},\"nav\":{\"loginEntry\":true,\"hasMeToken\":false},\"course3\":{\"lessons_section\":0,\"badge_text\":\"暂无课时\",\"outline_items\":5,\"body_has_outline\":true},\"course3_lessons_section\":{\"empty_area_text\":null}}",
+  "evidence": [
+   "shots/ro1-01-admin-lesson-saved.png",
+   "shots/ro1-01-portal-lesson-doc.png",
+   "shots/ro1-02-admin-video-uploaded.png",
+   "shots/ro1-02-portal-player.png",
+   "shots/ro1-03-no-autoplay.png",
+   "shots/ro1-06-course-cover-uploaded.png",
+   "shots/ro1-05-audit-log-list.png",
+   "shots/ro1-11-attachment-links.png",
+   "shots/ro1-10-guest-lessons.png",
+   "shots/ro1-10-course3-empty-badge.png"
+  ],
+  "ts": "2027-01-02T14:06:30.098Z"
+ },
+ {
+  "caseId": "TC-RO1-09",
+  "status": "PASS",
+  "detail": "{\"unpublish\":200,\"api_offline\":{\"code\":601,\"msg\":\"该课程已下线或不存在\"},\"offline_page\":{\"h2\":\"未找到这门课程\",\"fail_dom\":3,\"lessons\":0,\"text\":\"跳到主要内容 EZTRAVIA 跨境服务门户 首页 资源导航 AI 工具 资讯 公开课程 搜索全站内容 Ctrl K 登录 / 注册 首页 公开课程 未找到这门课程 课程可能已下线，或链接已失效。 浏览公开课程 返回首页 EZTRAVIA 易运盈 EZTRAVIA 是面向跨境从业者的服务门户：资源导航汇总常用站点，AI 工具在站内直接使用，资讯与公开课程持续更新。 失败自动退回 探索 资源导航 A\"},\"fe_wording_echoes_backend_msg\":false,\"OBS\":\"前台失败态文案为静态「未找到这门课程 / 课程可能已下线，或链接已失效。」，未直透后端 msg「该课程已下线或不存在」——按用例判点（601+失败态+零残留+零媒体请求+390 无溢出）仍成立，文案一致性交 UI/PM 判级（DEF-UI08-01 同族观察项）\",\"media_reqs_on_fail\":0,\"notfound_page\":{\"text\":\"跳到主要内容 EZTRAVIA 跨境服务门户 首页 资源导航 AI 工具 资讯 公开课程 搜索全站内容 Ctrl K 登录 / 注册 首页 公开课程 未找到这门课程 课程可能已下线，或链接已失效。 浏览公开课程 返回首页 EZTRAVIA 易运盈 EZTRAVIA 是面向跨境从业者的服务门户：资源导航汇总常用站点，AI 工具在站内直接使用，资讯与公开课程持续更新。 失败自动退回 探索 资源导航 A\",\"fail_dom\":3,\"prev_lessons_left\":0},\"overflow_390\":0,\"republished_ok\":200}",
+  "evidence": [
+   "shots/ro1-01-admin-lesson-saved.png",
+   "shots/ro1-01-portal-lesson-doc.png",
+   "shots/ro1-02-admin-video-uploaded.png",
+   "shots/ro1-02-portal-player.png",
+   "shots/ro1-03-no-autoplay.png",
+   "shots/ro1-06-course-cover-uploaded.png",
+   "shots/ro1-05-audit-log-list.png",
+   "shots/ro1-11-attachment-links.png",
+   "shots/ro1-10-guest-lessons.png",
+   "shots/ro1-10-course3-empty-badge.png",
+   "shots/ro1-09-offline-601.png",
+   "shots/ro1-09-notfound-601.png"
+  ],
+  "ts": "2027-01-02T14:06:42.562Z"
+ },
+ {
+  "caseId": "TC-RO1-12",
+  "status": "PASS",
+  "detail": "{\"admin_list_col\":[{\"name\":\"globe 跨境出海第一步：市场选择与验证 \",\"n\":3},{\"name\":\"calculator FOB 报价与利润试算\",\"n\":2},{\"name\":\"users 海外经销商开发与筛选 从检索词到\",\"n\":0},{\"name\":\"chart 跨境店铺结算与广告复盘 看清店铺\",\"n\":0},{\"name\":\"shieldCheck 出口单证与合规资料检\",\"n\":0},{\"name\":\"sparkles AI 工具辅助跨境日常工作\",\"n\":0},{\"name\":\"qa2-课时链路验证课 文档+视频课时 QA\",\"n\":7},{\"name\":\"1 qa2-文档课时A（含OSS图片） 文档\",\"n\":null},{\"name\":\"2 qa2-视频课时B（OSS mp4） 视\",\"n\":null},{\"name\":\"3 qa2-文档课时C（待排序） 文档 无封\",\"n\":null},{\"name\":\"4 qa2-E2E视频课时-02 视频 · \",\"n\":null},{\"name\":\"5 qa2-E2E文档课时-01 文档 无封\",\"n\":null},{\"name\":\"6 qa2-E2E附件链接课时 文档 无封面\",\"n\":null},{\"name\":\"7 qa2-E2E反例-http 明文 文档\",\"n\":null}],\"portal_cards\":[{\"name\":\"跨境出海第一步：市场选择与验证 用可核对\",\"text\":\"3 节\"},{\"name\":\"跨境出海第一步：市场选择与验证 用可核对\",\"text\":\"3 节\"},{\"name\":\"FOB 报价与利润试算 把成本、运费和汇\",\"text\":\"2 节\"},{\"name\":\"FOB 报价与利润试算 把成本、运费和汇\",\"text\":\"2 节\"},{\"name\":\"海外经销商开发与筛选 从检索词到候选清单\",\"text\":\"暂无课时\"},{\"name\":\"海外经销商开发与筛选 从检索词到候选清单\",\"text\":\"暂无课时\"},{\"name\":\"跨境店铺结算与广告复盘 看清店铺到底赚不\",\"text\":\"暂无课时\"},{\"name\":\"跨境店铺结算与广告复盘 看清店铺到底赚不\",\"text\":\"暂无课时\"}],\"per_course\":[{\"id\":1,\"db_active_rows\":3,\"api_public_lessonCount\":3,\"api_public_len_lessons\":3,\"api_admin_lessonCount\":3,\"portal_badge\":\"3 课时\",\"portal_pills\":[\"入门\",\"3 课时\"],\"portal_dom_items\":3},{\"id\":2,\"db_active_rows\":2,\"api_public_lessonCount\":2,\"api_public_len_lessons\":2,\"api_admin_lessonCount\":2,\"portal_badge\":\"2 课时\",\"portal_pills\":[\"进阶\",\"2 课时\"],\"portal_dom_items\":2},{\"id\":3,\"db_active_rows\":0,\"api_public_lessonCount\":0,\"api_public_len_lessons\":0,\"api_admin_lessonCount\":0,\"portal_badge\":\"暂无课时\",\"portal_pills\":[\"进阶\",\"暂无课时\"],\"portal_dom_items\":0},{\"id\":4,\"db_active_rows\":0,\"api_public_lessonCount\":0,\"api_public_len_lessons\":0,\"api_admin_lessonCount\":0,\"portal_badge\":\"暂无课时\",\"portal_pills\":[\"进阶\",\"暂无课时\"],\"portal_dom_items\":0},{\"id\":5,\"db_active_rows\":0,\"api_public_lessonCount\":0,\"api_public_len_lessons\":0,\"api_admin_lessonCount\":0,\"portal_badge\":\"暂无课时\",\"portal_pills\":[\"进阶\",\"暂无课时\"],\"portal_dom_items\":0},{\"id\":6,\"db_active_rows\":0,\"api_public_lessonCount\":0,\"api_public_len_lessons\":0,\"api_admin_lessonCount\":0,\"portal_badge\":\"暂无课时\",\"portal_pills\":[\"入门\",\"暂无课时\"],\"portal_dom_items\":0},{\"id\":12,\"db_active_rows\":7,\"api_public_lessonCount\":7,\"api_public_len_lessons\":7,\"api_admin_lessonCount\":7,\"portal_badge\":\"7 课时\",\"portal_pills\":[\"入门\",\"7 课时\"],\"portal_dom_items\":7}]}",
+  "evidence": [
+   "shots/ro1-01-admin-lesson-saved.png",
+   "shots/ro1-01-portal-lesson-doc.png",
+   "shots/ro1-02-admin-video-uploaded.png",
+   "shots/ro1-02-portal-player.png",
+   "shots/ro1-03-no-autoplay.png",
+   "shots/ro1-06-course-cover-uploaded.png",
+   "shots/ro1-05-audit-log-list.png",
+   "shots/ro1-11-attachment-links.png",
+   "shots/ro1-10-guest-lessons.png",
+   "shots/ro1-10-course3-empty-badge.png",
+   "shots/ro1-09-offline-601.png",
+   "shots/ro1-09-notfound-601.png",
+   "shots/ro1-12-portal-cards-badge.png"
+  ],
+  "ts": "2027-01-02T14:07:15.725Z"
+ }
+]

@@ -1,0 +1,65 @@
+[
+ {
+  "caseId": "TC-ROSEC-01",
+  "status": "PASS",
+  "detail": "{\"sent_as_html_disguised_png\":\"image/png\",\"responses\":[{\"file\":\"qa2-bad.svg\",\"sent_mime\":\"image/svg+xml\",\"http\":200,\"code\":500,\"msg\":\"不支持的文件类型，仅支持图片 jpg,jpeg,png,webp,gif 或视频 mp4,webm\",\"exact_text\":true},{\"file\":\"qa2-bad.exe\",\"sent_mime\":\"application/x-msdownload\",\"http\":200,\"code\":500,\"msg\":\"不支持的文件类型，仅支持图片 jpg,jpeg,png,webp,gif 或视频 mp4,webm\",\"exact_text\":true},{\"file\":\"qa2-bad.txt\",\"sent_mime\":\"text/plain\",\"http\":200,\"code\":500,\"msg\":\"不支持的文件类型，仅支持图片 jpg,jpeg,png,webp,gif 或视频 mp4,webm\",\"exact_text\":true},{\"file\":\"qa2-bad.html\",\"sent_mime\":\"image/png\",\"http\":200,\"code\":500,\"msg\":\"不支持的文件类型，仅支持图片 jpg,jpeg,png,webp,gif 或视频 mp4,webm\",\"exact_text\":true}],\"sys_oss_before\":32,\"sys_oss_after\":32,\"sys_oss_delta\":0,\"contract_text\":\"不支持的文件类型，仅支持图片 jpg,jpeg,png,webp,gif 或视频 mp4,webm\"}",
+  "evidence": [
+   "rosec-params.json"
+  ],
+  "ts": "2027-01-02T14:30:55.495Z"
+ },
+ {
+  "caseId": "TC-ROSEC-02",
+  "status": "ERROR",
+  "detail": "RangeError [ERR_OUT_OF_RANGE]: The value of \"offset\" is out of range. It must be >= 0 and <= 21. Received 24",
+  "evidence": [
+   "rosec-params.json"
+  ],
+  "ts": "2027-01-02T14:30:55.495Z"
+ },
+ {
+  "caseId": "TC-ROSEC-03",
+  "status": "FAIL",
+  "detail": "{\"param_video_maxSizeMb\":\"200\",\"container_limit_evidence\":\"docs: code/ruoyi-ai/ruoyi-admin/src/main/resources/application.yml:125 max-file-size=30MB / :127 max-request-size=40MB\",\"upload_31mb_contract_legal\":{\"http\":200,\"code\":500,\"msg\":\"系统异常，请联系管理员\",\"transport_error\":null},\"G2\":{\"before\":\"200\",\"set_20_code\":200,\"rollback_code\":200,\"after\":\"200\"},\"upload_31mb_with_limit_20\":{\"http\":200,\"code\":500,\"msg\":\"系统异常，请联系管理员\"},\"app_level_text_reachable\":false,\"finding\":\"契约默认 video.maxSizeMb=200，但容器 max-file-size=30MB 先行拦截 ⇒ 30–200MB 区间视频无法上传，且「文件大小超过视频上限 200MB」逐字文案在生产参数下不可达\"}",
+  "evidence": [
+   "rosec-params.json"
+  ],
+  "ts": "2027-01-02T14:31:04.446Z"
+ },
+ {
+  "caseId": "TC-ROSEC-04",
+  "status": "PASS",
+  "detail": "{\"no_file\":{\"code\":500,\"msg\":\"上传文件不能为空\"},\"zero_byte\":{\"code\":500,\"msg\":\"上传文件不能为空\"},\"bizType_lesson\":{\"code\":500,\"msg\":\"业务类型不合法\",\"accepted_by_impl\":false},\"bizType_empty\":{\"code\":500,\"msg\":\"业务类型不合法\"},\"bizType_missing\":{\"code\":500,\"msg\":\"业务类型不合法\"},\"bizType_bogus\":{\"code\":500,\"msg\":\"业务类型不合法\"},\"control_article\":{\"code\":200,\"url\":\"https://super-trade-fat.oss-cn-beijing.a\"}}",
+  "evidence": [
+   "rosec-params.json"
+  ],
+  "ts": "2027-01-02T14:31:12.963Z"
+ },
+ {
+  "caseId": "TC-ROSEC-05",
+  "status": "PASS",
+  "detail": "{\"account\":\"qa2-lowpriv\",\"roleKey\":\"auditor\",\"login\":200,\"upload_course\":{\"http\":200,\"code\":403,\"msg\":\"没有访问权限，请联系管理员授权\"},\"upload_article\":{\"http\":200,\"code\":403,\"msg\":\"没有访问权限，请联系管理员授权\"},\"lesson_write\":{\"http\":200,\"code\":403,\"msg\":\"没有访问权限，请联系管理员授权\"},\"article_write\":{\"http\":200,\"code\":403,\"msg\":\"没有访问权限，请联系管理员授权\"},\"sys_oss_delta\":0,\"readmark\":\"2027-01-02T14:31:18.724Z\"}",
+  "evidence": [
+   "rosec-params.json"
+  ],
+  "ts": "2027-01-02T14:31:18.724Z"
+ },
+ {
+  "caseId": "TC-ROSEC-06",
+  "status": "PASS",
+  "detail": "{\"portal_login_code\":200,\"portal_token_len\":392,\"upload\":{\"http\":200,\"code\":401,\"msg\":\"请先登录\"},\"lesson_add\":{\"http\":200,\"code\":403,\"msg\":\"没有访问权限，请联系管理员授权\"},\"admin_list_with_portal_token\":{\"http\":200,\"code\":403,\"msg\":\"没有访问权限，请联系管理员授权\"},\"admin_list_anon\":{\"http\":200,\"code\":401},\"admin_token_on_public\":{\"http\":200,\"courses\":0},\"sys_oss_delta\":0}",
+  "evidence": [
+   "rosec-params.json"
+  ],
+  "ts": "2027-01-02T14:31:23.272Z"
+ },
+ {
+  "caseId": "TC-ROSEC-11",
+  "status": "FAIL",
+  "detail": "{\"regex\":[\"LTAI=\\\\bLTAI[A-Za-z0-9]{4,}\\\\b\",\"SK_PREFIX=\\\\bsk-[A-Za-z0-9]{8,}\\\\b\",\"HEX32=(^|[^0-9a-zA-Z])[0-9a-f]{32}(?![0-9a-zA-Z])\",\"BEARER=Bearer\\\\s+(?!YOUR_API_KEY)[A-Za-z0-9+/_\\\\-.~]{24,}\"],\"per_surface\":{\"POST_/portal/admin/media/upload\":{\"LTAI\":{\"count\":0,\"paths\":[]},\"SK_PREFIX\":{\"count\":0,\"paths\":[]},\"HEX32\":{\"count\":1,\"paths\":[\"data.url\"]},\"BEARER\":{\"count\":0,\"paths\":[]}},\"GET_/portal/public/media/policy\":{\"LTAI\":{\"count\":0,\"paths\":[]},\"SK_PREFIX\":{\"count\":0,\"paths\":[]},\"HEX32\":{\"count\":0,\"paths\":[]},\"BEARER\":{\"count\":0,\"paths\":[]}},\"GET_/portal/admin/course/12/lesson/list\":{\"LTAI\":{\"count\":0,\"paths\":[]},\"SK_PREFIX\":{\"count\":0,\"paths\":[]},\"HEX32\":{\"count\":9,\"paths\":[\"data[0].contentMd\",\"data[0].cover\",\"data[1].videoUrl\",\"data[1].cover\",\"data[3].videoUrl\",\"data[4].contentMd\"]},\"BEARER\":{\"count\":0,\"paths\":[]}},\"GET_lesson_detail\":{\"LTAI\":{\"count\":0,\"paths\":[]},\"SK_PREFIX\":{\"count\":0,\"paths\":[]},\"HEX32\":{\"count\":3,\"paths\":[\"data.contentMd\",\"data.cover\"]},\"BEARER\":{\"count\":0,\"paths\":[]}},\"GET_article_edit_echo\":{\"LTAI\":{\"count\":0,\"paths\":[]},\"SK_PREFIX\":{\"count\":0,\"paths\":[]},\"HEX32\":{\"count\":3,\"paths\":[\"data.cover\",\"data.content\"]},\"BEARER\":{\"count\":0,\"paths\":[]}},\"GET_agent_list\":{\"LTAI\":{\"count\":0,\"paths\":[]},\"SK_PREFIX\":{\"count\":0,\"paths\":[]},\"HEX32\":{\"count\":0,\"paths\":[]},\"BEARER\":{\"count\":0,\"paths\":[]}},\"GET_agent_20010_detail\":{\"LTAI\":{\"count\":0,\"paths\":[]},\"SK_PREFIX\":{\"count\":0,\"paths\":[]},\"HEX32\":{\"count\":0,\"paths\":[]},\"BEARER\":{\"count\":0,\"paths\":[]}},\"GET_operlog_list\":{\"LTAI\":{\"count\":0,\"paths\":[]},\"SK_PREFIX\":{\"count\":0,\"paths\":[]},\"HEX32\":{\"count\":2,\"paths\":[\"rows[5].jsonResult\",\"rows[8].jsonResult\"]},\"BEARER\":{\"count\":0,\"paths\":[]}},\"GET_portal_points_records\":{\"LTAI\":{\"count\":0,\"paths\":[]},\"SK_PREFIX\":{\"count\":0,\"paths\":[]},\"HEX32\":{\"count\":0,\"paths\":[]},\"BEARER\":{\"count\":0,\"paths\":[]}}},\"portal_faces_total_hits\":16,\"operlog_hits\":{\"LTAI\":{\"count\":0,\"paths\":[]},\"SK_PREFIX\":{\"count\":0,\"paths\":[]},\"HEX32\":{\"count\":2,\"paths\":[\"rows[5].jsonResult\",\"rows[8].jsonResult\"]},\"BEARER\":{\"count\":0,\"paths\":[]}},\"baseline_oss_config\":{\"http\":200,\"code\":200,\"mask_state\":{\"endpoint\":\"127.0.0.1:9000\",\"accessKey\":\"MASKED(len=4)\",\"secretKey\":\"RAW(len=0)\"},\"hits\":{\"LTAI\":{\"count\":0,\"paths\":[]},\"SK_PREFIX\":{\"count\":0,\"paths\":[]},\"HEX32\":{\"count\":0,\"paths\":[]},\"BEARER\":{\"count\":0,\"paths\":[]}}},\"note\":\"HEX32 命中若全部落在 OSS 对象名/URL 字段，属文件名哈希而非密钥，判读结论见 per_surface.paths；禁止贴值（QA 红线）\",\"readmark\":\"2027-01-02T14:31:26.548Z\"}",
+  "evidence": [
+   "rosec-params.json"
+  ],
+  "ts": "2027-01-02T14:31:26.548Z"
+ }
+]

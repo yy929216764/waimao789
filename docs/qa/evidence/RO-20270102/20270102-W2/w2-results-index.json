@@ -1,0 +1,507 @@
+{
+ "window": "R-QA2-W2",
+ "code_head": "02a379e",
+ "portal_target": "http://192.168.31.114:5185",
+ "admin_target": "http://192.168.31.114:5188",
+ "built_at": "2027-01-02T15:01:53.495Z",
+ "counts": {
+  "executed": 43,
+  "pass": 35,
+  "fail": 4,
+  "obs": 3,
+  "block": 1,
+  "blocked_not_run": 22
+ },
+ "results": [
+  {
+   "caseId": "RECHECK-CLEANUP",
+   "status": "PASS",
+   "src": "w2-rosec-recheck.json",
+   "ts": "2027-01-02T14:48:47.392Z",
+   "reason_or_note": null,
+   "detail_head": "{\"article_total\":13,\"residual\":[]}"
+  },
+  {
+   "caseId": "ROSEC-CLEANUP",
+   "status": "SUPERSEDED",
+   "src": "w2-rosec-ui.json",
+   "ts": "2027-01-02T14:39:24.557Z",
+   "reason_or_note": "由 ROSEC-CLEANUP2/3 取代（首轮未先下架导致删除失败）",
+   "detail_head": "{\"deleted\":9,\"residual_articles\":[\"40\",\"36\",\"35\",\"34\",\"33\",\"32\",\"31\",\"26\",\"25\",\"24\",\"23\",\"22\"],\"residual_lessons\":[\"41047\",\"41046\",\"41049\",\"41050\"]}"
+  },
+  {
+   "caseId": "ROSEC-CLEANUP2",
+   "status": "PASS",
+   "src": "w2-rosec-ui2.json",
+   "ts": "2027-01-02T14:43:40.402Z",
+   "reason_or_note": "residual 0",
+   "detail_head": "{\"attempted\":20,\"residual_articles\":[],\"residual_lessons\":[],\"admin_total_after\":13}"
+  },
+  {
+   "caseId": "ROSEC-CLEANUP3",
+   "status": "PASS",
+   "src": "w2-rosec-ui3.json",
+   "ts": "2027-01-02T14:46:07.671Z",
+   "reason_or_note": "residual 0，article_total=13，课 12 课时 3 行",
+   "detail_head": "{\"attempted\":6,\"residual_articles\":[],\"residual_lessons\":[],\"article_total_after\":13,\"course12_lesson_rows\":3}"
+  },
+  {
+   "caseId": "ROSEC-SESSION",
+   "status": "INFO",
+   "src": "w2-rosec-ui.json",
+   "ts": "2027-01-02T14:37:09.672Z",
+   "reason_or_note": "后台 UI 登录取会话 token",
+   "detail_head": "{\"admin_ui_login\":{\"hash\":\"#/dashboard\",\"title\":\"运营概览\"},\"hash_now\":\"#/dashboard\",\"token_len\":401,\"clientid_from_storage\":\"e5cd7e..\"}"
+  },
+  {
+   "caseId": "TC-RO1-01",
+   "status": "PASS",
+   "src": "w2-ro1-results.json",
+   "ts": "2027-01-02T14:03:40.816Z",
+   "reason_or_note": null,
+   "detail_head": "{\"flow\":{\"add\":\"OK\",\"title_fill\":\"OK:INPUT\",\"radio\":\"OK:SPAN:文档（Markdown）\",\"md_fill\":\"OK:TEXTAREA\",\"save\":\"OK\",\"save_resp\":200},\"listHas\":true,\"countText\":\"共 4 个有效课时；文档＝Markdown 白名单渲染，视频＝OSS mp4/webm\""
+  },
+  {
+   "caseId": "TC-RO1-02",
+   "status": "PASS",
+   "src": "w2-ro1-results.json",
+   "ts": "2027-01-02T14:04:04.742Z",
+   "reason_or_note": null,
+   "detail_head": "{\"upload_resp\":{\"code\":200,\"mediaType\":\"video\",\"ext\":\"mp4\",\"size\":\"20670781\",\"url_host\":\"https://super-trade-fat.oss-cn-beijing.aliyuncs.com\"},\"field_state\":\"替换,移除,上传图片\",\"db_videoUrl\":\"https://super-t"
+  },
+  {
+   "caseId": "TC-RO1-03",
+   "status": "PASS",
+   "src": "w2-ro1-results.json",
+   "ts": "2027-01-02T14:04:25.788Z",
+   "reason_or_note": null,
+   "detail_head": "{\"first_read\":[{\"attr\":false,\"autoplay\":false,\"paused\":true,\"ct\":0}],\"after_reload\":[{\"attr\":false,\"autoplay\":false,\"paused\":true,\"ct\":0}]}"
+  },
+  {
+   "caseId": "TC-RO1-04",
+   "status": "PASS",
+   "src": "w2-ro1-results.json",
+   "ts": "2027-01-02T14:04:33.360Z",
+   "reason_or_note": null,
+   "detail_head": "{\"before\":[\"qa2-文档课时A（含OSS图片）\",\"qa2-视频课时B（OSS mp4）\",\"qa2-文档课时C（待排序）\",\"qa2-E2E文档课时-01\",\"qa2-E2E视频课时-02\"],\"clicked\":\"CLICKED_UP_FROM:qa2-E2E视频课时-02\",\"toast\":\"课时顺序已更新 | 课时顺序已更新 | 14 / 200\",\"resp\":\"{\\\"cod"
+  },
+  {
+   "caseId": "TC-RO1-05",
+   "status": "PASS",
+   "src": "w2-ro1-results.json",
+   "ts": "2027-01-02T14:05:42.567Z",
+   "reason_or_note": null,
+   "detail_head": "{\"created\":\"41048\",\"del_click\":\"OK\",\"confirm\":\"OK::删除课时 确定删除课时「qa2-E2E待删课时」？仅解除引用，OSS 文件与 sys_oss 记录不物理删除。 取消 确认删除\",\"admin_list_gone\":true,\"portal_gone\":true,\"oss_url_status_after_delete\":200,\"audit_l"
+  },
+  {
+   "caseId": "TC-RO1-06",
+   "status": "PASS",
+   "src": "w2-ro1-results.json",
+   "ts": "2027-01-02T14:05:01.998Z",
+   "reason_or_note": null,
+   "detail_head": "{\"uploaded\":\"https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/2027/01/02/93f731c585424fe49798401a67a9138b.png\",\"api_detail_cover\":\"https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/"
+  },
+  {
+   "caseId": "TC-RO1-07",
+   "status": "PASS",
+   "src": "w2-ro1-results.json",
+   "ts": "2027-01-02T14:05:19.638Z",
+   "reason_or_note": null,
+   "detail_head": "{\"api_cases\":[{\"name\":\"title空\",\"code\":500,\"msg\":\"课时标题不能为空\",\"expect\":\"课时标题不能为空\",\"hit\":true},{\"name\":\"title201\",\"code\":500,\"msg\":\"课时标题超出长度上限 200\",\"expect\":\"课时标题超出长度上限 200\",\"hit\":true},{\"name\":\"形态非法\",\"co"
+  },
+  {
+   "caseId": "TC-RO1-08",
+   "status": "PASS",
+   "src": "w2-ro1-results.json",
+   "ts": "2027-01-02T14:05:21.853Z",
+   "reason_or_note": null,
+   "detail_head": "{\"miss_one\":{\"code\":500,\"msg\":\"课时排序数据不合法\"},\"foreign_id\":{\"code\":500,\"msg\":\"课时排序数据不合法\"},\"order_unchanged\":true}"
+  },
+  {
+   "caseId": "TC-RO1-09",
+   "status": "PASS",
+   "src": "w2-ro1-results.json",
+   "ts": "2027-01-02T14:06:42.562Z",
+   "reason_or_note": null,
+   "detail_head": "{\"unpublish\":200,\"api_offline\":{\"code\":601,\"msg\":\"该课程已下线或不存在\"},\"offline_page\":{\"h2\":\"未找到这门课程\",\"fail_dom\":3,\"lessons\":0,\"text\":\"跳到主要内容 EZTRAVIA 跨境服务门户 首页 资源导航 AI 工具 资讯 公开课程 搜索全站内容 Ctrl K 登录 / 注册 首页 公开课"
+  },
+  {
+   "caseId": "TC-RO1-10",
+   "status": "PASS",
+   "src": "w2-ro1-results.json",
+   "ts": "2027-01-02T14:06:30.098Z",
+   "reason_or_note": null,
+   "detail_head": "{\"guest_token\":{\"token\":null},\"invoke_reqs\":0,\"http_401\":[],\"course12\":{\"items\":7,\"doc\":true},\"nav\":{\"loginEntry\":true,\"hasMeToken\":false},\"course3\":{\"lessons_section\":0,\"badge_text\":\"暂无课时\",\"outline_i"
+  },
+  {
+   "caseId": "TC-RO1-11",
+   "status": "PASS",
+   "src": "w2-ro1-results.json",
+   "ts": "2027-01-02T14:06:22.449Z",
+   "reason_or_note": null,
+   "detail_head": "{\"flow\":{\"add\":\"OK\",\"title_fill\":\"OK:INPUT\",\"radio\":\"OK:SPAN:文档（Markdown）\",\"md_fill\":\"OK:TEXTAREA\",\"save\":\"OK\",\"err\":[]},\"created_by_ui\":true,\"negative_saves\":[{\"tag\":\"javascript:\",\"resp\":\"{\\\"code\\\":2"
+  },
+  {
+   "caseId": "TC-RO1-12",
+   "status": "PASS",
+   "src": "w2-ro1-results.json",
+   "ts": "2027-01-02T14:07:15.725Z",
+   "reason_or_note": null,
+   "detail_head": "{\"admin_list_col\":[{\"name\":\"globe 跨境出海第一步：市场选择与验证 \",\"n\":3},{\"name\":\"calculator FOB 报价与利润试算\",\"n\":2},{\"name\":\"users 海外经销商开发与筛选 从检索词到\",\"n\":0},{\"name\":\"chart 跨境店铺结算与广告复盘 看清店铺\",\"n\":0},{\"name\":\"shieldCheck "
+  },
+  {
+   "caseId": "TC-RO2-01",
+   "status": "FAIL",
+   "src": "w2-ro2-results.json",
+   "ts": "2027-01-02T14:21:21.685Z",
+   "reason_or_note": null,
+   "detail_head": "{\"flow\":{\"open\":\"OK\",\"dialog_title\":\"新增文章\",\"title_fill\":\"OK:INPUT\",\"channel\":\"OPENED / OK:资讯（news）\",\"date\":\"OK:2027-01-02\",\"cover_input\":\"OK\",\"body_fill\":\"OK:TEXTAREA\"},\"ui_post\":{\"url\":\"/api/portal/a"
+  },
+  {
+   "caseId": "TC-RO2-02",
+   "status": "FAIL",
+   "src": "w2-ro2-results.json",
+   "ts": "2027-01-02T14:21:37.462Z",
+   "reason_or_note": null,
+   "detail_head": "{\"created\":false,\"legacy_seed\":{\"id\":\"9\",\"cover\":\"globe\"},\"cards_390\":[{\"title\":\"置顶 哈萨克斯坦市场资料更新：进\",\"img\":null,\"placeholder\":\"article-cover ch-global\",\"h\":64,\"w\":64},{\"title\":\"置顶 欧盟包装与环保合规资料核对\",\"img\":n"
+  },
+  {
+   "caseId": "TC-RO2-03",
+   "status": "PASS",
+   "src": "w2-ro2-results.json",
+   "ts": "2027-01-02T14:21:41.452Z",
+   "reason_or_note": null,
+   "detail_head": "{\"save\":200,\"article\":\"32\",\"imgs\":[{\"alt\":\"md写法\",\"src\":\"4f8593faa7d8ab1df0d8.png\",\"style\":null,\"onclick\":null,\"w\":640,\"nw\":640},{\"alt\":\"html写法\",\"src\":\"4f8593faa7d8ab1df0d8.png\",\"style\":null,\"onclick\":"
+  },
+  {
+   "caseId": "TC-RO2-04",
+   "status": "PASS",
+   "src": "w2-ro2-results.json",
+   "ts": "2027-01-02T14:21:48.367Z",
+   "reason_or_note": null,
+   "detail_head": "{\"save\":200,\"id\":\"33\",\"videos\":[{\"src\":\"https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/2027/01/02/f9ed22f350314f08a5d1e4f5977285ae.mp4\",\"source_child\":0,\"controls\":true,\"pi\":true,\"preload\""
+  },
+  {
+   "caseId": "TC-RO2-04b",
+   "status": "OBS",
+   "src": "w2-rosec-recheck.json",
+   "ts": "2027-01-02T14:48:42.087Z",
+   "reason_or_note": null,
+   "detail_head": "{\"save\":{\"code\":200,\"id\":\"53\"},\"db_content\":\"QA2HEAD <video controls preload=\\\"metadata\\\"><source src=\\\"https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/2027-01-02/f9ed22f350314f08a5d1e4f597"
+  },
+  {
+   "caseId": "TC-RO2-05",
+   "status": "PASS",
+   "src": "w2-ro2-results.json",
+   "ts": "2027-01-02T14:22:00.579Z",
+   "reason_or_note": null,
+   "detail_head": "{\"G2_before\":\"[]\",\"reject\":{\"code\":500,\"msg\":\"正文图片地址不在允许范围\"},\"cfg\":200,\"policy_after_change\":[\"cdn.example.com\"],\"accepted_code\":200,\"G2_after_rollback\":\"[]\",\"rollback_code\":200,\"cleanup_deleted\":[\"35"
+  },
+  {
+   "caseId": "TC-RO2-06",
+   "status": "BLOCK",
+   "src": "w2-ro26-recheck.json",
+   "ts": "2027-01-02T14:56:43.461Z",
+   "reason_or_note": "首轮 FAIL 无效：非白名单域在保存侧即被拒，无法产生已入库失败图；改用 OSS 域内不存在对象后 6039 依赖故障（500 系统异常）⇒ 记 BLOCK(RECHECK-PENDING)",
+   "detail_head": "{\"method_change\":\"第 1 次判红无效：非白名单域在保存侧即被拒（正文图片地址不在允许范围），无法产生「已入库失败图」；本轮改用白名单 OSS 域内不存在对象 ⇒ 保存通过、渲染期 404\",\"save\":{\"code\":500,\"msg\":\"系统异常，请联系管理员\",\"id\":null},\"read\":null,\"overflow\":null,\"requests\":[],\"anc"
+  },
+  {
+   "caseId": "TC-RO2-07",
+   "status": "PASS",
+   "src": "w2-ro2-results.json",
+   "ts": "2027-01-02T14:21:56.104Z",
+   "reason_or_note": null,
+   "detail_head": "{\"draft_save\":200,\"draft_isDraft\":\"1\",\"publish\":200,\"api_when_published\":200,\"offline\":200,\"api_after_offline\":{\"code\":601,\"msg\":\"该资讯已下架或不存在\"},\"page\":{\"fail_dom\":3,\"imgs\":0,\"text\":[\"资讯\",\"资讯\",\"未找到\",\"资讯"
+  },
+  {
+   "caseId": "TC-RO2-08",
+   "status": "OBS",
+   "src": "w2-ro2-results.json",
+   "ts": "2027-01-02T14:22:10.488Z",
+   "reason_or_note": null,
+   "detail_head": "{\"seed_articles_total\":21,\"articles_with_media_ref\":10,\"media_detail\":[{\"id\":\"36\",\"title\":\"qa2-E2E图片失败兜底\",\"cover\":\"\",\"md_img\":2,\"html_media\":1,\"hosts\":[\"super-trade-fat.oss-cn-beiji\"]},{\"id\":\"35\",\"tit"
+  },
+  {
+   "caseId": "TC-ROSEC-01",
+   "status": "PASS",
+   "src": "w2-rosec-api.json",
+   "ts": "2027-01-02T14:30:55.495Z",
+   "reason_or_note": null,
+   "detail_head": "{\"sent_as_html_disguised_png\":\"image/png\",\"responses\":[{\"file\":\"qa2-bad.svg\",\"sent_mime\":\"image/svg+xml\",\"http\":200,\"code\":500,\"msg\":\"不支持的文件类型，仅支持图片 jpg,jpeg,png,webp,gif 或视频 mp4,webm\",\"exact_text\":tr"
+  },
+  {
+   "caseId": "TC-ROSEC-01-UI",
+   "status": "PASS",
+   "src": "w2-rosec-ui.json",
+   "ts": "2027-01-02T14:37:21.286Z",
+   "reason_or_note": null,
+   "detail_head": "{\"dialog\":{\"ok\":true,\"dialogTitle\":\"新增文章\"},\"fill_title\":\"OK:INPUT\",\"set_file\":\"OK\",\"muf_error_text\":\"不支持的文件类型，仅支持图片 jpg,jpeg,png,webp,gif 或视频 mp4,webm\",\"cover_input_value\":\"\",\"dialog_state_after_rejec"
+  },
+  {
+   "caseId": "TC-ROSEC-02",
+   "status": "PASS",
+   "src": "w2-rosec-fix.json",
+   "ts": "2027-01-02T14:32:44.688Z",
+   "reason_or_note": "以 w2-rosec-fix.json 重跑结果为准（首轮夹具构造缺陷记 ERROR）",
+   "detail_head": "{\"param\":\"5\",\"expected_over_text\":\"文件大小超过图片上限 5MB\",\"responses\":[{\"size_bytes\":5138022,\"size_mb\":4.9,\"http\":200,\"code\":200,\"msg\":\"操作成功\",\"oss_fileName\":\"present\"},{\"size_bytes\":5242880,\"size_mb\":5,\"http"
+  },
+  {
+   "caseId": "TC-ROSEC-03",
+   "status": "FAIL",
+   "src": "w2-rosec-api.json",
+   "ts": "2027-01-02T14:31:04.446Z",
+   "reason_or_note": null,
+   "detail_head": "{\"param_video_maxSizeMb\":\"200\",\"container_limit_evidence\":\"docs: code/ruoyi-ai/ruoyi-admin/src/main/resources/application.yml:125 max-file-size=30MB / :127 max-request-size=40MB\",\"upload_31mb_contract"
+  },
+  {
+   "caseId": "TC-ROSEC-03b",
+   "status": "PASS",
+   "src": "w2-rosec-fix.json",
+   "ts": "2027-01-02T14:32:50.430Z",
+   "reason_or_note": null,
+   "detail_head": "{\"purpose\":\"隔离容器 30MB 上限与应用层 200MB 校验：应用层文案在 <30MB 区间可达即证明 TC-ROSEC-03 的拒绝来自容器 multipart 上限\",\"G2\":{\"before\":\"200\",\"set_1_code\":200,\"policy_video_max_after_set\":{\"image\":{\"maxSizeMb\":5,\"extensions\":[\"j"
+  },
+  {
+   "caseId": "TC-ROSEC-04",
+   "status": "PASS",
+   "src": "w2-rosec-api.json",
+   "ts": "2027-01-02T14:31:12.963Z",
+   "reason_or_note": null,
+   "detail_head": "{\"no_file\":{\"code\":500,\"msg\":\"上传文件不能为空\"},\"zero_byte\":{\"code\":500,\"msg\":\"上传文件不能为空\"},\"bizType_lesson\":{\"code\":500,\"msg\":\"业务类型不合法\",\"accepted_by_impl\":false},\"bizType_empty\":{\"code\":500,\"msg\":\"业务类型不合法\"},\""
+  },
+  {
+   "caseId": "TC-ROSEC-05",
+   "status": "PASS",
+   "src": "w2-rosec-api.json",
+   "ts": "2027-01-02T14:31:18.724Z",
+   "reason_or_note": null,
+   "detail_head": "{\"account\":\"qa2-lowpriv\",\"roleKey\":\"auditor\",\"login\":200,\"upload_course\":{\"http\":200,\"code\":403,\"msg\":\"没有访问权限，请联系管理员授权\"},\"upload_article\":{\"http\":200,\"code\":403,\"msg\":\"没有访问权限，请联系管理员授权\"},\"lesson_write\""
+  },
+  {
+   "caseId": "TC-ROSEC-05-UI",
+   "status": "OBS",
+   "src": "w2-rosec-ui.json",
+   "ts": "2027-01-02T14:37:36.335Z",
+   "reason_or_note": "低权限账号无课程管理菜单/无上传入口，后端 403（TC-ROSEC-05 已判绿）⇒ P2 体验面不判红",
+   "detail_head": "{\"account\":\"qa2-lowpriv\",\"roleKey\":\"auditor\",\"login\":{\"hash\":\"#/invocations\",\"title\":\"调用记录\"},\"after_login\":{\"hash\":\"#/invocations\",\"h1\":\"调用记录\",\"menu\":[]},\"courses_page_buttons\":[\"用户与计费\",\"系统管理\"],\"cours"
+  },
+  {
+   "caseId": "TC-ROSEC-06",
+   "status": "PASS",
+   "src": "w2-rosec-api.json",
+   "ts": "2027-01-02T14:31:23.272Z",
+   "reason_or_note": null,
+   "detail_head": "{\"portal_login_code\":200,\"portal_token_len\":392,\"upload\":{\"http\":200,\"code\":401,\"msg\":\"请先登录\"},\"lesson_add\":{\"http\":200,\"code\":403,\"msg\":\"没有访问权限，请联系管理员授权\"},\"admin_list_with_portal_token\":{\"http\":200,\"c"
+  },
+  {
+   "caseId": "TC-ROSEC-07",
+   "status": "FAIL",
+   "src": "w2-rosec-ui.json",
+   "ts": "2027-01-02T14:38:08.874Z",
+   "reason_or_note": "保存侧接受 a[href=javascript:]/iframe[src=javascript:]/a[href=file:] ⇒ DEF-RO-SEC-03（渲染侧已由 TC-ROSEC-07R2 证伪可达性）",
+   "detail_head": "{\"article_side\":[{\"kind\":\"img_javascript\",\"code\":500,\"msg\":\"正文包含不允许的链接协议\",\"created\":null},{\"kind\":\"a_javascript\",\"code\":200,\"msg\":\"操作成功\",\"created\":\"37\"},{\"kind\":\"img_data\",\"code\":500,\"msg\":\"正文包含不允许的链接"
+  },
+  {
+   "caseId": "TC-ROSEC-07-RENDER",
+   "status": "SUPERSEDED",
+   "src": "w2-rosec-ui.json",
+   "ts": "2027-01-02T14:39:01.929Z",
+   "reason_or_note": "由 TC-ROSEC-07R2 取代（本轮 eval 包装缺陷）",
+   "detail_head": "SyntaxError: \"undefined\" is not valid JSON"
+  },
+  {
+   "caseId": "TC-ROSEC-07R",
+   "status": "PASS",
+   "src": "w2-rosec-ui2.json",
+   "ts": "2027-01-02T14:42:22.254Z",
+   "reason_or_note": null,
+   "detail_head": "{\"save\":{\"article\":{\"code\":500,\"msg\":\"正文包含不允许的链接协议\",\"id\":null},\"lesson\":{\"code\":500,\"msg\":\"正文包含不允许的链接协议\",\"id\":null}},\"after_click_globals\":{},\"note\":\"保存侧已接受 a[href=javascript:]/iframe[src=javascript:]"
+  },
+  {
+   "caseId": "TC-ROSEC-07R2",
+   "status": "PASS",
+   "src": "w2-rosec-ui3.json",
+   "ts": "2027-01-02T14:45:14.470Z",
+   "reason_or_note": null,
+   "detail_head": "{\"save\":{\"article\":{\"code\":200,\"msg\":\"操作成功\",\"id\":\"48\"},\"lesson\":{\"code\":200,\"msg\":\"操作成功\",\"id\":\"41056\"}},\"article_jsUrls\":[],\"article_iframes\":[],\"article_anchors\":[{\"href\":\"#/\",\"target\":null,\"rel\":nul"
+  },
+  {
+   "caseId": "TC-ROSEC-08",
+   "status": "PASS",
+   "src": "w2-rosec-ui.json",
+   "ts": "2027-01-02T14:38:25.653Z",
+   "reason_or_note": "4/5 负例逐字正确；`https://<oss>/a.avi` 被接受属契约 §13.5 ② 只校验 scheme+host 的字面范围 ⇒ 契约缺口 A 上报，不判产品红",
+   "detail_head": "{\"article_side\":[{\"kind\":\"plain_http_oss\",\"code\":500,\"msg\":\"正文图片地址不在允许范围\"},{\"kind\":\"protocol_relative_evil\",\"code\":500,\"msg\":\"正文图片地址不在允许范围\"},{\"kind\":\"https_evil\",\"code\":500,\"msg\":\"正文图片地址不在允许范围\"},{\"kin"
+  },
+  {
+   "caseId": "TC-ROSEC-09",
+   "status": "PASS",
+   "src": "w2-rosec-ui3.json",
+   "ts": "2027-01-02T14:45:32.569Z",
+   "reason_or_note": null,
+   "detail_head": "{\"save\":{\"article\":{\"code\":200,\"id\":\"49\"},\"lesson\":{\"code\":200,\"id\":\"41057\"}},\"article_clean\":true,\"lesson_clean\":true,\"article_evt\":[],\"article_style\":[],\"lesson_evt\":[],\"lesson_style\":[],\"article_im"
+  },
+  {
+   "caseId": "TC-ROSEC-10",
+   "status": "PASS",
+   "src": "w2-rosec-ui3.json",
+   "ts": "2027-01-02T14:45:43.811Z",
+   "reason_or_note": null,
+   "detail_head": "{\"save\":{\"code\":200,\"id\":\"50\"},\"db_echo\":{\"autoplay_in_db\":false,\"video_tag\":\"<video loop controls muted src=\\\"https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/2027-01-02/f9ed22f350314f08a5d"
+  },
+  {
+   "caseId": "TC-ROSEC-11",
+   "status": "PASS",
+   "src": "w2-rosec-api.json",
+   "ts": "2027-01-02T14:31:26.548Z",
+   "reason_or_note": "门户 8 面 LTAI/sk-/Bearer 命中＝0；16 次 HEX32 命中逐条判读全部落在 data.url/contentMd/cover/videoUrl 的 OSS 对象名（32 位十六进制文件名哈希），非凭据；基线面另由 TC-ROSEC-11b 判 PASS（accessKey 掩码、secretKey 空）",
+   "detail_head": "{\"regex\":[\"LTAI=\\\\bLTAI[A-Za-z0-9]{4,}\\\\b\",\"SK_PREFIX=\\\\bsk-[A-Za-z0-9]{8,}\\\\b\",\"HEX32=(^|[^0-9a-zA-Z])[0-9a-f]{32}(?![0-9a-zA-Z])\",\"BEARER=Bearer\\\\s+(?!YOUR_API_KEY)[A-Za-z0-9+/_\\\\-.~]{24,}\"],\"per_su"
+  },
+  {
+   "caseId": "TC-ROSEC-11-STORE",
+   "status": "SUPERSEDED",
+   "src": "w2-rosec-ui.json",
+   "ts": "2027-01-02T14:38:54.362Z",
+   "reason_or_note": "由 TC-ROSEC-11-STORE2 取代（首回扫描时存储已被低权限流程清空）",
+   "detail_head": "{\"admin_storage_keys\":[],\"admin_hits\":{},\"portal_storage_keys\":[],\"portal_hits\":{},\"note\":\"命中键 admin-web.token / 门户令牌为本站会话令牌（Base64url 形态可命中 Bearer/HEX32 筛查），非第三方凭据；只报键名与命中数，未贴值\"}"
+  },
+  {
+   "caseId": "TC-ROSEC-11-STORE2",
+   "status": "PASS",
+   "src": "w2-rosec-ui3.json",
+   "ts": "2027-01-02T14:44:55.095Z",
+   "reason_or_note": null,
+   "detail_head": "{\"admin_keys\":[\"admin-web.token\",\"admin-web.clientid\"],\"admin_hits\":{\"admin-web.clientid\":{\"LTAI\":0,\"sk\":0,\"bearer\":0,\"hex32\":1,\"len\":32}},\"portal_keys\":[\"portal_token\",\"portal_clientid\",\"portal_user\""
+  },
+  {
+   "caseId": "TC-ROSEC-11b",
+   "status": "PASS",
+   "src": "w2-rosec-fix.json",
+   "ts": "2027-01-02T14:32:50.810Z",
+   "reason_or_note": null,
+   "detail_head": "{\"raw_echo_rows\":[],\"oss_config_rows\":[{\"ossConfigId\":\"1\",\"configKey_present\":true,\"endpoint\":\"127.0.0.1:9000\",\"region\":\"\",\"bucketName\":\"ruoyi\",\"accessKey\":\"MASKED(len=4)\",\"secretKey\":\"EMPTY\",\"remark_"
+  },
+  {
+   "caseId": "TC-ROSEC-12",
+   "status": "PASS",
+   "src": "w2-rosec-recheck.json",
+   "ts": "2027-01-02T14:48:32.411Z",
+   "reason_or_note": null,
+   "detail_head": "{\"save\":{\"code\":200,\"id\":\"52\"},\"db_content_head\":\"QA2HEAD [站内哈希](#/courses) [外链 https](https://example.com/page) [新窗口外链](https://www.wikipedia.org) [协议相对](//evil.example/x) QA2TAIL\",\"anchors\":[{\"href\""
+  }
+ ],
+ "blocked_not_run": [
+  {
+   "caseId": "TC-RO3-01",
+   "status": "BLOCK(ENV-183)",
+   "note": "6039 依赖故障，后台登录不可用"
+  },
+  {
+   "caseId": "TC-RO3-02",
+   "status": "BLOCK(ENV-183)",
+   "note": "6039 依赖故障，后台登录不可用"
+  },
+  {
+   "caseId": "TC-RO3-03",
+   "status": "BLOCK(ENV-183)",
+   "note": "6039 依赖故障，后台登录不可用"
+  },
+  {
+   "caseId": "TC-RO3-04",
+   "status": "BLOCK(ENV-183)",
+   "note": "6039 依赖故障，后台登录不可用"
+  },
+  {
+   "caseId": "TC-RO3-05",
+   "status": "BLOCK(STUB-PENDING)",
+   "note": "PM seq=263 口径 3：桩窗 S1/S2 另派"
+  },
+  {
+   "caseId": "TC-RO3-06",
+   "status": "BLOCK(STUB-PENDING)",
+   "note": "PM seq=263 口径 3：桩窗 S1/S2 另派"
+  },
+  {
+   "caseId": "TC-RO3-07",
+   "status": "BLOCK(STUB-PENDING)",
+   "note": "PM seq=263 口径 3：桩窗 S1/S2 另派"
+  },
+  {
+   "caseId": "TC-ROUI-01",
+   "status": "BLOCK(ENV-183)",
+   "note": "前台页面数据 500 系统异常，断点读数不可得"
+  },
+  {
+   "caseId": "TC-ROUI-02",
+   "status": "BLOCK(ENV-183)",
+   "note": "前台页面数据 500 系统异常，断点读数不可得"
+  },
+  {
+   "caseId": "TC-ROUI-03",
+   "status": "BLOCK(ENV-183)",
+   "note": "前台页面数据 500 系统异常，断点读数不可得"
+  },
+  {
+   "caseId": "TC-ROUI-04",
+   "status": "BLOCK(ENV-183)",
+   "note": "前台页面数据 500 系统异常，断点读数不可得"
+  },
+  {
+   "caseId": "TC-ROUI-05",
+   "status": "BLOCK(ENV-183)",
+   "note": "前台页面数据 500 系统异常，断点读数不可得"
+  },
+  {
+   "caseId": "TC-ROUI-06",
+   "status": "BLOCK(ENV-183)",
+   "note": "前台页面数据 500 系统异常，断点读数不可得"
+  },
+  {
+   "caseId": "TC-ROUI-07",
+   "status": "BLOCK(ENV-183)",
+   "note": "前台页面数据 500 系统异常，断点读数不可得"
+  },
+  {
+   "caseId": "TC-ROREG-01",
+   "status": "BLOCK(STUB-PENDING)",
+   "note": "桩窗执行"
+  },
+  {
+   "caseId": "TC-ROREG-02",
+   "status": "BLOCK(STUB-PENDING)",
+   "note": "桩窗执行"
+  },
+  {
+   "caseId": "TC-ROREG-03",
+   "status": "BLOCK(STUB-PENDING)",
+   "note": "桩窗执行"
+  },
+  {
+   "caseId": "TC-ROREG-04",
+   "status": "BLOCK(ENV-183)",
+   "note": "需后台写读"
+  },
+  {
+   "caseId": "TC-ROREG-05",
+   "status": "BLOCK(NO-PROD-TARGET)",
+   "note": "本窗无生产靶"
+  },
+  {
+   "caseId": "TC-ROREG-06",
+   "status": "BLOCK(ENV-183)",
+   "note": "需后台写读"
+  },
+  {
+   "caseId": "TC-ROREG-07",
+   "status": "BLOCK(ENV-183)",
+   "note": "需后台写读"
+  },
+  {
+   "caseId": "TC-ROREG-08",
+   "status": "BLOCK(ENV-183)",
+   "note": "需后台写读"
+  }
+ ],
+ "real_calls_this_window": 0,
+ "ledger": "26/500"
+}

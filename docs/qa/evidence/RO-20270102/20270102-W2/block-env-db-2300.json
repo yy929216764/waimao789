@@ -1,0 +1,29 @@
+{
+  "finding_id": "BLOCK-ENV-DB-20270102-2300",
+  "reported_by": "陈圆圆(QA-2)",
+  "target": "http://192.168.31.183:6039（PM seq=263 定版代码头 02a379e / PID 3200）",
+  "summary": "6039 进程存活且能应答，但自 22:5x 起所有涉库/涉缓存出参统一返回 {\"code\":500,\"msg\":\"系统异常，请联系管理员\"}，含匿名公开接口与后台登录，判定为 183 侧 MySQL/Redis 依赖不可用（非本窗产品缺陷）。",
+  "timeline": [
+    { "at": "2027-01-02T22:48:22+08:00", "event": "最后一次成功写读：admin UI 登录 OK，资讯新建 id=52/53 返回 200，清理后 article_total=13（w2-rosec-recheck.json / RECHECK-CLEANUP PASS）" },
+    { "at": "2027-01-02T22:56:43+08:00", "event": "TC-RO2-06 重判脚本：admin 会话仍在，POST /portal/admin/news → 500 系统异常（w2-ro26-recheck.json）" },
+    { "at": "2027-01-02T22:57:30+08:00", "event": "diag16：POST /auth/login → 500 系统异常（登录本身已失败）" },
+    { "at": "2027-01-02T22:58:10+08:00", "event": "GET /portal/public/courses（匿名）→ 500 系统异常；GET /portal/admin/course/list（旧 token）→ 500 系统异常" },
+    { "at": "2027-01-02T22:59:05+08:00", "event": "GET /actuator/health → {\"code\":401,\"msg\":\"no basic auth\"}（说明容器与 Web 层存活，异常发生在依赖访问层）" },
+    { "at": "2027-01-02T23:00:00+08:00", "event": "复测 GET /portal/public/courses 与 POST /auth/login 仍为 500 系统异常（确定性，非抖动）" }
+  ],
+  "probes": [
+    { "endpoint": "GET /portal/public/courses", "http": 200, "body_code": 500, "body_msg": "系统异常，请联系管理员" },
+    { "endpoint": "POST /auth/login (admin)", "http": 200, "body_code": 500, "body_msg": "系统异常，请联系管理员" },
+    { "endpoint": "GET /portal/admin/course/list (既有 token)", "http": 200, "body_code": 500, "body_msg": "系统异常，请联系管理员" },
+    { "endpoint": "POST /portal/admin/news (既有 token)", "http": 200, "body_code": 500, "body_msg": "系统异常，请联系管理员" },
+    { "endpoint": "GET /actuator/health", "http": 401, "body": "no basic auth（Web 层存活）" },
+    { "endpoint": "GET http://192.168.31.114:5185/prod-api/portal/public/courses（前端代理）", "body_code": 500, "body_msg": "系统异常，请联系管理员" }
+  ],
+  "not_my_doing": "本窗未重启 6039、未跑 SQL、未动 Redis 键、未动 OSS；最后一次成功写读后 8 分钟内出现劣化，怀疑 183 侧数据库/Redis 服务状态或有人在改配置（需虚竹一手确认）。",
+  "impact_on_window": {
+    "blocked_now": ["TC-RO3 全部（B 模式 UI 需后台登录）", "TC-ROUI 剩余（依赖后台/前台数据）", "TC-ROREG 全部（含重置类）", "TC-RO2-06 重判（需写读）"],
+    "completed_before_outage": ["preflight（缓存新鲜度预检 + G7 开窗快照）", "RO1 12/12", "ROSEC 接口轨 + UI/渲染轨", "RO2 主链路（含 DEF-RO-ADM-02 发现）", "ROSEC/RO2 夹具清理（residual 0，article_total 回到 13，课 12 课时 3 行）"]
+  },
+  "readmark": "2027-01-02T23:00:00+08:00",
+  "ttl": "本证据有效期 30 分钟，过期需重测"
+}
