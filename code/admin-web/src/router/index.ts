@@ -25,6 +25,7 @@ import MenusView from '../views/MenusView.vue'
 import TenantsView from '../views/TenantsView.vue'
 import DictView from '../views/DictView.vue'
 import ConfigsView from '../views/ConfigsView.vue'
+import OssView from '../views/OssView.vue'
 import LoginLogsView from '../views/LoginLogsView.vue'
 import LogsView from '../views/LogsView.vue'
 import ForbiddenView from '../views/ForbiddenView.vue'
@@ -49,6 +50,7 @@ const PAGE_VIEWS: Record<string, Component> = {
   tenants: TenantsView,
   dict: DictView,
   configs: ConfigsView,
+  oss: OssView,
   loginlogs: LoginLogsView,
   logs: LogsView,
 }

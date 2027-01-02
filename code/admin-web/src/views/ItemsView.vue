@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import type { FormInstance, FormRules } from 'element-plus'
 import {
   changeAgentHome,
@@ -78,9 +78,17 @@ interface AgentFormState {
   tagsText: string
   systemPrompt: string
   platformAppCode: string
+  /** 契约 v1.1 §13.6：'0' 基线编排（A，默认）/ '1' 百炼应用（B） */
+  accessMode: '0' | '1'
+  timeoutSeconds: number
   remark: string
   fields: AgentFieldEdit[]
 }
+
+/** 契约 v1.1：模式 B 锁定供应商编码与置灰注记 */
+const BAILIAN_PROVIDER = 'qianwen'
+const MAINTAINED_BY_BAILIAN = '由百炼平台侧维护'
+const PLATFORM_APP_CODE_RE = /^[a-zA-Z0-9][a-zA-Z0-9_-]{7,99}$/
 
 function emptyForm(): AgentFormState {
   return {
@@ -108,6 +116,8 @@ function emptyForm(): AgentFormState {
     tagsText: '',
     systemPrompt: '',
     platformAppCode: '',
+    accessMode: '0',
+    timeoutSeconds: 120,
     remark: '',
     fields: [],
   }
@@ -138,6 +148,8 @@ const rules: FormRules = {
 
 const FIELD_KEY_RE = /^[a-zA-Z][a-zA-Z0-9_]{0,39}$/
 
+const isModeB = computed(() => form.accessMode === '1')
+
 async function loadModels(providerCode?: string): Promise<void> {
   if (!providerCode) {
     modelOptions.value = []
@@ -151,8 +163,33 @@ async function loadModels(providerCode?: string): Promise<void> {
 }
 
 async function onProviderChange(): Promise<void> {
+  if (isModeB.value) return
   form.modelId = null
   await loadModels(form.providerCode)
+}
+
+/** 切到 B：供应商锁定 qianwen；切回 A：恢复可编辑（置灰字段值保留原绑定） */
+async function onAccessModeChange(): Promise<void> {
+  if (isModeB.value) {
+    form.providerCode = BAILIAN_PROVIDER
+    await loadModels(BAILIAN_PROVIDER)
+  } else {
+    form.providerCode = form.providerCode === BAILIAN_PROVIDER ? '' : form.providerCode
+    modelOptions.value = []
+  }
+}
+
+/** 契约 v1.1 §13.6 前端预检（服务端终判，文案一致） */
+function validateAgentMode(): string {
+  const timeout = Number(form.timeoutSeconds)
+  if (!Number.isInteger(timeout) || timeout < 30 || timeout > 600) return '超时秒数超出范围（30-600）'
+  if (isModeB.value) {
+    const app = (form.platformAppCode || '').trim()
+    if (!app) return '平台应用编码不能为空'
+    if (!PLATFORM_APP_CODE_RE.test(app)) return '平台应用编码格式不正确'
+    if (form.providerCode !== BAILIAN_PROVIDER) return '百炼应用模式仅支持阿里云百炼供应商'
+  }
+  return ''
 }
 
 function newField(): AgentFieldEdit {
@@ -236,6 +273,8 @@ function fillForm(detail: Awaited<ReturnType<typeof getAgent>>): void {
     tagsText: (detail.tags || []).join('，'),
     systemPrompt: detail.systemPrompt || '',
     platformAppCode: detail.platformAppCode || '',
+    accessMode: detail.accessMode === '1' ? '1' : '0',
+    timeoutSeconds: Number(detail.timeoutSeconds ?? 120) || 120,
     remark: detail.remark || '',
     fields: (detail.fields || []).map((f) => ({
       fieldKey: f.fieldKey,
@@ -289,6 +328,11 @@ async function onSubmit(): Promise<void> {
     showToast(fieldError, 'error')
     return
   }
+  const modeError = validateAgentMode()
+  if (modeError) {
+    showToast(modeError, 'error')
+    return
+  }
   saving.value = true
   try {
     const payload: AgentSaveForm = {
@@ -316,6 +360,8 @@ async function onSubmit(): Promise<void> {
       tags: parseTags(form.tagsText),
       systemPrompt: form.systemPrompt,
       platformAppCode: form.platformAppCode?.trim(),
+      accessMode: form.accessMode,
+      timeoutSeconds: Number(form.timeoutSeconds) || 120,
       remark: form.remark,
       fields: form.fields.map((f, i) => ({
         fieldKey: f.fieldKey.trim(),
@@ -419,6 +465,12 @@ function providerName(code?: string): string {
             <el-option v-for="p in providers" :key="String(p.value)" :label="String(p.label)" :value="p.value" />
           </el-select>
         </el-form-item>
+        <el-form-item label="接入模式">
+          <el-select v-model="query.accessMode" placeholder="全部模式" clearable>
+            <el-option label="A 基线编排" value="0" />
+            <el-option label="B 百炼应用" value="1" />
+          </el-select>
+        </el-form-item>
         <el-form-item label="状态">
           <el-select v-model="query.publishStatus" placeholder="全部" clearable>
             <el-option label="已上架" value="0" />
@@ -468,8 +520,13 @@ function providerName(code?: string): string {
           </el-table-column>
           <el-table-column label="模型接入" min-width="160">
             <template #default="{ row }">
-              <div>{{ row.modelName || '供应商默认模型' }}</div>
-              <div class="cell-sub">{{ row.providerName || providerName(row.providerCode) }}</div>
+              <div>
+                <el-tag v-if="String(row.accessMode ?? '0') === '1'" type="warning" size="small" effect="plain">B 百炼应用</el-tag>
+                <el-tag v-else size="small" effect="plain">A 基线编排</el-tag>
+              </div>
+              <div v-if="String(row.accessMode ?? '0') === '1'" class="cell-sub mono" :title="row.platformAppCode">appid {{ row.platformAppCode || '—' }}</div>
+              <div v-else class="cell-sub">{{ row.modelName || '供应商默认模型' }}</div>
+              <div class="cell-sub">{{ row.providerName || providerName(row.providerCode) }} · 超时 {{ row.timeoutSeconds ?? 120 }}s</div>
             </template>
           </el-table-column>
           <el-table-column label="推理与工具" min-width="120">
@@ -545,8 +602,9 @@ function providerName(code?: string): string {
             <el-form-item label="AI 工具名称" prop="agentName">
               <el-input v-model="form.agentName" placeholder="如：海外市场洞察助手" maxlength="40" />
             </el-form-item>
-            <el-form-item label="平台调用编码">
-              <el-input v-model="form.platformAppCode" placeholder="宿主机调用编码（可选）" maxlength="60" />
+            <el-form-item :label="isModeB ? '平台应用编码（App ID）' : '平台调用编码'" :required="isModeB">
+              <el-input v-model="form.platformAppCode" :placeholder="isModeB ? '百炼应用 App ID（8–100 位字母/数字/下划线/连字符）' : '宿主机调用编码（可选）'" maxlength="100" />
+              <div v-if="isModeB" class="form-tip">模式 B 必填：百炼平台已编排应用的 App ID，作为调用依据。</div>
             </el-form-item>
             <el-form-item label="副标题">
               <el-input v-model="form.subtitle" placeholder="一句话卖点" maxlength="60" />
@@ -611,23 +669,35 @@ function providerName(code?: string): string {
 
           <div class="panel-title">AI 接入配置</div>
           <div class="two-col">
+            <el-form-item label="接入模式">
+              <el-radio-group v-model="form.accessMode" @change="onAccessModeChange">
+                <el-radio value="0">A 基线编排</el-radio>
+                <el-radio value="1">B 百炼应用</el-radio>
+              </el-radio-group>
+              <div class="form-tip">{{ isModeB ? 'B：直接调用阿里云百炼平台已编排应用；提示词/模型/MCP 由百炼平台侧维护。' : 'A：平台侧「提示词 + 模型（+MCP）」编排调用（默认）。' }}</div>
+            </el-form-item>
+            <el-form-item label="超时秒数" prop="timeoutSeconds">
+              <el-input-number v-model="form.timeoutSeconds" :min="30" :max="600" :step="30" controls-position="right" style="width: 100%" />
+              <div class="form-tip">单智能体调用超时 30–600 秒，默认 120；复杂 Agent 编排可放宽（A/B 均生效）。</div>
+            </el-form-item>
             <el-form-item label="能力提供方" prop="providerCode">
-              <el-select v-model="form.providerCode" placeholder="选择模型供应商" style="width: 100%" @change="onProviderChange">
+              <el-select v-model="form.providerCode" placeholder="选择模型供应商" style="width: 100%" :disabled="isModeB" @change="onProviderChange">
                 <el-option v-for="p in providers" :key="String(p.value)" :label="String(p.label)" :value="p.value" />
               </el-select>
+              <div v-if="isModeB" class="form-tip">{{ MAINTAINED_BY_BAILIAN }}：模式 B 固定为阿里云百炼（qianwen）。</div>
             </el-form-item>
             <el-form-item label="绑定对话模型">
-              <el-select v-model="form.modelId" placeholder="留空表示使用供应商默认对话模型" clearable style="width: 100%" :disabled="!form.providerCode">
+              <el-select v-model="form.modelId" placeholder="留空表示使用供应商默认对话模型" clearable style="width: 100%" :disabled="isModeB || !form.providerCode">
                 <el-option v-for="m in modelOptions" :key="String(m.id)" :label="m.modelName" :value="String(m.id)" />
               </el-select>
-              <div class="form-tip">按所选供应商过滤，仅展示已启用的对话模型；留空使用供应商默认对话模型。</div>
+              <div class="form-tip">{{ isModeB ? MAINTAINED_BY_BAILIAN : '按所选供应商过滤，仅展示已启用的对话模型；留空使用供应商默认对话模型。' }}</div>
             </el-form-item>
             <el-form-item label="深度思考">
-              <el-switch v-model="form.enableThinking" />
-              <div class="form-tip">百炼接入下「深度思考」暂不生效（界面保留，实现有限制）。</div>
+              <el-switch v-model="form.enableThinking" :disabled="isModeB" />
+              <div class="form-tip">{{ isModeB ? MAINTAINED_BY_BAILIAN : '百炼接入下「深度思考」暂不生效（界面保留，实现有限制）。' }}</div>
             </el-form-item>
             <el-form-item label="可调用 MCP 工具">
-              <el-select v-model="form.mcpToolIds" multiple collapse-tags collapse-tags-tooltip placeholder="选择可调用的 MCP 工具" style="width: 100%">
+              <el-select v-model="form.mcpToolIds" multiple collapse-tags collapse-tags-tooltip placeholder="选择可调用的 MCP 工具" style="width: 100%" :disabled="isModeB">
                 <el-option
                   v-for="m in mcpOptions"
                   :key="m.id"
@@ -636,11 +706,12 @@ function providerName(code?: string): string {
                   :disabled="m.status ? m.status !== 'ENABLED' : false"
                 />
               </el-select>
-              <div class="form-tip">仅可勾选已启用的 MCP 工具；未列出的工具请先在「MCP 工具」中启用。</div>
+              <div class="form-tip">{{ isModeB ? MAINTAINED_BY_BAILIAN : '仅可勾选已启用的 MCP 工具；未列出的工具请先在「MCP 工具」中启用。' }}</div>
             </el-form-item>
           </div>
           <el-form-item label="系统提示词">
-            <el-input v-model="form.systemPrompt" type="textarea" :rows="3" placeholder="模型系统提示词（可选）" />
+            <el-input v-model="form.systemPrompt" type="textarea" :rows="3" :placeholder="isModeB ? MAINTAINED_BY_BAILIAN : '模型系统提示词（可选）'" :disabled="isModeB" />
+            <div v-if="isModeB" class="form-tip">{{ MAINTAINED_BY_BAILIAN }}；保存时忽略本区置灰字段提交值、保留库中原值。</div>
           </el-form-item>
 
           <div class="panel-title">

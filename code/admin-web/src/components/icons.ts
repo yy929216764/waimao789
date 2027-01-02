@@ -40,6 +40,7 @@ export const ICON_PATHS = {
   externalLink:
     '<path d="M13.5 5H19v5.5"/><path d="M19 5 11 13"/><path d="M9 6.5H6.5A1.5 1.5 0 0 0 5 8v9.5A1.5 1.5 0 0 0 6.5 19H16a1.5 1.5 0 0 0 1.5-1.5V15"/>',
   refresh: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/>',
+  cloud: '<path d="M7 18a4.4 4.4 0 0 1-.4-8.78 5.6 5.6 0 0 1 10.9-1.1A4.1 4.1 0 0 1 17.5 18Z"/><path d="M12 13v5"/><path d="m9.5 15.5 2.5 2.5 2.5-2.5"/>',
   arrowLeft: '<path d="M19 12H5"/><path d="m11 6-6 6 6 6"/>',
 } as const
 
