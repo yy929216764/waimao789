@@ -68,7 +68,7 @@ const form = reactive<ArticleForm & { tagsText: string }>({
   industry: '',
   tags: [],
   tagsText: '',
-  top: '0',
+  top: false,
   isDraft: '1',
   status: '1',
 })
@@ -156,7 +156,7 @@ function openCreate(): void {
     industry: '',
     tags: [],
     tagsText: '',
-    top: '0',
+    top: false,
     isDraft: '1',
     status: '1',
   })
@@ -188,7 +188,7 @@ async function openEdit(row: any): Promise<void> {
     industry: detail.industry || '',
     tags: parseTags(detail.tags),
     tagsText: parseTags(detail.tags).join('，'),
-    top: flagTrue(detail.top) ? '1' : '0',
+    top: flagTrue(detail.top),
     isDraft: detail.isDraft ?? '0',
     status: detail.status ?? '1',
   })
@@ -466,7 +466,7 @@ async function onDelete(row: any): Promise<void> {
         </div>
         <div class="two-col">
           <el-form-item label="首页固定位">
-            <el-switch v-model="form.top" active-value="1" inactive-value="0" />
+            <el-switch v-model="form.top" />
           </el-form-item>
           <el-form-item label="状态">
             <el-radio-group v-model="form.status">
