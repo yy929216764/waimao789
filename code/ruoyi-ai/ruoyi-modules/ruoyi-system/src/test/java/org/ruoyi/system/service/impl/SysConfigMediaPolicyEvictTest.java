@@ -9,6 +9,10 @@ import org.ruoyi.system.domain.SysConfig;
 import org.ruoyi.system.domain.bo.SysConfigBo;
 import org.ruoyi.system.mapper.SysConfigMapper;
 import org.ruoyi.system.service.support.MediaPolicyCacheEvictor;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -57,6 +61,39 @@ class SysConfigMediaPolicyEvictTest {
         assertEquals("8", service.updateConfig(new SysConfigBo()));
 
         verify(TestSpringBridge.BUCKET).delete();
+    }
+
+    @Test
+    void updatingMediaParamEvictsAnonymousAndTenantSysConfigCopies() {
+        // DEF-RO-EVICT-01：改 maxSizeMb=8 时匿名 null:sys_config 与当前租户副本中的 5 个 media 键同步驱逐
+        CacheManager cacheManager = mock(CacheManager.class);
+        Cache anonymous = mock(Cache.class);
+        Cache tenant = mock(Cache.class);
+        when(cacheManager.getCacheNames()).thenReturn(List.of("000000:sys_config", "null:sys_config"));
+        when(cacheManager.getCache("null:sys_config")).thenReturn(anonymous);
+        when(cacheManager.getCache("000000:sys_config")).thenReturn(tenant);
+        MediaPolicyCacheEvictor evictor = new MediaPolicyCacheEvictor(TestSpringBridge.REDISSON, cacheManager);
+        service = spy(new SysConfigServiceImpl(mapper, null, evictor));
+
+        SysConfig stored = new SysConfig();
+        stored.setConfigId(3012L);
+        stored.setConfigKey(MEDIA_KEY);
+        stored.setConfigValue("5");
+        SysConfig submitted = new SysConfig();
+        submitted.setConfigId(3012L);
+        submitted.setConfigKey(MEDIA_KEY);
+        submitted.setConfigValue("8");
+        when(mapper.selectById(3012L)).thenReturn(stored);
+        when(mapper.updateById(any(SysConfig.class))).thenReturn(1);
+        doReturn(submitted).when(service).convertBo(any(SysConfigBo.class));
+
+        assertEquals("8", service.updateConfig(new SysConfigBo()));
+
+        verify(TestSpringBridge.BUCKET).delete();
+        for (String key : MediaPolicyCacheEvictor.MEDIA_CONFIG_KEYS) {
+            verify(anonymous).evict(key);
+            verify(tenant).evict(key);
+        }
     }
 
     @Test

@@ -25,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
@@ -670,6 +671,79 @@ class PortalAgentAdminServiceImplTest {
         assertEquals("0", saved.getAccessMode());
         assertEquals(Integer.valueOf(120), saved.getTimeoutSeconds());
         assertEquals(null, saved.getPlatformAppCode());
+    }
+
+    @Test
+    void modeBUpdateWithoutFieldsPreservesExistingFields() {
+        // DEF-RO-AGENTSAVE-FIELDSWIPE-01：B 态 PUT 不含 fields 时不得清洗既有表单字段
+        stubHappyPath();
+        when(queryMapper.selectProviderRef(isNull(), eq("qianwen"))).thenReturn(qianwenProvider("0"));
+        when(agentMapper.selectById(20005L)).thenReturn(agent(20005L));
+        when(extMapper.selectOne(any())).thenReturn(ext(20005L, 10L));
+
+        PortalAdminBo.AgentSave bo = modeB();
+        bo.setId(20005L);
+        bo.setPublishStatus("1");
+        bo.setFields(null);
+        service.save(bo);
+
+        verify(fieldMapper, never()).purgeDeletedByAgent(anyLong());
+        verify(fieldMapper, never()).delete(any());
+        verify(fieldMapper, never()).insert(any(PortalAgentField.class));
+        verify(cacheEvictor).agent();
+    }
+
+    @Test
+    void modeBUpdateWithExplicitFieldsStillOverwrites() {
+        stubHappyPath();
+        when(queryMapper.selectProviderRef(isNull(), eq("qianwen"))).thenReturn(qianwenProvider("0"));
+        when(agentMapper.selectById(20005L)).thenReturn(agent(20005L));
+        when(extMapper.selectOne(any())).thenReturn(ext(20005L, 10L));
+
+        PortalAdminBo.AgentSave bo = modeB();
+        bo.setId(20005L);
+        bo.setPublishStatus("1");
+        bo.setFields(List.of(field("prompt", "text")));
+        service.save(bo);
+
+        verify(fieldMapper).purgeDeletedByAgent(20005L);
+        verify(fieldMapper).delete(any());
+        verify(fieldMapper).insert(any(PortalAgentField.class));
+    }
+
+    @Test
+    void modeBUpdateWithExplicitEmptyFieldsClearsExistingFields() {
+        stubHappyPath();
+        when(queryMapper.selectProviderRef(isNull(), eq("qianwen"))).thenReturn(qianwenProvider("0"));
+        when(agentMapper.selectById(20005L)).thenReturn(agent(20005L));
+        when(extMapper.selectOne(any())).thenReturn(ext(20005L, 10L));
+
+        PortalAdminBo.AgentSave bo = modeB();
+        bo.setId(20005L);
+        bo.setPublishStatus("1");
+        bo.setFields(List.of());
+        service.save(bo);
+
+        verify(fieldMapper).purgeDeletedByAgent(20005L);
+        verify(fieldMapper).delete(any());
+        verify(fieldMapper, never()).insert(any(PortalAgentField.class));
+    }
+
+    @Test
+    void modeAUpdateWithoutFieldsPreservesExistingFields() {
+        stubHappyPath();
+        when(agentMapper.selectById(1L)).thenReturn(agent(1L));
+        when(extMapper.selectOne(any())).thenReturn(ext(1L, 9L));
+
+        PortalAdminBo.AgentSave bo = valid();
+        bo.setId(1L);
+        bo.setPublishStatus("1");
+        bo.setFields(null);
+        service.save(bo);
+
+        verify(fieldMapper, never()).purgeDeletedByAgent(anyLong());
+        verify(fieldMapper, never()).delete(any());
+        verify(fieldMapper, never()).insert(any(PortalAgentField.class));
     }
 
     @Test
