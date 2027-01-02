@@ -306,6 +306,19 @@ class PortalInvokeContractTest {
     }
 
     @Test
+    @DisplayName("结果与取消：记录不存在 → 601 调用记录不存在或已删除（非「工具已下架」）")
+    void detailAndCancelMissingRecord() {
+        when(invocationMapper.selectActiveById(999L)).thenReturn(null);
+        PortalApiException onDetail = assertThrows(PortalApiException.class, () -> service.detail(9L, 999L));
+        assertEquals(601, onDetail.getCode());
+        assertEquals(PortalConstants.MSG_INVOCATION_NOT_FOUND, onDetail.getMessage());
+        PortalApiException onCancel = assertThrows(PortalApiException.class, () -> service.cancel(9L, 999L));
+        assertEquals(601, onCancel.getCode());
+        assertEquals(PortalConstants.MSG_INVOCATION_NOT_FOUND, onCancel.getMessage());
+        verify(invokeTx, never()).refundAndFail(any(), anyString(), anyString(), any(), anyString());
+    }
+
+    @Test
     @DisplayName("超时补偿：逐条退回并计数，已终态记录不计入")
     void compensateCountsOnlyFresh() {
         when(invocationMapper.selectTimeoutCandidates(any()))
