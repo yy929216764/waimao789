@@ -89,8 +89,13 @@
 - **Priority**: P0 ｜ **Type**: Web E2E
 - **前置**: 账号对目标智能体剩 1 次每日免费额度，积分余额 ≥ 2×pointsPerCall
 - **步骤**: 连续成功调用 2 次
-- **预期**: 第 1 次后 `#/me` 积分**不变**、额度行 `used_count`+1；第 2 次后积分减少 `pointsPerCall` 且 `#/me/points` 出现「调用扣减」流水；`#/me/records` 两条记录 costQuota/costPoints 分别 1/0 与 0/n
-- **证据**: 两次调用前后 `#/me`、`#/me/points`、`#/me/records` 截图
+- **预期**: 第 1 次后 `#/me` 积分**不变**、`#/me/records` 出现一条 `costQuota=1 / costPoints=0` 的额度消耗记录；第 2 次后积分减少 `pointsPerCall` 且 `#/me/points` 出现「调用扣减」流水；`#/me/records` 两条记录 costQuota/costPoints 分别 1/0 与 0/n
+- **取证键更定（QA-2 v4.6，2027-01-02）**：**禁止再用「额度行 `used_count`+1」当判定点**。退款路径会**回退 `used_count`**，而 `refund_count` 只是次数计数器、不参与 `remaining`（有效式只有 `remaining = GREATEST(total_count − used_count, 0)`），且 `refund_count` 无上界约束（`refundQuota` 只守 `used_count > 0`）⇒ 这三列的任何组合都不构成「净占额」，**不得由 `used_count / refund_count / total_count` 推导成本数**。⇒ 一律走**流水侧**：`#/me/records` 的 `costQuota/costPoints` 逐条 + `#/me/points` 流水求和（两者是「发生了什么」的记录，不是「当前余量」的快照）；`#/me` 的配额展示行**只可作展示核对，不可作扣减判点**。
+- **起账差口径（同批新增）**：若要在本例前后对比「真实触达了几次」，按 **`reached_upstream` 成立的行数**计，不按总行数、也不按 `status='1'` 行数计。现值（含反桩条款）：
+  `duration_ms >= 1000 AND total_tokens > 0 AND total_tokens <> (char_length(result_content) DIV 2 + 32)`
+  ⇒ 三条排除各有实证：纯行数会把 0 ms 桩行计入；`status='1'` 在桩下不可信；只看 `total_tokens>0` 会漏掉「缺 usage 时按 `len/2+32` 估算」这一路。**这是启发式，不是结构判据**——结构判据要等 `portal_invocation` 落 `channel` 列（DEF-OBS-01）。
+- **执行前置（阻塞项，不是缺陷判点）**：本例是真调，依赖智能体在网关超时天花板内返回。**120 s 是配置天花板**（`portal.invoke.timeout=120` 活配置 + 种子行整 `120000ms` + 多条实测同值），且现库面唯一一条「走完上游并吐回 token」的健康样本只有 agent `20021`；`20003/20012` 系统性越界，`20006` 类 0–5 ms「成功」在反桩口径下不成立。⇒ 只跑**已逐 agent 确证能在 120 s 内返回**的靶；未确证前本例记 **BLOCKED（缺可用靶）**，**不打红**。
+- **证据**: 两次调用前后 `#/me`、`#/me/points`、`#/me/records` 截图（`#/me` 只作展示核对，判点取 `#/me/records` + `#/me/points`）
 
 ### TC-A08 Markdown 结果黄金链路：invoke→SSE→渲染→结果页
 - **Source**: 02 契约 §5.2/§5.5；docs/03 §5.1「结果页 Markdown 正常展示」
@@ -120,6 +125,7 @@
 - **步骤**: 触发桩返回模型报错
 - **预期**: SSE `error` 事件 `msg=「模型调用失败，本次消耗已退回」`、`refunded=true`；结果页失败态 + `.refund-note` 绿色胶囊；`#/me/points` 出现「调用扣减」+「失败退回」两条且求和为 0；`#/me/records` 状态「失败」
 - **证据**: 事件帧日志、失败态截图、积分明细截图
+- **判点语义注记（QA-2 v4.6，PM 已收进台账）**：`refunded=true` 与 `.refund-note` 只证明**前端收到了退款信号**，**不证明额度真的退回该行**。退还定位是「当日 period 行 → 未命中回退 ALL 行」，而 `row == null` 时**静默跳过仍返回 true** ⇒ 额度是否退、退到哪一行须另取库面读数（对账一律用 `selectQuotaAuditRows()` 的按 `period` 匹配口径，或后台对账接口）。⇒ 本例的绿色胶囊**不得**被写成「额度已退还（已验）」；正确措辞是「退款提示已出、额度退还待对账」。挂 DEF-REF-01（语义收紧，非本例判红依据）。
 
 ### TC-A12 超时自动退：状态转「超时已退」
 - **Source**: 02 契约 §5.3；docs/03 §5.4 限流与超时条

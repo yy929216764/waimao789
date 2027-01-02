@@ -1,4 +1,6 @@
 import { expect, type Page, type APIRequestContext } from '@playwright/test';
+import { appendFileSync, existsSync, mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { SEL, TXT } from './selectors';
 
 /** 口令红线：种子账号凭据只从环境变量读；动态账号口令为一次性随机值仅存 worker 内存，不落日志/文件 */
@@ -17,6 +19,27 @@ export function env(name: string): string {
 const NS = process.env.QA_NS ?? 'qa2';
 const c36 = (n: number, w: number) => n.toString(36).padStart(w, '0').slice(-w);
 let seq = 0;
+
+/**
+ * 建号计数器（QA-2 v4.6，我在 seq=379 §五 对赵飞燕的承诺：RUNLOG 首行写「本轮建号=N（打点值）」）。
+ * 口径：记的是**注册尝试**（不是注册成功）⇒ 只会高估不会低估，作为「包络上限」判据方向是安全的。
+ * 落盘 `artifacts/created-accounts.log`（gitignored、只落邮箱与 pid，不落口令），
+ * 因为 Playwright 是多进程，进程内计数跨 worker 不可加；一行一枚才能对上库里的 `qa2\-%` 行数。
+ */
+let createdAttempts = 0;
+export function createdAccountAttempts() {
+  return createdAttempts;
+}
+function noteCreatedAccount(email: string) {
+  createdAttempts += 1;
+  try {
+    const dir = resolve(__dirname, '../artifacts');
+    if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+    appendFileSync(resolve(dir, 'created-accounts.log'), `${new Date().toISOString()}\t${process.pid}\t${email}\n`);
+  } catch {
+    // 打点失败不改变任何测试结论；只在 RUNLOG 记「计数器不可用」，不得静默当成 0 枚。
+  }
+}
 
 export function newQaEmail(): string {
   // 秒级 stamp(6) + pid(4) + 进程内 seq(2) + 随机段(4) → 定长 21
@@ -54,6 +77,7 @@ export async function registerViaUi(page: Page, email: string, password: string)
   await page.getByPlaceholder('name@example.com').fill(email);
   await page.locator(`${SEL.authModal} input[type="password"]`).first().fill(password);
   await acceptLegalIfPresent(page);
+  noteCreatedAccount(email);
   await page.getByRole('button', { name: TXT.btnRegisterSubmit }).click();
   // 成功态不会自动关闭，必须点「立即开始使用」（AuthModal.vue:143）
   await expect(page.getByRole('heading', { name: '注册成功' })).toBeVisible({ timeout: 20_000 });
@@ -103,6 +127,7 @@ export async function portalSessionViaApi(
   password: string,
 ): Promise<Record<string, unknown>> {
   const base = process.env.QA_API_BASE ?? 'http://192.168.31.183:6039';
+  noteCreatedAccount(email);
   const reg = await (await request.post(`${base}/auth/portal/register`, { data: { email, password } })).json();
   let body = reg;
   if (reg?.code !== 200) {

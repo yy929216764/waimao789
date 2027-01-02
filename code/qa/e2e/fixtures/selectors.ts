@@ -96,7 +96,9 @@ export const SEL = {
   /** 工具箱侧无 `.active-filters` 回显、无 `.sort-select`（§3.11 无 sort，代码注释 `:653` 逐字说明） */
   sortSelect: 'select.sort-select',
   activeFilters: '.active-filters',
-  /** 契约注记：`.search-box` 跨页同名，断言必须 scope 到当前 tabpanel 内 */
+  /** v4.6 更正（旧注记误导）：`.search-box` 在 `header > .page-head-row`（ItemsView.vue:410/:441）内，
+   *  是 `[role="tabpanel"]`（:454）的**兄弟不是后代** ⇒ 断言写成 tabpanel 后代时命中恒 0＝假红（我 v4.5 的 IT03b 正是这条）。
+   *  跨页同名 ⇒ 作用域在**消费侧**显式写 `.page-head-row`；键值本身与契约 v1.1.20 §2.6（`:72`）同轨，不在 fixture 里加限定符，避免契约↔fixtures 分叉。 */
   itemsSearchBox: '.search-box',
   listFoot: '.list-foot',
   footCount: '.foot-count',

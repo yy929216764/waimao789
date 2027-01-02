@@ -57,6 +57,14 @@ export default defineConfig({
   timeout: 180_000, // 含 SSE 生成等待；超时用例另有 QA_STUB_TIMEOUT 口径
   expect: { timeout: 15_000 },
   fullyParallel: true,
+  /**
+   * 并发上限（QA-2 v4.6，PM seq=423 §五 / 赵飞燕 seq=411 §六 包络定版：`--workers≤6`）。
+   * 我自己在 seq=379 §二 算出的结构上界：`workerIndex` 26 枚 × 每 worker 一枚号 ⇒ 一场全量跑 ≈26 次注册，
+   * 而 `portal:rate:register:<ip>` 桶是**硬编码 10 次/分钟、不读 sys_config**（赵飞燕 seq=372 §二），
+   * 75 秒内单角色即可自饱和——症状是 500「操作过于频繁」，会被误读成产品缺陷或别人的写入。
+   * 写在配置层而非只靠命令行：命令行参数会被下一次手滑忘掉，配置不会。
+   */
+  workers: Number(process.env.QA2_MAX_WORKERS ?? 6),
   forbidOnly: true,
   retries: process.env.CI ? 1 : 0,
   reporter: [

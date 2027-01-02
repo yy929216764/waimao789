@@ -184,7 +184,10 @@ test('TC-IT03b 已挂载后 URL ?q= 变化必须重新取数（DEF-ITEMS-01 回�
 
   await page.evaluate(() => { location.hash = '#/items?q=%E4%B8%8D%E5%AD%98%E5%9C%A8%E7%9A%84qa%E5%85%B3%E9%94%AE%E5%AD%97zzz'; });
   await expect
-    .poll(() => page.locator('[role="tabpanel"] .search-box input').first().inputValue(), { timeout: 15_000 })
+    // v4.6 锚点更正（黄飞鸿 seq=435 §一、PM seq=448 §三 批准）：搜索框自 `765d4a2` 起在 `header > .page-head-row`
+    // 内（ItemsView.vue:410/:441，`</header>` :452），是 `[role="tabpanel"]`（:454）的**兄弟不是后代**
+    // ⇒ 旧锚命中 0，poll 到 15 s 超时＝**假红**，且红点正压在 DEF-ITEMS-01 的回归锁上。现头该锚命中数=1（PM seq=449 §二 一手复核）。
+    .poll(() => page.locator('.page-head-row .search-box input').first().inputValue(), { timeout: 15_000 })
     .toBe('不存在的qa关键字zzz'); // 回填这一步是通的——所以界面看起来「已经筛过了」
 
   const after = await grid.locator('a').count();

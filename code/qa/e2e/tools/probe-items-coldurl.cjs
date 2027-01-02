@@ -1,3 +1,6 @@
+// [QA-2 v4.6 失效注记] 本探针属旧轨（R5 §三 已判不复跑）。其 `[role="tabpanel"] .search-box` 锚在现头命中恒 0
+// ——搜索框自 765d4a2 起在 header > .page-head-row 内，是 tabpanel 的兄弟（黄飞鸿 seq=435 §一 / PM seq=448 §三）。
+// 保留为历史仪器记录，不作在役判据；如需复跑，先把锚改成 .page-head-row .search-box 并量一次命中数。
 const { chromium } = require('@playwright/test');
 const BASE = 'http://192.168.31.114:5175';
 const KW = '%E4%B8%8D%E5%AD%98%E5%9C%A8%E7%9A%84qa%E5%85%B3%E9%94%AE%E5%AD%97zzz';

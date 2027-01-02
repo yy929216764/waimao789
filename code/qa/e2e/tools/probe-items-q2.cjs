@@ -1,3 +1,6 @@
+// [QA-2 v4.6 失效注记] 本探针属旧轨（R5 §三 已判不复跑）。其 `[role="tabpanel"] .search-box` 锚在现头命中恒 0
+// ——搜索框自 765d4a2 起在 header > .page-head-row 内，是 tabpanel 的兄弟（黄飞鸿 seq=435 §一 / PM seq=448 §三）。
+// 保留为历史仪器记录，不作在役判据；如需复跑，先把锚改成 .page-head-row .search-box 并量一次命中数。
 // 判别 DEF-ITEMS-01 机制：挂载后改 q 时，是"完全不重取"还是"带旧 q 重取"（黄飞鸿 seq=324 的第二种）
 const { chromium } = require('@playwright/test');
 const BASE = 'http://192.168.31.114:5175';
