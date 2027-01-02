@@ -75,9 +75,9 @@ test('ADM-05', '重置演示数据：dev/test 成功且 counts 与 §9 全量口
   if (http.endpointMissing(r)) blocked('重置接口未实现（等 WP-05/02）');
   assert(r.r && r.r.code === 200, `${r.redacted}`);
   const c = r.r.data.counts;
-  const expect = { categories: 8, sites: 44, agents: 26, articles: 12, courses: 6, toolbox: 128, accounts: 5, depts: 9, roles: 6, menus: 81, tenants: 3, packages: 3, providers: 3, models: 8, mcpTools: 4, dictTypes: 7, configs: 8, invocations: 4, loginLogs: 7, operLogs: 5 };
+  const expect = { categories: 8, sites: 44, agents: 26, articles: 12, courses: 6, toolbox: 128, accounts: 5, depts: 9, roles: 6, menus: 81, tenants: 3, packages: 3, providers: 3, models: 8, mcpTools: 4, dictTypes: 15, configs: 17, invocations: 4, loginLogs: 7, operLogs: 5 };
   for (const [k, v] of Object.entries(expect)) assert(Number(c[k]) === v, `counts.${k} 期望 ${v} 实际 ${c[k]}`);
-  return '21 项计数全对';
+  return `counts ${Object.keys(expect).length} 键逐项已断言`;
 });
 
 test('ADM-06', '数据守卫文案组：分类/文章/课程/智能体/模型/供应商/MCP/部门(601)/内置参数/角色/字典', '03 §7/§12.1 · docs/03 §5.2(引用拦截)', async (ctx) => {
