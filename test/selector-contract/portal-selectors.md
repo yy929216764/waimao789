@@ -197,7 +197,8 @@
 | `msgExpired` | 登录状态已过期，请重新登录 | :43（401） |
 | `msgNoPerm` | 无权查看该结果 | :44（403） |
 | `msgEmailDup` | 该邮箱已注册，请直接登录 | :45（**500**，弹窗切「登录」Tab 保留邮箱；勿与 D-2 的 400 混淆，见 conflicts 5） |
-| `msgAgentGone` | 该工具已下架或不存在 | :50（601） |
+| `msgAgentGone` | 该工具已下架或不存在 | :50（601；**结果页域界注记 v1.1.23**：PR #56 合入后 `detail`/`cancel` 查空改走下行 `msgInvocationMissing`，本串仍归 agent 详情/公开工具 601 域＝`.fail-state`＋返回 AI 工具） |
+| `msgInvocationMissing`（**v1.1.23 新·待 PR 串：只记不核真**） | 调用记录不存在或已删除 | 601（`detail`/`cancel` 查空）。**依据＝虚竹 PR #56（`3d1cfb0`，base `95154e1`，branch `fix/def-result-601-01-20270102-1141`，尚未合入）**——现头该场景仍回 `msgAgentGone` 串（DEF-RESULT-601-01 域错配本体），**QA 断言红线：本串成立须记 ≥ 合并点**（三代红线同律，合并 SHA 由 PM 落 develop 后我随笔转正核真）。消费端形态：`ResultView.vue:158` h2＝`{{notFoundMsg}}` 服务端串直通、:160 p 静态「该调用记录不存在或已被删除。」⇒ 合入后 h2/p 近似重复＝**P3 不判缺陷**（原型 fail-state 本就是 h2＋p 两行结构，FE 不为去重加特例分支——去重属数据形态级观感，随 M4 批清裁量归貂蝉）。02 侧补行（§1.3 一行＋§5.5/§5.6 注串）由乔峰/虚竹在 PR 内追加文档 commit——PM seq=688 已定「改串与契约对齐直接与叶问、不经 PM」，本行即对齐结果 |
 | `msgProcessing` | 该请求正在处理中，请稍候 | :59（幂等重放在途，500+`data.invocationId`） |
 | `msgBadCred` | 邮箱或密码错误 | 契约 400 统一文案 |
 | `msgReqUsed` | 请求号已被使用 | 契约幂等节 |
