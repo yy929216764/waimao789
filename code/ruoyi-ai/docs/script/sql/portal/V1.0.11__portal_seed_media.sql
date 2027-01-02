@@ -4,7 +4,7 @@
 --       重复执行不报错、行数不增长。本脚本同时被「重置演示数据」重放（PortalSqlScriptSplitter 按分号切分），
 --       只使用普通语句，不含 SET @ / PREPARE / 存储过程。
 -- 种子范围：① 课程 2「FOB 报价与利润试算」= 文档课时 + 视频课时（content_type=1）；② 课程 1「跨境出海第一步：市场选择与验证」= 3 条文档课时；
---       其余 4 门课程保持原 lesson_count 与 outline；③ 资讯 1 为图文（封面 + 正文 Markdown 图片）、资讯 2 含视频（controls/playsinline/preload，无 autoplay），
+--       其余 4 门课程各补 1 条文档课时（id 41006–41009，sort_order=1，A-2 最小自洽集），outline 不变；③ 资讯 1 为图文（封面 + 正文 Markdown 图片）、资讯 2 含视频（controls/playsinline/preload，无 autoplay），
 --       其余 10 条保持文字；④ 不新增智能体种子行（26 个种子智能体经 V1.0.3 重建后保持 access_mode='0'）；
 --       ⑤ 不触碰 sys_oss 行与 OSS 对象（演示重置保留全部文件与记录）。
 -- 安全红线（零密钥）：不含任何 AccessKey/Secret/API Key；不含真实环境 OSS URL。
@@ -39,13 +39,36 @@ SELECT 41005, 1, '把初筛结论整理成一页核对表（文档）', '0', '##
 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM portal_course_lesson WHERE course_id = 1 AND lesson_title = '把初筛结论整理成一页核对表（文档）' AND del_flag = '0');
 
--- ----- 3. lesson_count 回写：有课时的课程 = 有效课时数（仅值不一致时更新）-----
+
+-- ----- 2b. 课程 3/4/5/6 各 1 条文档课时（A-2 最小自洽集：id 41006–41009，sort_order=1）-----
+INSERT INTO portal_course_lesson (id, course_id, lesson_title, content_type, content_md, video_url, video_oss_id, cover, duration_seconds, sort_order, tenant_id, create_dept, create_by, create_time, update_by, update_time, remark, del_flag)
+SELECT 41006, 3, '目标经销商画像（文档）', '0', '## 目标经销商画像\n\n在批量发信之前，先把候选经销商按渠道类型、覆盖区域、现有品类和起订量承受度分成三档。\n\n- 渠道类型：批发、连锁、电商分销各自的价格带不同\n- 覆盖区域：优先选能落到具体门店数量的对象\n- 品类重合：与在售品牌的替代关系要写清楚\n\n画像分档后再排序，避免把开发信预算摊在无法走量的对象上。', NULL, NULL, NULL, NULL, 1, '000000', 103, 1, '2027-01-02 09:00:00', 1, '2027-01-02 09:00:00', NULL, '0'
+FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM portal_course_lesson WHERE course_id = 3 AND lesson_title = '目标经销商画像（文档）' AND del_flag = '0');
+
+INSERT INTO portal_course_lesson (id, course_id, lesson_title, content_type, content_md, video_url, video_oss_id, cover, duration_seconds, sort_order, tenant_id, create_dept, create_by, create_time, update_by, update_time, remark, del_flag)
+SELECT 41007, 4, '订单贡献利润的口径（文档）', '0', '## 订单贡献利润的口径\n\n把同一批订单的毛利、平台佣金、广告花费、退货损失和汇率缓冲放进同一张表，先统一口径再比较单量。\n\n- 统一含税与不含税\n- 佣金与推广费按实际结算日入账\n- 退货按批次回溯到原订单\n\n口径统一后，才能判断哪个 SKU 值得追加投放。', NULL, NULL, NULL, NULL, 1, '000000', 103, 1, '2027-01-02 09:00:00', 1, '2027-01-02 09:00:00', NULL, '0'
+FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM portal_course_lesson WHERE course_id = 4 AND lesson_title = '订单贡献利润的口径（文档）' AND del_flag = '0');
+
+INSERT INTO portal_course_lesson (id, course_id, lesson_title, content_type, content_md, video_url, video_oss_id, cover, duration_seconds, sort_order, tenant_id, create_dept, create_by, create_time, update_by, update_time, remark, del_flag)
+SELECT 41008, 5, '商业发票与装箱单（文档）', '0', '## 商业发票与装箱单\n\n发货前把商业发票与装箱单的品名、数量、净重毛重和 HS 编码逐项对齐，两份单据的差异是清关延误最常见的原因。\n\n- 品名与报关要素保持一致\n- 数量按外箱与内箱分列\n- 重量以实测为准，不用估算值\n\n单据核对完成后留存一版带日期的副本，便于后续追溯。', NULL, NULL, NULL, NULL, 1, '000000', 103, 1, '2027-01-02 09:00:00', 1, '2027-01-02 09:00:00', NULL, '0'
+FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM portal_course_lesson WHERE course_id = 5 AND lesson_title = '商业发票与装箱单（文档）' AND del_flag = '0');
+
+INSERT INTO portal_course_lesson (id, course_id, lesson_title, content_type, content_md, video_url, video_oss_id, cover, duration_seconds, sort_order, tenant_id, create_dept, create_by, create_time, update_by, update_time, remark, del_flag)
+SELECT 41009, 6, '什么时候适合用 AI 工具（文档）', '0', '## 什么时候适合用 AI 工具\n\n在重复性高、结构稳定的环节引入工具：资料归集、清单初稿、多语言文案校对；在需要承担判断的环节保留人工复核。\n\n- 适合：批量整理、格式统一、初稿生成\n- 不适合：报价承诺、合规结论、客户资信判断\n\n先用一次小范围试跑比对人工结果，再决定是否固化进流程。', NULL, NULL, NULL, NULL, 1, '000000', 103, 1, '2027-01-02 09:00:00', 1, '2027-01-02 09:00:00', NULL, '0'
+FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM portal_course_lesson WHERE course_id = 6 AND lesson_title = '什么时候适合用 AI 工具（文档）' AND del_flag = '0');
+
+
+-- ----- 3. lesson_count 回写：全部课程 = 有效课时行数（仅值不一致时更新，不按课程 id 限定）-----
 UPDATE portal_course c
 SET c.lesson_count = (SELECT COUNT(1) FROM portal_course_lesson l WHERE l.course_id = c.id AND l.del_flag = '0'),
     c.update_by = 1,
     c.update_time = '2027-01-02 09:00:00'
-WHERE c.id IN (1, 2)
-  AND c.lesson_count <> (SELECT COUNT(1) FROM portal_course_lesson l WHERE l.course_id = c.id AND l.del_flag = '0');
+WHERE c.lesson_count <> (SELECT COUNT(1) FROM portal_course_lesson l
+      WHERE l.course_id = c.id AND l.del_flag = '0');
 
 -- ----- 4. 资讯 1 图文改造：cover = OSS 图片 URL，正文含 Markdown 图片引用（联调回写点为图片 URL）-----
 UPDATE portal_news_article

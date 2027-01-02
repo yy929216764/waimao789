@@ -133,7 +133,7 @@ class PortalDemoAdminServiceImplTest {
     @Test
     void mediaSeedCoversLessonsAndNewsWithoutAgentsOrCredentials() throws Exception {
         String script = read("sql/portal/V1.0.11__portal_seed_media.sql");
-        assertEquals(5, occurrences(script, "INSERT INTO portal_course_lesson"));
+        int lessonInserts = occurrences(script, "INSERT INTO portal_course_lesson");
         java.util.regex.Matcher lesson = java.util.regex.Pattern
             .compile("SELECT (\\d+), (\\d+), '([^']+)', '([01])'").matcher(script);
         Set<String> docCourses = new java.util.HashSet<>();
@@ -150,15 +150,23 @@ class PortalDemoAdminServiceImplTest {
             }
             assertTrue(lesson.group(3).length() <= 200, "课时标题超过 200 字：" + lesson.group(3));
         }
-        assertEquals(5, lessonCount, "课时种子应解析出 5 条（2 门课程）");
+        assertEquals(lessonInserts, lessonCount,
+            "课时 INSERT 语句枚数与正则解析出的行数不一致（枚数由脚本自身派生，禁写死常量）");
+        assertTrue(lessonCount > 0, "课时种子解析结果为空，正则与本脚本形制不匹配");
         assertFalse(docCourses.isEmpty(), "至少 1 门文档课时课程（content_type='0'）");
         assertFalse(videoCourses.isEmpty(), "至少 1 门视频课时课程（content_type='1'）");
         assertEquals(1, occurrences(script, "'1', NULL, 'https://<oss-host>/portal/seed/2027/01/02/quote-followup.mp4'"),
             "视频课时种子应含 1 条带视频 URL 与真实时长");
         assertTrue(script.contains("https://<oss-host>/portal/seed/2027/01/02/quote-followup.mp4"), "视频课时 URL 占位缺失");
         assertTrue(script.contains(", 482, 2, '000000'"), "视频课时时长与排序占位缺失");
-        assertTrue(script.contains("UPDATE portal_course c") && script.contains("c.lesson_count ="),
-            "有课时的课程必须回写 lesson_count = 有效课时数");
+        java.util.regex.Matcher wb = java.util.regex.Pattern
+            .compile("UPDATE portal_course c\\b(.*?);", java.util.regex.Pattern.DOTALL).matcher(script);
+        assertTrue(wb.find(), "缺 lesson_count 回写语句（DEF-DATA-COURSE-LESSONCOUNT-STALE-SKIP-01）");
+        String writeBack = wb.group(1);
+        assertTrue(writeBack.contains("c.lesson_count = (SELECT COUNT(1) FROM portal_course_lesson l"),
+            "lesson_count 回写未按真实课时行数派生");
+        assertFalse(writeBack.toUpperCase().contains("C.ID IN"),
+            "lesson_count 回写被课程 id 白名单限定，虚高列将永久得不到修正");
 
         assertEquals(2, occurrences(script, "UPDATE portal_news_article"));
         assertTrue(script.contains("![年末店铺结算核对示意](https://<oss-host>/"), "图文资讯正文缺 Markdown 图片引用");
