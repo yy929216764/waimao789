@@ -13,8 +13,14 @@ export function env(name: string): string {
 
 /**
  * 命名空间与防碰撞（赵飞燕 seq=235 §七：`Date.now()` + 进程内 seq 是跨进程同毫秒碰撞，不是稳判据）。
- * 位段全部定长，local_part 恒 21 字符 ≤ 现网 `user_name` 的 24 字符截断窗口（seq=235 §一：该列被应用层截断）
- * → 归属一律读 `login_email`，不读 `user_name`；前缀默认 `qa2`，与赵飞燕 `qa1_` 清理谓词天然不相交。
+ * 位段全部定长，local_part 恒 21 字符 ≤ 现网 `user_name` 的 24 字符截断窗口（`PortalAccountServiceImpl.generateUserName:368` 截 24；
+ * 重名时 `:370-372` 追加随机后缀到 30 ⇒ `user_name` 只能做前缀 LIKE，不能做位置/长度法判式）。
+ * → **归属一律读 `login_email`**（varchar(100)，门户注册 `:104 updateLoginEmail` 强制落值、未落即整体回滚 ⇒ 门户注册号恒非空）；
+ *   **`sys_user.email` 门户链路根本不写**（注册只 set `user_name/nick_name`，`:87-93`）⇒ 按 `email` 列查门户注册号恒 0 命中，
+ *   会把「查错列」读成「无越界」＝静默假绿（赵飞燕 seq=573 §Q1c-17 实测；此处比她定版更进一步：正解列是 `login_email`，不是 `user_name`）。
+ *   归属谓词必须**两条并报且主谓词命中数 > 0**：`login_email LIKE 'qa2\_%'` 为主，`user_name LIKE 'qa2-%'` 兜底（覆盖无 `login_email` 的后台/历史号）。
+ * ⚠ 前缀**不构成命名空间独占**：`QA_NS`（本件 :19）与 develop api harness 的 `QA1_PREFIX`（`code/qa/api/lib/config.js:60` 默认 `qa1_`）
+ *   都是环境变量默认值 ⇒ 「`qa1_`＝某人」不成立（赵 seq=573 §三 那枚第三式号即 develop `domain.js:22` 的 `fx` 夹具形态）。独占靠台账，不靠前缀。
  */
 const NS = process.env.QA_NS ?? 'qa2';
 const c36 = (n: number, w: number) => n.toString(36).padStart(w, '0').slice(-w);

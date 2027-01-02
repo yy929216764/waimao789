@@ -88,6 +88,7 @@
 - **Source**: 02 契约 §2.3 计费顺序；docs/03 §5.4 第 1 条
 - **Priority**: P0 ｜ **Type**: Web E2E
 - **前置**: 账号对目标智能体剩 1 次每日免费额度，积分余额 ≥ 2×pointsPerCall
+  - **「剩 1 次」只能由行存在且 `used_count = total_count − 1` 判定**（QA-2 v4.6.3，采赵飞燕 §Q1c-18：新号首次报价前 `portal_free_quota` **无行**）⇒ **无行 = 尚未报价，既不读成「额度满」也不读成「已耗尽」**；此账号态不成立时记 BLOCKED 并新建/先报价后复跑，不得把 0 行当通过条件。「耗尽」只认 `used_count = total_count` 且行存在。
 - **步骤**: 连续成功调用 2 次
 - **预期**: 第 1 次后 `#/me` 积分**不变**、`#/me/records` 出现一条 `costQuota=1 / costPoints=0` 的额度消耗记录；第 2 次后积分减少 `pointsPerCall` 且 `#/me/points` 出现「调用扣减」流水；`#/me/records` 两条记录 costQuota/costPoints 分别 1/0 与 0/n
 - **取证键更定（QA-2 v4.6，2027-01-02）**：**禁止再用「额度行 `used_count`+1」当判定点**。退款路径会**回退 `used_count`**，而 `refund_count` 只是次数计数器、不参与 `remaining`（有效式只有 `remaining = GREATEST(total_count − used_count, 0)`），且 `refund_count` 无上界约束（`refundQuota` 只守 `used_count > 0`）⇒ 这三列的任何组合都不构成「净占额」，**不得由 `used_count / refund_count / total_count` 推导成本数**。⇒ 一律走**流水侧**：`#/me/records` 的 `costQuota/costPoints` 逐条 + `#/me/points` 流水求和（两者是「发生了什么」的记录，不是「当前余量」的快照）；`#/me` 的配额展示行**只可作展示核对，不可作扣减判点**。
