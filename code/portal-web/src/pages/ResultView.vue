@@ -157,7 +157,7 @@ onBeforeUnmount(stopPolling)
     <section v-else-if="notFoundMsg" class="fail-state">
       <span class="fail-icon" aria-hidden="true"><BaseIcon name="x-circle" :size="30" /></span>
       <h2>{{ notFoundMsg }}</h2>
-      <p>该调用记录不存在或已被删除。</p>
+      <p>记录可能已被清理，或链接已失效。</p>
       <div class="fail-actions">
         <RouterLink to="/me/records" class="btn btn-primary">我的调用记录</RouterLink>
         <RouterLink to="/" class="btn btn-ghost">返回首页</RouterLink>

@@ -23,6 +23,8 @@ const ui = useUiStore()
 
 const loading = ref(true)
 const failedMsg = ref('')
+/** UI-R1.3-08：失败态分域——biz＝服务端结构化业务响应（h2 直透 msg）；load＝网络/未知异常，静态 p 不得断言业务原因 */
+const failedBiz = ref(false)
 const agent = ref<AgentDetail | null>(null)
 const quote = ref<QuoteVo | null>(null)
 const values = ref<Record<string, string>>({})
@@ -58,6 +60,7 @@ async function loadQuote(): Promise<void> {
 async function load(slug: string): Promise<void> {
   loading.value = true
   failedMsg.value = ''
+  failedBiz.value = false
   agent.value = null
   quote.value = null
   values.value = {}
@@ -65,6 +68,7 @@ async function load(slug: string): Promise<void> {
   try {
     agent.value = await fetchAgentDetail(slug)
   } catch (error) {
+    failedBiz.value = error instanceof ApiError
     failedMsg.value = error instanceof ApiError ? error.message : '加载失败，请稍后再试'
   } finally {
     loading.value = false
@@ -152,7 +156,8 @@ async function submit(): Promise<void> {
     <section v-else-if="failedMsg" class="fail-state">
       <span class="fail-icon" aria-hidden="true"><BaseIcon name="x-circle" :size="30" /></span>
       <h2>{{ failedMsg }}</h2>
-      <p>该智能体可能已下架或尚未发布，看看其他可用工具吧。</p>
+      <p v-if="failedBiz">链接可能已失效，或该 AI 智能体已被移除。你可以先看看其他 AI 智能体。</p>
+      <p v-else>网络异常或服务暂时不可用，请稍后重试。</p>
       <div class="fail-actions">
         <RouterLink to="/items" class="btn btn-primary">返回 AI 工具</RouterLink>
         <RouterLink to="/" class="btn btn-ghost">返回首页</RouterLink>
