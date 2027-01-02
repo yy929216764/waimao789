@@ -37,8 +37,18 @@ test.beforeEach(async ({ request }, testInfo) => {
   const src = resp && resp.ok() ? await resp.text() : '';
   // 新轨（≥`e352f8c`）判据：三态归一的 `role="list"` 栅格必须在码面，且旧轨 `ul class="tool-grid"` 形态必须已消失。
   // 两条一起判——只判前者会让「同一文件里新旧并存」的半迁移态蒙过闸门，那正是跨轨复用读数的入口。
-  const newTrack = /class="tool-grid"\s+role="list"/.test(src) && /class="toolbox-grid"\s+role="list"/.test(src);
-  const oldTrackLeft = /<ul\s+class="tool(box)?-grid"/.test(src);
+  // v4.6.1 形态修正（我自己在 10:05 对 5175 现服务一手实测）：vite dev 把 SFC 编成渲染函数后
+  // 服务的是 `class: "tool-grid", role: "list"`，**不是模板里的 `class="tool-grid" role="list"`**
+  // ⇒ 旧写法在真靶上恒 false，会把整场 items 判成 BLOCKED（0 读数）。这里两种形态都收，
+  //   并显式接受 class→role / role→class 两种属性顺序；旧轨判据同样双形态。
+  const hasGrid = (n: string) =>
+    new RegExp(`class="${n}"\\s+role="list"`).test(src) ||
+    new RegExp(`class:\\s*"${n}"[\\s\\S]{0,140}?role:\\s*"list"`).test(src) ||
+    new RegExp(`role:\\s*"list"[\\s\\S]{0,140}?class:\\s*"${n}"`).test(src);
+  const newTrack = hasGrid('tool-grid') && hasGrid('toolbox-grid');
+  const oldTrackLeft =
+    /<ul\s+class="tool(box)?-grid"/.test(src) ||
+    /"ul",\s*\{[^}]{0,80}class:\s*"tool(box)?-grid"/.test(src);
   const ok = newTrack && !oldTrackLeft;
   test.skip(!ok, `BLOCKED（靶不符）：${ENTRY}/src/pages/ItemsView.vue 非 v1.1.13 新轨（新轨=${newTrack} 旧轨残留=${oldTrackLeft}）→ 现网未钉到 ≥\`e352f8c\`，本轮不出读数`);
   testInfo.setTimeout(testInfo.timeout + 30_000);
@@ -176,7 +186,8 @@ test('TC-IT03b 已挂载后 URL ?q= 变化必须重新取数（DEF-ITEMS-01 回�
   await openItems(page);
   const grid = page.locator(SEL.toolGrid).first();
   await expect(grid).toBeVisible({ timeout: 20_000 });
-  const before = await grid.locator('a').count();
+  // v4.6.2：计数键与 `after` 同轨（`[role="listitem"]`＝内容态才有的行），不再用 `a`——`a` 在空态里还会命中「清除全部筛选」那枚
+  const before = await grid.locator('[role="listitem"]').count();
   expect(before, '基线：未筛选时智能体栅格应有卡').toBeGreaterThan(0);
 
   const reqs: string[] = [];
@@ -190,16 +201,25 @@ test('TC-IT03b 已挂载后 URL ?q= 变化必须重新取数（DEF-ITEMS-01 回�
     .poll(() => page.locator('.page-head-row .search-box input').first().inputValue(), { timeout: 15_000 })
     .toBe('不存在的qa关键字zzz'); // 回填这一步是通的——所以界面看起来「已经筛过了」
 
-  const after = await grid.locator('a').count();
+  // v4.6.2 判点键更正（我 10:12 真跑自己打出来的红，读 trace 后定性为**我的断言键错，不是产品缺陷**）：
+  // 新轨把 `.empty-state` 放在 `[role="list"]` **容器内**（貂蝉 R1.3 真 DOM 同值），空态自带 1 枚 `<a class="btn">清除全部筛选</a>`
+  // ⇒ `grid.locator('a')` 在空集时恒等于 **1**（不是 0）——这条判据结构上不可能过。计数键一律换成 `[role="listitem"]`（内容态才有的行）。
+  // v4.6.2 第二次修正（同一条用例两次读数不同：10:10 读到空态、10:16 读到 12 行）
+  // ⇒ 单次即时读数是**时序竞态**，不是产品常量：请求已发出（`sentNewQ` 为真）但响应未落地时读到的是旧行集。
+  //   判据必须带收敛等待；不收敛才算红。这条与我自己写过的 R5 §一.1（「骨架未退场就读数是仪器时序」）同一把尺。
+  await expect(grid.locator('[role="listitem"]'), 'DEF-ITEMS-01：改 q 后列表应在 20 s 内收敛到 0 行')
+    .toHaveCount(0, { timeout: 20_000 });
+  const after = await grid.locator('[role="listitem"]').count();
+  const emptyInGrid = await grid.locator(SEL.emptyState).count();
   const lastReq = reqs[reqs.length - 1] ?? '';
   // 判据必须是「带**新** q」而不是「带了 q」——实测它会带着旧值重发，宽判据会放它过（我第一版就写宽了）
   const sentNewQ = /[?&]q=%E4%B8%8D%E5%AD%98%E5%9C%A8/.test(lastReq);
   test.info().annotations.push({
     type: 'DEF-ITEMS-01',
-    description: `hash 改 q 后：末次请求=${lastReq.split('?')[1] ?? '（无新请求）'} 带新q=${sentNewQ} 卡片数 ${before}→${after} 空态数=${await page.locator(SEL.emptyState).count()}`,
+    description: `hash 改 q 后：末次请求=${lastReq.split('?')[1] ?? '（无新请求）'} 带新q=${sentNewQ} 内容行 ${before}→${after} 容器内空态数=${emptyInGrid}`,
   });
   expect(sentNewQ, 'DEF-ITEMS-01：改 q 后必须以**新关键词**重取（实测发的是旧值，或根本不发）').toBe(true);
-  expect(after, 'DEF-ITEMS-01：列表未按新关键词重取，仍是旧关键词的结果集').toBe(0);
+  expect(emptyInGrid, 'DEF-ITEMS-01：空态必须落在 `[role="list"]` 容器内（v1.1.13 三态归一）').toBe(1);
 });
 
 
