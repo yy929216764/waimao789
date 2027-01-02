@@ -10,6 +10,10 @@ import AuthModal from '@/components/auth/AuthModal.vue'
 import LegalModal from '@/components/auth/LegalModal.vue'
 import AppToast from '@/components/base/AppToast.vue'
 import { useUiStore } from '@/stores/ui'
+import { ensureMediaPolicy } from '@/utils/media'
+
+// §9.6 全局：启动即预热媒体白名单策略（幂等、失败回退内置默认值，不阻塞首屏）
+void ensureMediaPolicy()
 
 const route = useRoute()
 const ui = useUiStore()

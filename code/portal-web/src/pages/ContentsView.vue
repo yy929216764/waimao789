@@ -13,6 +13,7 @@ import { fetchArticles, fetchNewsChannels } from '@/api/public'
 import type { ArticleCard, NewsChannel } from '@/api/types'
 import BaseCrumbs from '@/components/base/BaseCrumbs.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
+import CoverImage from '@/components/portal/CoverImage.vue'
 import { safeExternalUrl } from '@/utils/format'
 
 const route = useRoute()
@@ -168,7 +169,7 @@ watch(() => [route.query.ch, route.query.q], () => {
         <li v-for="a in articles" :key="a.id">
           <RouterLink :to="`/content/${a.id}`" class="content-card">
             <span class="article-cover" :class="`ch-${a.channelCode}`" aria-hidden="true">
-              <BaseIcon name="doc" :size="22" />
+              <CoverImage :src="a.cover" alt="" fallback-icon="doc" :fallback-size="22" />
             </span>
             <span class="article-body">
               <span class="article-title">
@@ -306,6 +307,7 @@ watch(() => [route.query.ch, route.query.q], () => {
   place-items: center;
   color: #fff;
   background: linear-gradient(135deg, #2563eb, #7c3aed);
+  overflow: hidden;
 }
 .article-cover.ch-policy {
   background: linear-gradient(135deg, #0a7d43, #34d399);

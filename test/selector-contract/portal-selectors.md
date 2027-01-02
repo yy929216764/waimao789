@@ -180,6 +180,45 @@
 
 **三、键名双轨未闭（登 `conflicts.md` 第 11 条）**：fixture 实际在用的四键 `toolGrid`/`toolCard`/`toolboxGrid`/`toolboxCard`（现头 `selectors.ts:81/:82/:84/:85`，`git grep` 逐行可复跑）与 §2.6 登记键名 `agentGrid`/`agentCard` 仍是同概念两名；**QA 以 fixture 键名为准、契约键名当索引**，翻转归 v1.1.13。（此处与陈圆圆 seq=319 五 有一格事实分歧：她称现头 fixture 只有 `toolCard`——我按 `github/develop` 对象直读得四键俱在，行号 :81/:82/:84/:85；她那句对应的是**她本地未追平 r8 之前的旧树**。分歧已入本节，不靠默契掩盖，她改 r10 时以本行坐标为准即可。）
 
+## 2.13 v1.1.27 R-PORTAL-FE 课时区/媒体渲染锚（叶问，PR feat/R-PORTAL-FE 同笔登记；G5 授权，docs/07 V3.156）
+
+> 实码坐标=本笔 worktree 头（基于 develop `7761e17`）；行号随合并后 HEAD 复核，消费前按规则 8 以现头 grep 为准。
+> 命中数与「整页多枚」作用域纪律（v1.1.20 补半句）已在每行标注；fixture 键建议随动（新增归陈圆圆翻绿时定名）。
+
+### SEL 新键（课时区/播放器/封面占位/媒体失败态）
+
+| SEL 键（建议） | 选择器 | 实码位置 | 命中数/作用域 | 状态 |
+|---|---|---|---|---|
+| `lessonsSection` | `section.course-lessons-section` | `pages/CourseDetailView.vue:174`（`v-if="lessons().length"`） | 课程详情页 ≤1（`lessons=[]` 时整段不存在） | 新登记 |
+| `lessonList` | `ol.lesson-list[aria-label="课时列表"]` | `components/portal/CourseLessons.vue:72` | 每页 ≤1；scope `.course-lessons-section` | 新登记 |
+| `lessonItem` | `button.lesson-item`（激活态 `.lesson-item.active` + `aria-current="true"`） | `CourseLessons.vue:76–79` | **每课时一枚（N>1）**，计数断言必须 scope `.lesson-list`；点击=切课时，非展开 | 新登记 |
+| `lessonViewer` | `section.lesson-viewer[aria-label^="课时内容："]` | `CourseLessons.vue:94` | 每页 ≤1 | 新登记 |
+| `lessonDoc` | `.lesson-doc.md-body`（文档课时白名单渲染容器） | `CourseLessons.vue:121`（`v-media-fallback`） | 文档课时激活时 ≤1 | 新登记 |
+| `videoPlayer` | `.video-wrap video[controls][playsinline][preload="metadata"]` | `CourseLessons.vue:103–112` | 视频课时激活时 =1；**无 `autoplay` 属性**（RO1-03 独立计数断言面）；`:key` 重建=重试语义 | 新登记 |
+| `videoUnavailable` | `div.video-fallback`（**两态**：白名单不通过 `role="note"`（:101）/ 加载失败 `role="alert"`（:114，含 `button.video-retry`「重试」）） | `CourseLessons.vue:101/:114` | 同屏 ≤1；两态**按 role 区分断言**，勿合并（note=来源不合法恒占位；alert=失败可重试） | 新登记 |
+| `btnVideoRetry` | `button.video-retry`（文案「重试」，`.btn.btn-ghost.btn-sm`） | `CourseLessons.vue:116` | 仅 `role="alert"` 态存在，=1 | 新登记 |
+| `coverImg` | `img.cover-img`（CoverImage 图片态，`loading="lazy"`） | `components/portal/CoverImage.vue:31` | **整页 N 枚**（首页课程卡/课程列表/相关卡/详情头图各挂）——断言必须 scope 单卡（`.course-card`/`.content-card`/`.course-hero-cover`/`.article-cover`） | 新登记 |
+| `coverFallback` | `span.cover-fallback[aria-hidden="true"]`（CoverImage 回退图标态：空/非 https/加载失败三因同形） | `CoverImage.vue:39` | 同上，整页 N 枚，scope 单卡 | 新登记 |
+| `articleCover` | `div.article-cover`（图片态修饰 `.article-cover.is-img`） | `pages/ContentDetailView.vue:164` | 资讯详情 =1 | 新登记 |
+| `mdMedia` | `.md-body .md-media`（正文整行媒体块容器，`utils/markdown.ts` 输出） | `utils/markdown.ts:208/213/217` | 每正文容器 N 枚；scope `.article-body`/`.lesson-doc` | 新登记 |
+| `mdImgFailed` | `.md-body img.img-failed`（正文图失败标记；无 alt 时补「图片加载失败」） | `directives/mediaFallback.ts:19` | 失败后 =1/枚；由 `v-media-fallback` 挂 `ContentDetailView.vue:169`/`CourseLessons.vue:121` | 新登记 |
+| `mdVideoFailed` | `.md-body video.video-failed` + 紧邻 `div.media-fallback[role="note"]`（文案「视频暂不可用」；video 被 `display:none`） | `mediaFallback.ts:32–36` | 正文 video 失败态成对出现；断言主锚用 `.media-fallback` | 新登记 |
+
+### TXT 补行（与契约/RO 文案逐字）
+
+| TXT 键（建议） | 文案 | 出处锚点 |
+|---|---|---|
+| `txtLessonsHead` | 课程课时 | `CourseDetailView.vue:175`（h2） |
+| `txtVideoUnavailable` | 视频暂不可用 | `CourseLessons.vue:101/:115` + `mediaFallback.ts` 占位（§9.2/§9.3 固定占位串，三处同文） |
+| `txtImgLoadFailed` | 图片加载失败 | `mediaFallback.ts:11`（仅无 alt 图片失败时以 alt 呈现，§9.3 兜底行） |
+
+### 回归注记（不新增锚，行为改判）
+
+- `renderMarkdown` v1.1 起输出 `img/video` 白名单节点（此前图片一律不渲染）：既有「图片不渲染」类断言（若存在）**自本头作废**；非白名单来源仍降级纯文本，`<script>` 转义面不变。
+- 首页/课程列表/资讯列表卡封面由「图标名」升级为「https 图 URL 可渲染」：旧 `BaseIcon :name="c.cover"` 形态在 cover=图标名（存量种子）时**外观不变**（`cover-fallback` 回退同图），断言历史种子时按回退态取词。
+- dev 代理超时 ≥610s（G4，`vite.config.ts` `timeout/proxyTimeout`）：FE 不设调用等待上限，长调用断言以 SSE `error`/记录终态为准。
+- 模式 B 置灰旁注属 admin 面，登记归黄飞鸿 `admin-selectors.md`，本表不代登。
+
 ## 3. STORAGE / 请求头 —— 门户会话
 
 | 键 | 值 | 实码位置 | 备注 |

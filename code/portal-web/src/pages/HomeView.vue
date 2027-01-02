@@ -12,9 +12,11 @@ import { useRouter } from 'vue-router'
 import { fetchHome, reportSiteVisit } from '@/api/public'
 import type { HomeVo } from '@/api/types'
 import BaseIcon from '@/components/base/BaseIcon.vue'
+import CoverImage from '@/components/portal/CoverImage.vue'
 import { useAuthStore } from '@/stores/auth'
 import { categoryColorClass } from '@/utils/category'
 import { domainOf, safeExternalUrl } from '@/utils/format'
+import { isImageUrl } from '@/utils/media'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -245,7 +247,9 @@ onMounted(load)
             <li v-for="c in courses" :key="c.id" :class="LEVEL_CAT[c.level] ?? 'cat-blue'">
               <RouterLink class="course-card" :to="`/course/${c.id}`">
                 <span class="course-cover" aria-hidden="true">
-                  <span class="course-icon"><BaseIcon :name="c.cover || 'play'" :size="22" /></span>
+                  <span class="course-icon" :class="{ 'is-img': isImageUrl(c.cover) }">
+                    <CoverImage :src="c.cover" :alt="c.courseName" :fallback-icon="c.cover || 'play'" :fallback-size="22" />
+                  </span>
                 </span>
                 <span class="course-body">
                   <h3>{{ c.courseName }}</h3>
@@ -809,6 +813,9 @@ onMounted(load)
   place-items: center;
   background: #fff;
   color: var(--cat);
+}
+.course-icon.is-img {
+  overflow: hidden;
 }
 .home-courses .course-body {
   display: flex;
