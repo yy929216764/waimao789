@@ -59,9 +59,9 @@ export const deleteNav = (ids: Array<number | string>) => delData(`portal/admin/
 export const getChannelList = () => getData<ChannelRow[]>('portal/admin/news/channel/list')
 export const changeChannelStatus = (id: number, status: string) => putData('portal/admin/news/channel/changeStatus', { id, status })
 export const getArticleList = (query: Query) => getTable<ArticleRow>('portal/admin/news/article/list', query)
-export const getArticle = (id: number) => getData<ArticleRow>(`portal/admin/news/article/${id}`)
-export const createArticle = (body: ArticleForm) => postData('portal/admin/news/article', body)
-export const updateArticle = (body: ArticleForm) => putData('portal/admin/news/article', body)
+export const getArticle = (id: number) => getData<ArticleRow>(`portal/admin/news/${id}`)
+export const createArticle = (body: ArticleForm) => postData('portal/admin/news', body)
+export const updateArticle = (body: ArticleForm) => putData('portal/admin/news', body)
 export const changeArticleStatus = (id: number, status: string) => putData('portal/admin/news/article/changeStatus', { id, status })
 export const deleteArticle = (ids: Array<number | string>) => delData(`portal/admin/news/article/${ids.join(',')}`)
 

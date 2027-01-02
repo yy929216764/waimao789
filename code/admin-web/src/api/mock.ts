@@ -520,7 +520,7 @@ export async function mockRequest<T>(path: string, options: RequestOptions = {})
     const rows = articles.filter((x) => like(x.title, q.title) && match(x.channelId, q.channelId) && match(x.channelCode, q.channelCode) && match(x.status, q.status))
     return tbl(rows, q)
   }
-  if (p === 'portal/admin/news/article' && (m === 'POST' || m === 'PUT')) {
+  if (p === 'portal/admin/news' && (m === 'POST' || m === 'PUT')) {
     const b = bodyOf<Record<string, unknown>>(options)
     // 契约 v1.1 §13.5：封面 OSS 校验（POST 无旧值例外）+ 正文媒体白名单 + 移除 autoplay
     const t = m === 'PUT' ? articles.find((x) => x.id === Number(b.id)) : undefined
@@ -544,11 +544,12 @@ export async function mockRequest<T>(path: string, options: RequestOptions = {})
     if (t) { t.status = b.status; if (b.status === '0') t.isDraft = '0' }
     return ok(null)
   }
-  if (seg[0] === 'portal' && seg[1] === 'admin' && seg[2] === 'news' && seg[3] === 'article' && seg.length === 5) {
-    const id = Number(seg[4])
-    const t = articles.find((x) => x.id === id)
+  // 契约 v1.1 §4.3：详情 GET /portal/admin/news/{id}；删除仍走 portal/admin/news/article/{ids}
+  if (seg[0] === 'portal' && seg[1] === 'admin' && seg[2] === 'news' && seg.length === 4 && seg[3] !== 'article') {
+    const t = articles.find((x) => x.id === Number(seg[3]))
     if (m === 'GET') return ok(t ?? null)
-    if (m === 'PUT') { const b = bodyOf<Record<string, unknown>>(options); if (t) Object.assign(t, b, { updateTime: now() }); return ok(t) }
+  }
+  if (seg[0] === 'portal' && seg[1] === 'admin' && seg[2] === 'news' && seg[3] === 'article' && seg.length === 5) {
     if (m === 'DELETE') { idsOf(p).forEach((sid) => { const i = articles.findIndex((x) => x.id === Number(sid)); if (i >= 0) articles.splice(i, 1) }); return ok(null) }
   }
 

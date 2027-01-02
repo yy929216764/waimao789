@@ -15,6 +15,7 @@ node_modules/
 .env
 .env.*
 !.env.example
+!.env.qa
 application-local.yml
 application-dev-local.yml
 *.sql.bak
