@@ -10,6 +10,8 @@ import org.ruoyi.portal.mapper.PortalAdminQueryMapper;
 import org.ruoyi.portal.mapper.PortalNewsArticleMapper;
 import org.ruoyi.portal.mapper.PortalNewsChannelMapper;
 import org.ruoyi.portal.service.support.PortalCacheEvictor;
+import org.ruoyi.portal.service.support.PortalMediaPolicy;
+import org.ruoyi.portal.service.support.PortalMediaPolicyProvider;
 
 import java.util.List;
 
@@ -30,12 +32,22 @@ class PortalNewsAdminServiceImplTest {
     private final PortalNewsChannelMapper channelMapper = mock(PortalNewsChannelMapper.class);
     private final PortalAdminQueryMapper queryMapper = mock(PortalAdminQueryMapper.class);
     private final PortalCacheEvictor cacheEvictor = mock(PortalCacheEvictor.class);
+    private final PortalMediaPolicyProvider mediaPolicyProvider = mock(PortalMediaPolicyProvider.class);
 
     private PortalNewsAdminServiceImpl service;
 
+    private static PortalMediaPolicy testPolicy() {
+        PortalMediaPolicy policy = new PortalMediaPolicy();
+        policy.setOssHosts(List.of("oss.example.com"));
+        policy.setAllowedImageHosts(List.of("img.partner.com"));
+        return policy;
+    }
+
     @BeforeEach
     void setUp() {
-        service = new PortalNewsAdminServiceImpl(articleMapper, channelMapper, queryMapper, cacheEvictor);
+        service = new PortalNewsAdminServiceImpl(articleMapper, channelMapper, queryMapper, cacheEvictor,
+            mediaPolicyProvider);
+        when(mediaPolicyProvider.current()).thenReturn(testPolicy());
         PortalNewsChannel channel = new PortalNewsChannel();
         channel.setId(1L);
         channel.setChannelCode("news");
@@ -153,5 +165,84 @@ class PortalNewsAdminServiceImplTest {
         bo.setStatus("2");
         assertThrows(ServiceException.class, () -> service.changeChannelStatus(bo));
         verify(channelMapper, never()).updateById(any(PortalNewsChannel.class));
+    }
+
+    @Test
+    void coverMustBeOssImageUrl() {
+        PortalAdminBo.ArticleSave bad = valid();
+        bad.setCover("https://evil.example.com/a.jpg");
+        assertEquals("封面须为 OSS 上传的图片地址", assertThrows(ServiceException.class,
+            () -> service.saveArticle(bad)).getMessage());
+        verify(articleMapper, never()).insert(any(PortalNewsArticle.class));
+
+        PortalAdminBo.ArticleSave ok = valid();
+        ok.setCover("https://oss.example.com/portal/2027/01/02/a.png");
+        when(articleMapper.insert(any(PortalNewsArticle.class))).thenAnswer(invocation -> {
+            invocation.getArgument(0, PortalNewsArticle.class).setId(21L);
+            return 1;
+        });
+        service.saveArticle(ok);
+        var captor = org.mockito.ArgumentCaptor.forClass(PortalNewsArticle.class);
+        verify(articleMapper).insert(captor.capture());
+        assertEquals("https://oss.example.com/portal/2027/01/02/a.png", captor.getValue().getCover());
+    }
+
+    @Test
+    void legacyNonHttpsCoverAllowedOnlyWhenUnchanged() {
+        PortalNewsArticle stored = new PortalNewsArticle();
+        stored.setId(5L);
+        stored.setCover("/icon/old-cover.png");
+        when(articleMapper.selectById(5L)).thenReturn(stored);
+
+        PortalAdminBo.ArticleSave unchanged = valid();
+        unchanged.setId(5L);
+        unchanged.setCover("/icon/old-cover.png");
+        service.saveArticle(unchanged);
+        verify(articleMapper).updateById(stored);
+        assertEquals("/icon/old-cover.png", stored.getCover());
+
+        PortalAdminBo.ArticleSave changed = valid();
+        changed.setId(5L);
+        changed.setCover("/icon/other.png");
+        assertEquals("封面须为 OSS 上传的图片地址", assertThrows(ServiceException.class,
+            () -> service.saveArticle(changed)).getMessage());
+    }
+
+    @Test
+    void contentMediaRejectsIllegalSchemeAndDisallowedHost() {
+        PortalAdminBo.ArticleSave scheme = valid();
+        scheme.setContent("<p><img src=\"javascript:alert(1)\"></p>");
+        assertEquals("正文包含不允许的链接协议", assertThrows(ServiceException.class,
+            () -> service.saveArticle(scheme)).getMessage());
+
+        PortalAdminBo.ArticleSave host = valid();
+        host.setContent("<p><img src=\"https://evil.example.com/a.png\"></p>");
+        assertEquals("正文图片地址不在允许范围", assertThrows(ServiceException.class,
+            () -> service.saveArticle(host)).getMessage());
+
+        PortalAdminBo.ArticleSave video = valid();
+        video.setContent("<video src=\"https://evil.example.com/a.mp4\" controls></video>");
+        assertEquals("正文视频地址须为 OSS 上传的 mp4/webm 地址", assertThrows(ServiceException.class,
+            () -> service.saveArticle(video)).getMessage());
+        verify(articleMapper, never()).insert(any(PortalNewsArticle.class));
+    }
+
+    @Test
+    void contentAllowsWhitelistedImagesAndStripsVideoAutoplay() {
+        PortalAdminBo.ArticleSave bo = valid();
+        bo.setContent("<p><img src=\"https://oss.example.com/portal/a.png\"></p>"
+            + "<p>![x](https://img.partner.com/b.jpg)</p>"
+            + "<video src=\"https://oss.example.com/portal/v.mp4\" controls autoplay playsinline></video>");
+        when(articleMapper.insert(any(PortalNewsArticle.class))).thenAnswer(invocation -> {
+            invocation.getArgument(0, PortalNewsArticle.class).setId(22L);
+            return 1;
+        });
+        service.saveArticle(bo);
+        var captor = org.mockito.ArgumentCaptor.forClass(PortalNewsArticle.class);
+        verify(articleMapper).insert(captor.capture());
+        String saved = captor.getValue().getContent();
+        assertEquals("<p><img src=\"https://oss.example.com/portal/a.png\"></p>"
+            + "<p>![x](https://img.partner.com/b.jpg)</p>"
+            + "<video src=\"https://oss.example.com/portal/v.mp4\" controls playsinline></video>", saved);
     }
 }

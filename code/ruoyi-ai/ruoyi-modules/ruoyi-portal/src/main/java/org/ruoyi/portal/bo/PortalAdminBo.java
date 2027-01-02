@@ -92,7 +92,7 @@ public final class PortalAdminBo {
         @NotBlank(message = "标题不能为空")
         @Size(max = 200, message = "标题不能超过 200 个字符")
         private String title;
-        @Size(max = 255, message = "封面长度不能超过 255 个字符")
+        @Size(max = 500, message = "封面长度不能超过 500 个字符")
         private String cover;
         @Size(max = 500, message = "摘要长度不能超过 500 个字符")
         private String summary;

@@ -17,6 +17,9 @@ import org.ruoyi.portal.mapper.PortalNewsChannelMapper;
 import org.ruoyi.portal.service.IPortalNewsAdminService;
 import org.ruoyi.portal.service.support.PortalAdminSupport;
 import org.ruoyi.portal.service.support.PortalCacheEvictor;
+import org.ruoyi.portal.service.support.PortalMediaContentGuard;
+import org.ruoyi.portal.service.support.PortalMediaPolicy;
+import org.ruoyi.portal.service.support.PortalMediaPolicyProvider;
 import org.ruoyi.portal.vo.PortalAdminVo;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,6 +46,7 @@ public class PortalNewsAdminServiceImpl implements IPortalNewsAdminService {
     private final PortalNewsChannelMapper channelMapper;
     private final PortalAdminQueryMapper queryMapper;
     private final PortalCacheEvictor cacheEvictor;
+    private final PortalMediaPolicyProvider mediaPolicyProvider;
 
     @Override
     public List<PortalAdminVo.ChannelRow> channelList() {
@@ -131,11 +135,16 @@ public class PortalNewsAdminServiceImpl implements IPortalNewsAdminService {
         requireDictValue(industry, DICT_INDUSTRY, "行业取值不在允许范围");
 
         PortalNewsArticle entity = bo.getId() == null ? new PortalNewsArticle() : requireArticle(bo.getId());
+        // 封面与正文媒体白名单校验（03 §13.5；正文保存前剥离 <video autoplay>）
+        PortalMediaPolicy mediaPolicy = mediaPolicyProvider.current();
+        String cover = PortalAdminSupport.trimToNull(bo.getCover());
+        PortalMediaContentGuard.validateCover(cover, entity.getCover(), mediaPolicy);
+        String content = PortalMediaContentGuard.normalizeAndValidate(bo.getContent(), mediaPolicy);
         entity.setChannelId(channel.getId());
         entity.setTitle(StringUtils.trim(bo.getTitle()));
-        entity.setCover(PortalAdminSupport.trimToNull(bo.getCover()));
+        entity.setCover(cover);
         entity.setSummary(PortalAdminSupport.trimToNull(bo.getSummary()));
-        entity.setContent(bo.getContent());
+        entity.setContent(content);
         entity.setSourceName(PortalAdminSupport.trimToNull(bo.getSourceName()));
         entity.setSourceUrl(PortalAdminSupport.optionalHttpUrl(bo.getSourceUrl()));
         entity.setPublishDate(publishDate);
