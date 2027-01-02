@@ -84,7 +84,12 @@ public interface PortalPublicQueryMapper extends BaseMapper<PortalPublicVo.NavCa
         """)
     PortalPublicVo.ArticleDetail selectArticleById(@Param("id") Long id);
 
-    /** 已上架课程，默认 sort_order asc, id asc */
+    /**
+     * 已上架课程，默认 sort_order asc, id asc
+     * <p>
+     * DEF-RO-COURSE-01：此处 {@code lesson_count} 只是库侧冗余列（课程从未有过课时行时仍是计划值），
+     * 服务层装配卡片时一律按真实有效课时行数覆写，出参不再采信该列。
+     */
     @Select("""
         select id, course_name, sub_title, lecturer, org_name, cover, level,
                lesson_count, duration_minutes, tags as tags_raw
@@ -94,7 +99,7 @@ public interface PortalPublicQueryMapper extends BaseMapper<PortalPublicVo.NavCa
         """)
     List<PortalPublicVo.CourseCard> selectCourses();
 
-    /** 课程详情（含简介） */
+    /** 课程详情（含简介）；{@code lesson_count} 同上，由服务层按真实课时行数覆写 */
     @Select("""
         select id, course_name, sub_title, lecturer, org_name, cover, level,
                lesson_count, duration_minutes, tags as tags_raw, intro

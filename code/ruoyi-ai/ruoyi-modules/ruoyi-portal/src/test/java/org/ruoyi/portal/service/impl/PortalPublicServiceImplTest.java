@@ -126,4 +126,56 @@ class PortalPublicServiceImplTest {
         assertEquals(601, error.getCode());
         assertEquals("该课程已下线或不存在", error.getMessage());
     }
+
+    // ---------------- R-QA2 DEF-RO-COURSE-01 lessonCount 一致性守卫（02 §9.2 / 03 §4.4） ----------------
+
+    private PortalPublicVo.CourseCard courseCard(Long id, int columnLessonCount) {
+        PortalPublicVo.CourseCard card = new PortalPublicVo.CourseCard();
+        card.setId(String.valueOf(id));
+        card.setCourseName("课程" + id);
+        card.setLevel("basic");
+        card.setLessonCount(columnLessonCount);
+        card.setTagsRaw("市场");
+        return card;
+    }
+
+    @Test
+    void courseCardsDeriveLessonCountFromActiveLessonRows() {
+        when(queryMapper.selectCourses()).thenReturn(List.of(courseCard(3L, 5), courseCard(1L, 9)));
+        when(queryMapper.selectCourseLessons())
+            .thenReturn(List.of(lessonRow(101L, 1L, "0"), lessonRow(102L, 1L, "1")));
+
+        var page = service.courses(null, null, 1, 10);
+
+        assertEquals(2, page.getRows().size());
+        assertEquals(0, page.getRows().get(0).getLessonCount(), "列值 5 但该课无有效课时行 → 前台卡片显 0");
+        assertEquals(2, page.getRows().get(1).getLessonCount(), "前台卡片按真实有效课时行数（列值 9 不采信）");
+    }
+
+    @Test
+    void courseDetailLessonCountEqualsAssembledLessonsSize() {
+        PortalPublicVo.CourseDetail detail = courseDetail(6L, "basic");
+        detail.setLessonCount(5);
+        when(queryMapper.selectCourseById(6L)).thenReturn(detail);
+        when(queryMapper.selectCourseLessons())
+            .thenReturn(List.of(lessonRow(101L, 6L, "0"), lessonRow(201L, 9L, "0")));
+
+        PortalPublicVo.CourseDetail result = service.courseDetail(6L);
+
+        assertEquals(1, result.getLessons().size());
+        assertEquals(result.getLessons().size(), result.getLessonCount(), "出参 lessonCount 必须等于 lessons[] 行数");
+    }
+
+    @Test
+    void courseDetailWithoutLessonsShowsZeroLessonCount() {
+        PortalPublicVo.CourseDetail detail = courseDetail(6L, "basic");
+        detail.setLessonCount(4);
+        when(queryMapper.selectCourseById(6L)).thenReturn(detail);
+        when(queryMapper.selectCourseLessons()).thenReturn(List.of());
+
+        PortalPublicVo.CourseDetail result = service.courseDetail(6L);
+
+        assertTrue(result.getLessons().isEmpty());
+        assertEquals(0, result.getLessonCount(), "课时删至 0 → 前台详情同显 0，不再与 lessons=[] 矛盾");
+    }
 }

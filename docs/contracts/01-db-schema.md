@@ -588,7 +588,7 @@ ALTER TABLE portal_news_article
 | 项 | 口径 |
 |---|---|
 | `portal_course_outline` | **保留不改**（章节大纲，`outline[]` 兼容展示）；课时为新增能力，与大纲并存 |
-| `lesson_count` 关系 | v1.1 起 `portal_course.lesson_count` 语义 = 有效课时数，由服务端在课时写操作成功后自动回写 `= COUNT(portal_course_lesson WHERE course_id=? AND del_flag='0')`；课程**从未创建过课时**（含历史无课时课程与旧种子）时保留原 `lesson_count` 提交值；一旦创建过课时，删除全部课时后回写 `0`。课程保存入参 `lessonCount` 在该课程已有课时行时被忽略（后端以自动回写为准） |
+| `lesson_count` 关系 | v1.1 起 `portal_course.lesson_count` 语义 = 有效课时数，由服务端在课时写操作成功后自动回写 `= COUNT(portal_course_lesson WHERE course_id=? AND del_flag='0')`；课程**从未创建过课时**（含历史无课时课程与旧种子）时保留原 `lesson_count` 提交值；一旦创建过课时，删除全部课时后回写 `0`。课程保存入参 `lessonCount` 在该课程已有课时行时被忽略（后端以自动回写为准）。**v1.1 补充（DEF-RO-COURSE-01，V3.175 裁定）**：该列是**库侧冗余值**，前台卡片/详情与后台列表/详情的 `lessonCount` 出参一律按 `COUNT(portal_course_lesson WHERE course_id=? AND del_flag='0')` 实时派生，不直读本列（详见 `03-api-admin.md` §13.4、`02-api-portal.md` §9.2） |
 | 旧数据兼容 | 存量 6 门课程 `cover` 旧值为图标标识文本（非 https）→ 原样保留、接口原样返回，前台按「非 `https://` 开头」回退原图标样式，不报错；存量资讯 `cover` 同理走占位；已有课程无课时行 → 公开详情 `lessons=[]`，前台仅展示 `outline`（与 v1.0 行为一致） |
 | 删除口径 | 逻辑删除 `del_flag='2'`；删除课程时同事务逻辑删除其下全部课时；**不物理删除 OSS 对象与 `sys_oss` 行**（见 §11.7 清理策略） |
 | 索引说明 | `idx_course_sort(course_id, sort_order)` 支撑前台/后台按序读取；`idx_course_del(course_id, del_flag)` 支撑有效课时计数回写；不建唯一键（同课程同名课时允许） |

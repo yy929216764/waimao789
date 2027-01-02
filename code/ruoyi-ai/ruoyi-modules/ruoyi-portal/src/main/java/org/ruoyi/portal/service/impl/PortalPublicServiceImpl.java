@@ -229,7 +229,10 @@ public class PortalPublicServiceImpl implements IPortalPublicService {
         detail.setTags(splitTags(detail.getTagsRaw()));
         String cid = String.valueOf(id);
         detail.setOutline(outlineMap().getOrDefault(cid, List.of()));
-        detail.setLessons(lessonMap().getOrDefault(cid, List.of()));
+        List<PortalPublicVo.LessonVo> lessons = lessonMap().getOrDefault(cid, List.of());
+        detail.setLessons(lessons);
+        // DEF-RO-COURSE-01：出参 lessonCount 与同出参 lessons[] 同源，一律按真实有效课时行数
+        detail.setLessonCount(lessons.size());
         List<PortalPublicVo.CourseCard> related = courseList().stream()
             .filter(c -> !Objects.equals(c.getId(), detail.getId()))
             .sorted(Comparator.comparingInt(c -> sameLevel(c.getLevel(), detail.getLevel()) ? 0 : 1))
@@ -413,7 +416,12 @@ public class PortalPublicServiceImpl implements IPortalPublicService {
     private List<PortalPublicVo.CourseCard> courseList() {
         return cachedList("portal:course:list", 1800, () -> {
             List<PortalPublicVo.CourseCard> list = queryMapper.selectCourses();
-            list.forEach(c -> c.setTags(splitTags(c.getTagsRaw())));
+            // DEF-RO-COURSE-01：卡片「N 节」按真实有效课时行数，不采信 portal_course.lesson_count 冗余列
+            Map<String, List<PortalPublicVo.LessonVo>> lessons = lessonMap();
+            list.forEach(c -> {
+                c.setTags(splitTags(c.getTagsRaw()));
+                c.setLessonCount(lessons.getOrDefault(c.getId(), List.of()).size());
+            });
             return list;
         }, PortalPublicVo.CourseCard.class);
     }

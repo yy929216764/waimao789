@@ -275,7 +275,7 @@
 | 租户 | **已有**：`超管租户不能删除`、`不允许操作管理租户` | `500` + 原因 | `/system/tenant` DELETE / 操作 |
 | 租户套餐（在用） | **已有**：`SysTenantPackageServiceImpl` 抛 `租户套餐已被使用` | `500` + 原因 | `/system/tenant/package` DELETE |
 | 分类（下有站点） | **新建** | `500 该分类下有 {n} 个站点，请先移除或迁移站点` | `/portal/admin/category` DELETE |
-| 文章 | **新建** | `500 已发布文章不可删除，请先下架` | `/portal/admin/news/article` DELETE |
+| 文章 | **新建** | `500 已发布文章不可删除，请先下架` | `/portal/admin/news/article/{ids}` DELETE（§4.3 权威路径；新建/编辑为根路径 `/portal/admin/news`，详情 `/portal/admin/news/{id}`） |
 | 课程 | **新建** | `500 已上架课程不可删除，请先下架` | `/portal/admin/course` DELETE |
 | 智能体（有调用记录） | **新建**（基线 `AgentServiceImpl.deleteByIds` 直接删，无校验） | `500 该智能体已有 {n} 条调用记录，不可删除，请改为下架` | `/portal/admin/agent` DELETE |
 | 模型（被智能体绑定） | **扩展基线**（基线 `ChatModelServiceImpl` 删除校验为 TODO） | `500 该模型已被 {n} 个智能体绑定，不可删除` | `/system/model` DELETE（门面层补丁） |
@@ -524,8 +524,9 @@ Content-Type: video/mp4
 | `cover` 校验 | 非空须为 OSS 图片 URL（`https://` + 本站 OSS 域名 + 图片扩展名），否则 `500 封面须为 OSS 上传的图片地址`；可为空（无封面回退原图标样式）；**旧值兼容例外**：提交值与库中现值完全一致且为存量非 https 图标标识时放行（不强制改造存量） |
 | `lessonCount` | 该课程**已有课时行（含逻辑删除）**时，入参 `lessonCount` 被忽略，服务端以有效课时数自动回写 `= COUNT(del_flag='0')`；从未创建过课时时沿用入参校验（`≥ 1`）与落库（`01-db-schema.md` §11.2） |
 | 回写时机 | 课时新增/编辑/删除/排序成功后同事务回写 `portal_course.lesson_count`，并失效 `portal:course:detail:{courseId}`、`portal:course:list`、`portal:home:aggregate` |
+| 出参 `lessonCount` 口径（DEF-RO-COURSE-01，V3.175 裁定） | 列表（§4.4 GET `/list`）与详情（GET `/{id}`）的 `lessonCount` **一律按真实有效课时行数** `COUNT(portal_course_lesson WHERE course_id=? AND del_flag='0')` 派生（列表用单次 `group by course_id` 聚合，不逐行查询），**不采信 `portal_course.lesson_count` 冗余列**；因此从未有过课时行的种子课程出参为 `0`，与前台卡片/详情同值（`02-api-portal.md` §9.2）。列值仍按上两行回写，仅作库侧/BI 冗余 |
 | 删除课程（§4.4 DELETE） | 既有守卫 `500 已上架课程不可删除，请先下架` 不变；删除时同事务逻辑删除其下全部课时（`del_flag='2'`）；不物理删除 OSS 对象、不删 `sys_oss` 行 |
-| 详情（§4.4 GET `/{id}`） | 列表行 + `{ intro, outline[] }` 结构不变；课时由 `/{courseId}/lesson/list` 单独获取（不改详情出参结构，避免破坏既有 FE）；`lessonCount` 为回写后的有效值 |
+| 详情（§4.4 GET `/{id}`） | 列表行 + `{ intro, outline[] }` 结构不变；课时由 `/{courseId}/lesson/list` 单独获取（不改详情出参结构，避免破坏既有 FE）；`lessonCount` 按真实有效课时行数派生（见上一行） |
 
 ### 13.5 资讯保存校验增量（补充 §4.3）
 
