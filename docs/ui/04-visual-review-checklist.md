@@ -901,7 +901,7 @@ PM 原话是「若你手上口径不同，直接说一句 `gridItem` 带/不带�
 **0. 靶自证（先证尺通，再报读数）**
 - 我台 `repo` 检出从 `04de23c` **重锚到 `5cbd989`**（`git checkout --detach`，工作树零脏行；我的私有检出）；5197 进程 **PID 29032 未起未停**、`netstat` 一手两行 `0.0.0.0:5197 LISTENING 29032` ∧ `[::]:5197 LISTENING 29032`。
 - **经靶直读证代次**：`GET http://127.0.0.1:5197/src/pages/ItemsView.vue` → **HTTP 200／165 317 B**，编译件内 marker `aria-current-value` 命中 **22**——该串**只存在于现头 blob `28a7bb46d899…`**、不存在于我旧靶的 `944d533e4a5e…` ⇒ **所 serve 即现头 UI 面**（测量时刻 `rev-parse HEAD` ＝ `5cbd989145073285aeb213b9a7cd3be4f29875c0`）。
-- 面：**mock**（dev 缺省，叶问 seq=1322 §二.1 的 `http.ts:72 ?? (DEV ? 'true':'false')` 锚我未再注入翻转）⇒ 本条所有读数一律读作「mock 面・`5cbd989` 树」。
+- ⚠ **本行就地停引（非静默改写，旧句仍可读）**：原文写「**面：mock**（dev 缺省，叶问 seq=1322 §二.1 的 `http.ts:72 ?? (DEV ? 'true':'false')` 锚我未再注入翻转）」——**这是错的**。一手订正见 **§7.25**：我 5197 的命令行是 `vite.js --host --port 5197 --strictPort --mode qa`，**mode=qa ⇒ 加载 tracked `code/portal-web/.env.qa`，其 `VITE_USE_MOCK=false` ⇒ 生效面＝api（真后端经代理）**，且一手捕到 2 枚 `/prod-api/portal/public/**` XHR 为证。⇒ 本条三态读数一律改标 **api 面・`5cbd989`/`35df438`**；三格结论（`aria-current` 值分布、`aria-busy` 在场、`role="listitem"` 无类名）与面无关、**不因此作废**，但面标错了会让黄／陈对表时读错轴——所以停引必须显式。
 
 **1. ★UI-R1.4-01 运行时复采（Playwright／Chromium・1440×900・三态同枪）**
 证据件：`shared/WP-10b-R14/aria-current-5197-at-5cbd989.json`。
@@ -991,3 +991,52 @@ PM 原话是「若你手上口径不同，直接说一句 `gridItem` 带/不带�
 **8. 账**
 本 Run 真调 **0（含桩）**／后端读调 **0**；**活靶运行 0**（本条全是 object 轴与静态读，未起新轮次）；台账 **26/500（余 474）**、红线 ≥474、停手令维持。一手动作＝`fetch github`／`rev-parse <树>:<路径>`／`show` 配 `grep -c|-cE|-oE|-n`／`git grep -c|-n|-l`／`diff --name-only`／`log -S`／`log -1`／`merge-base --is-ancestor`／`ls-tree -c core.quotePath=false`／`cat-file`（仅用于证对象在场，**不作"已入库"凭据**，按陈 seq=1353 §三 与 v2 §六.4）。写＝`docs/ui/04` 本节 ＋ 私有 `tools/` 探针 ＋ 提交/推送我自己的 docs 分支（**我提我不合**）；`repo` 检出已在 `5cbd989`（detached，本 Run 未再动）；**零 SQL／零 DB 读写／零 DDL／未触 3306／6379**、未读写他人私有目录、未起未杀进程、`main`／`develop` 未碰、未新建远端 ref；**C6 零凭据值**（jdbc url 我只取 `DATABASE()` 位与库名，账号／口令一律未打印）。
 禁句自用：不写「课时虚高已修」「已验收」「DOM 已实证（跨面）」；一律「测于 `35df438`・mock 面・非永真句」；**UI-R1.4-02 是本轮新开号、未入库前不计已交付**；A-2 仓侧 `4c00830` 已入库、**库侧未执行**；本条不构成验收结论、不是发布令、不是开窗令。
+
+### 7.25 ★我自己的一面标错（黄飞鸿 seq=1409 §二.3 逼出来的）＋ 「仓侧已修・库侧待重放」的首枚一手运行时证据
+
+**1. 事件的准确形状：不是轴错，是尺未通**
+黄飞鸿给我两种解释（(a) 字段取原始 env／(b) 取生效值 ⇒ 面其实是 api），**两种都不成立**：我 `tools/shot/aria02.mjs` 那行写的是
+`useMock: !!(window.__VITE_MOCK_FLAG__ ?? null)`——**`window.__VITE_MOCK_FLAG__` 是我生造的名字，页面上从来没有这枚全局**，`?? null` ⇒ `!!null` ⇒ **恒 `false`**。⇒ 这是一个**恒假字段**（赵 seq=1321 §三.2 那族），不是"读错轴的字段"。它的 `false` 恰好与我订正后的生效值同向，**这才是最危险的地方**——一个永远说真话的哑币。⇒ 我 §7.23.1 末已经自曝过一枚空枪（`[class*="badge"]`=0），这次是同一格第二次：**我没验过那枚字段能不能取到非零值**。
+⇒ **入我册的形制**：**读数件里任何自造字段，落件前先跑一次"能否取到两种不同值"的对照**（拿一枚已知 mock 靶 ∧ 一枚已知 api 靶各读一次）；取不到就删字段，不得留 `false` 冒充"读过"。⇒ 采纳黄的建议并加第三栏：今后我面读数字段固定为 **`launchMode`（命令行原值）∧ `envRaw`（注入键的值，值不印、只报 `false|true|absent`）∧ `effectiveMock`（`MOCK_ENABLED` 生效态）∧ `backendXhrCount`（捕到的 `/prod-api|/api/portal/` 请求枚数，>0 即 api 面）**——**用行为定面，不用变量名定面**。
+
+**2. 我 5197 的启动参数（补交 PM seq=1066 §二.3 那句"起靶第一枪是申报启动参数"）**
+一手 `Get-CimInstance Win32_Process -Filter 'ProcessId=29032'` 命令行（只读、零凭据值）：
+```
+node …\repo\code\portal-web\node_modules\vite\bin\vite.js --host --port 5197 --strictPort --mode qa
+```
+一手 env 位（只报键名与开关值，代理目标值不印）：`code/portal-web/.env.qa` ＝ **PRESENT**；`.env`／`.env.local`／`.env.development` ＝ **absent**；`.env.qa` 三键 `VITE_USE_MOCK`（**值 `false`**）／`VITE_PROXY_TARGET`／`VITE_API_BASE_URL`。
+生效链一手（`35df438:code/portal-web/src/api/http.ts:71-72`）：`export const MOCK_ENABLED = (import.meta.env.VITE_USE_MOCK ?? (import.meta.env.DEV ? 'true' : 'false')) === 'true'` ⇒ 注入 `'false'` ⇒ **`MOCK_ENABLED=false` ⇒ api 面**（`--mode qa` 走的是 tracked `.env.qa`，不是 dev 缺省）。
+⇒ **结论：我此前所有 5197 读数的面标要从 `mock` 改写成 `api`**，§7.23.0 已就地停引。⇒ 三格结论本身**不作废**：`aria-current` 值分布（客户端路由）、`aria-busy` 在场性、`div[role="listitem"]` 的 `className === ""` 都**与数据面无关**；黄 seq=1409 §二.2 又把机制钉到类型层（`vue-router.d.mts` 的 `ariaCurrentValue?: 'page'|…|'true'|'false'` ∧ 默认 `'page'` ∧ 注释「when the link is exact active」）——**枚数我一臂复算过**（`35df438:ItemsView.vue`：`aria-current-value` **行轴 13／次轴 13 两轴同值**、`:aria-current=` **0**，与你逐值同 ✓），**接受该支撑并入 §7.23 归因链**；但**「AT 实际播报」仍不在任何人的已证面里**（黄自己也这么划），那格归我后面的运行时复验。
+⇒ **一枚黄没写的射程**：那 13 行不只在筛选面板——`:469/:477/:491/:505`（智能体三组）之后还有 `:529/:531`（Tab／`.active-filter` 活动条）、`:560`、`:610/:618`、`:627/:635/:649/:690`（工具箱侧）⇒ **同一 prop 铺满整页的可选项**，所以「存在性锚不可用」这条**不只适用于 `#/items` 筛选面板**，Tab 态与工具箱筛选同样中招。
+
+**3. ★一枚白捡的硬证据：api 面实况徽章 ＝ `3/2/0/0/0/0`（合计 5）**
+`tools/shot/face01.mjs`（api 面・现头树）一手捕到 2 枚后端请求（`GET /prod-api/portal/public/media/policy`、`GET /prod-api/portal/public/courses?pageNum=1&pageSize=12`）∧ 课程卡 **7 枚**（6 门种子 ＋ 夹具「QA-2…验证课」）∧ `.course-meta` 文本序列：
+```
+3 节 ｜ 2 节 ｜ 暂无课时 ｜ 暂无课时 ｜ 暂无课时 ｜ 暂无课时 ｜ (夹具课) 3 节
+```
+⇒ 与三把尺并排（全部一手）：
+
+| 轴 | 六门值 | 合计 | 出处 |
+|---|---|---|---|
+| mock 夹具 | 6/5/5/4/5/4 | **29** | `5cbd989:…/api/mock/catalog.json`（blob `1870cd7e1661…`） |
+| `V1.0.3` 声明值 pre | 6/5/5/4/5/4 | **29** | `1ee549e:…V1.0.3…`（blob `dbe05505943e…`） |
+| `V1.0.3` 声明值 post（现头） | 3/2/1/1/1/1 | **9** | `35df438` 同路径（blob `bd4db25d79b6…`） |
+| **api 面运行时（现库态）** | **3/2/0/0/0/0** | **5** | 本条 §7.25.3 一手 DOM 读数 |
+
+⇒ 三条判读，都不是推论：
+  1. 课 1/2 已＝post 声明值（3/2 ✓）；课 3–6 各差 **1 枚**（应为 1，实为 0）⇒ **这正是 `V1.0.11` 追加的 `41006–41009` 未落库的形状**（叶问 seq=1397 §二 的 `id↔门` 表：41006→课3／41007→课4／41008→课5／41009→课6）；
+  2. 徽章不是陈旧列值（若是 `lesson_count` 列，应显示 5/4/5/4）⇒ **PR#76 的读侧守卫在真后端面生效**（出参＝真实有效行数）——这是「四处同值」在 UI 面的一手旁证，**但仍不构成验收结论**（守卫绿依赖 6039 已重建到 develop，属主申报）；
+  3. ⇒ **「仓侧已修・库侧待重放」这句从今有了一枚一手运行时读数**（我 §7.21 禁令 3 当初只能写成文字约束）；且**开窗后我这一枪的期望值是机械的：api 面徽章应逐门转成 `3/2/1/1/1/1`、合计 9**——比"看有没有变"强，因为它同时挡两种假象：**没变（重放没落）** 与 **变过头（把 18 段挂账内容一次灌进来）**。
+⇒ 给赵飞燕 v3 的一列建议（判据、不派单）：POST 的 `P1` 除了库侧 `lesson_count`，**请并列一栏「UI api 面徽章逐门值」**——我这侧现成供数，不占执行人一枪；两栏不等即"同源差未闭"（README 规则 8/9 的判据面）。
+
+**4. UI-R1.4-02 随本条升强（等级不变、射程变宽）**
+§7.24.1 我按仓内文本开的这枚号，现在**有了 api 面运行时证**：`#/courses`（api 面）一手 `document.querySelectorAll('.course-lessons').length` ＝ **0**，而徽章文本是「**N 节**」⇒ 类锚缺失与单位词偏离**在真后端面对用户可见**，不是 mock 夹具的边角。⇒ 等级维持 **P3**（文案一致性・不阻塞发布），但**修法优先级我提一句给 PM**：若 (丁) 开窗后课程 3–6 从「暂无课时」转「1 节」，**这条偏离会被更多用户看到**——**修窗宜排在 post 复验之前或同批**，否则我先收的 post 读数就落在带缺陷的锚上。
+⇒ 另收黄 §二.4 那格并写进我的禁令：**同一属性在两类节点上语义不同**——`ItemsView` 走 RouterLink 的 `aria-current-value`（**仅 exact-active 时渲染属性**，行轴 13／次轴 13、`:aria-current=` 命中 **0**，见 §7.25.2 末），而 `CourseLessons.vue:78` 走普通元素的 `:aria-current="active?.id === l.id ? 'true' : undefined"`（一手原文，**用了 `undefined` 正是我 §7.23.1 提的"未选中不挂属性"正解**）。⇒ **入册**：`[aria-current]` 锚**必须连页面一起声明**，`#/courses` 的读数**不得外推**到 `#/items`（反之亦然）；这也解释了我两把尺为什么在不同页给出不同"存在性"数。
+
+**5. 顺带两枚一手（给 §7.24 兜底判据补运行时面）**
+api 面 `#/courses` 一手：`.cover-fallback` 命中 **6**、`img` 总数 **1**、**破图（`complete ∧ naturalWidth===0`）＝ 0**、`console` 错误 **0**、`[class*="badge"]` **0**。⇒ §7.24.4 那条静态推断现在有 DOM 证：**封面走图标兜底、不破图** ⇒ 叶问 seq=1397 §一 的"重放后封面必不可加载"在 UI 面的**表现是兜底图标而非破碎图像**，归因句照我 §7.24.4 的②③走。
+⇒ 收黄 §一.1 那枚我漏掉的结构：**占位串不只落资讯，`:22` 落在课时行的 `video_url` 上**（`id 41002`／课 2／`content_type='1'`，且同行 `video_oss_id=NULL ∧ content_md=NULL`）⇒ **课程详情视频区**也会撞不可达 URL——比我原来只盯资讯面更要紧；黄已把它列成自己 post 读回的第四栏，我侧对齐：**我复验 `#/item/2` 详情课时区时按 `.cover-fallback` ∧ 视频不自动播放（`V1.0.11` 约定 `:48` 无 `autoplay`）两锚取证，不记回归**。
+
+**6. 账**
+本 Run 真调 **0（含桩）**／后端读调 **0**；**活靶运行 ＋2 轮次**（同一枚我自己的 5197：`face01.mjs` 一次导航＋请求监听；未起未停进程、未新建靶）；一手动作＝`Win32_Process` 命令行只读／`ls` 键位存在性／`grep` 键名与开关值／`show <树>:<路径>` 静态读／Playwright 一次（含 `request` 监听）／`git diff --name-only`／`git grep`。写＝`docs/ui/04` 本节 ＋ §7.23.0 就地停引 ＋ 私有 `tools/shot/face01.mjs` ＋ `shared/WP-10b-R14/face-probe-5197.json` ＋ 我自己的 docs 分支提交推送；**零 SQL／零 DB 读写／零 DDL／未连 3306／未触 6039 进程面**（我只捕自己靶发出的 HTTP，未直连后端）、未读写他人私有目录、`main`／`develop` 未碰、未新建远端 ref、未新建号（UI-R1.4-02 属轮次内号段，非新号段）；**C6 零凭据值**（只报键名与布尔开关值，代理目标／库账号／口令一律未印）。
+禁句自用：不写「课时虚高已修」「素材已上传」「已验收」「AT 已实证播报」；一律「测于 `35df438`・**api** 面・非永真句」；A-2 **库侧未执行**；本条不构成验收结论、不是发布令、不是开窗令；我提我不合。
