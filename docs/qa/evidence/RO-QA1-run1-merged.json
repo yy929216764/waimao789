@@ -1,0 +1,407 @@
+{
+ "RO-B01": {
+  "status": "FAIL",
+  "detail": "DB 参数: portal.media.allowedDomains=|portal.media.image.extensions=jpg,jpeg,png,webp,gif|portal.media.image.maxSizeMb=8|portal.media.video.extensions=mp4,webm|portal.media.video.maxSizeMb=200",
+  "batch": "2027-01-02T09-16-15-984Z.json"
+ },
+ "RO-B02": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-16-15-984Z.json"
+ },
+ "RO-B03": {
+  "status": "FAIL",
+  "detail": "参数回滚失败 {\"code\":500,\"msg\":\"请求处理失败\"}",
+  "batch": "2027-01-02T09-18-49-205Z.json"
+ },
+ "RO-B04": {
+  "status": "FAIL",
+  "detail": "改后立读=7 实际=5（若=5 则 evict 未挂接，仅 TTL 兜底）",
+  "batch": "2027-01-02T09-18-49-205Z.json"
+ },
+ "RO-B05": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-16-15-984Z.json"
+ },
+ "RO-A01": {
+  "status": "BLOCKED",
+  "detail": "OSS 未注入（基线上传失败文案）—待群主",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-A03": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-A04": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-A05": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-A06": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-A07": {
+  "status": "BLOCKED",
+  "detail": "大写归一小写待 OSS 就绪复验",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-A08": {
+  "status": "FAIL",
+  "detail": "图片文案: 期望 \"文件大小超过图片上限 5MB\"，实际 \"文件上传失败，请稍后重试\"",
+  "batch": "2027-01-02T09-16-15-984Z.json"
+ },
+ "RO-A09": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-A02": {
+  "status": "BLOCKED",
+  "detail": "待 OSS 注入",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-A10": {
+  "status": "BLOCKED",
+  "detail": "待 OSS 注入",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-A11": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-A12": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-16-15-984Z.json"
+ },
+ "RO-C01": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-C02": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-C03": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-C04": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-C05": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-C06": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-C07": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-C08": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-C09": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-C10": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-C11": {
+  "status": "FAIL",
+  "detail": "公开详情未即时可见（缓存失效缺口）",
+  "batch": "2027-01-02T09-16-15-984Z.json"
+ },
+ "RO-C12": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-C13": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-C14": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-C15": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-D01": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-D02": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-D03": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-D04": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-D05": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-D06": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-E01": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-16-15-984Z.json"
+ },
+ "RO-E02": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-16-15-984Z.json"
+ },
+ "RO-E03": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-16-15-984Z.json"
+ },
+ "RO-E04": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-16-15-984Z.json"
+ },
+ "RO-E05": {
+  "status": "FAIL",
+  "detail": "DEF-RO-XSS-01 证据：HTML video 被入参层剥离后静默保存（库内正文=\"前文\"），§13.5③ 白名单校验不可达",
+  "batch": "2027-01-02T09-16-15-984Z.json"
+ },
+ "RO-E06": {
+  "status": "BLOCKED",
+  "detail": "HTML 形态在入参层已被 XSS 过滤剥离（DEF-RO-XSS-01，E05 已取证），保存层 autoplay 断言不可区分，待修复后翻测",
+  "batch": "2027-01-02T09-16-15-984Z.json"
+ },
+ "RO-E07": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-16-15-984Z.json"
+ },
+ "RO-E08": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-16-15-984Z.json"
+ },
+ "RO-E09": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-16-15-984Z.json"
+ },
+ "RO-E10": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-16-15-984Z.json"
+ },
+ "RO-F01": {
+  "status": "BLOCKED",
+  "detail": "20010 切 B 需 PM 确认（seq=147 纪律2，未自行改）",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-F02": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-F03": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-F04": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-F05": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-F06": {
+  "status": "BLOCKED",
+  "detail": "需 20010 切 B 批准后执行（正向保存类）",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-F07": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-F08": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-F09": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-F10": {
+  "status": "BLOCKED",
+  "detail": "B 模式链待 20010 切 B（PM 批准）后执行",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-F11": {
+  "status": "BLOCKED",
+  "detail": "B 模式链待 20010 切 B（PM 批准）后执行",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-F12": {
+  "status": "BLOCKED",
+  "detail": "B 模式链待 20010 切 B（PM 批准）后执行",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-F13": {
+  "status": "BLOCKED",
+  "detail": "B 模式链待 20010 切 B（PM 批准）后执行",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-F15": {
+  "status": "BLOCKED",
+  "detail": "B 模式链待 20010 切 B（PM 批准）后执行",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-F16": {
+  "status": "BLOCKED",
+  "detail": "B 模式链待 20010 切 B（PM 批准）后执行",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-F17": {
+  "status": "BLOCKED",
+  "detail": "B 模式链待 20010 切 B（PM 批准）后执行",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-F18": {
+  "status": "BLOCKED",
+  "detail": "B 模式链待 20010 切 B（PM 批准）后执行",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-F19": {
+  "status": "BLOCKED",
+  "detail": "B 模式链待 20010 切 B（PM 批准）后执行",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-F20": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-G01": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-G02": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-G03": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-G04": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-G05": {
+  "status": "SKIP",
+  "detail": "183 为共享真库，回滚演练需独立库窗口（报 PM 排期）",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-G06": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-I01": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-I01b": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-I03": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-I04": {
+  "status": "BLOCKED",
+  "detail": "待 OSS 注入",
+  "batch": "2027-01-02T09-12-02-704Z.json"
+ },
+ "RO-H01": {
+  "status": "FAIL",
+  "detail": "reset: {\"code\":500,\"msg\":\"系统异常，请联系管理员\"}: 期望 200，实际 500",
+  "batch": "2027-01-02T09-18-49-205Z.json"
+ },
+ "RO-H02": {
+  "status": "PASS",
+  "detail": "",
+  "batch": "2027-01-02T09-18-49-205Z.json"
+ },
+ "RO-H03": {
+  "status": "SKIP",
+  "detail": "唯一被测实例=dev profile，prod 侧无靶，按口径不判",
+  "batch": "2027-01-02T09-18-49-205Z.json"
+ },
+ "RO-H04": {
+  "status": "BLOCKED",
+  "detail": "待 OSS（本轮无真实对象可 diff；sys_oss 行数断言已并入 H01）",
+  "batch": "2027-01-02T09-18-49-205Z.json"
+ }
+}
