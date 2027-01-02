@@ -15,6 +15,7 @@ import BaseIcon from '@/components/base/BaseIcon.vue'
 import CoverImage from '@/components/portal/CoverImage.vue'
 import CourseLessons from '@/components/portal/CourseLessons.vue'
 import { isImageUrl } from '@/utils/media'
+import { lessonBadge } from '@/utils/format'
 
 const LEVEL_LABEL: Record<string, string> = {
   basic: '入门',
@@ -130,7 +131,7 @@ watch(() => route.params.id, (id) => {
         <div class="course-hero-main">
           <div class="detail-badges">
             <span class="pill pill-neutral"><BaseIcon name="award" :size="13" /> {{ levelLabel() }}</span>
-            <span class="pill pill-neutral"><BaseIcon name="video" :size="13" /> {{ course.lessonCount }} 课时</span>
+            <span class="pill pill-neutral"><BaseIcon name="video" :size="13" /> {{ lessonBadge(course.lessonCount) }}</span>
           </div>
           <h1>{{ course.courseName }}</h1>
           <p class="course-hero-sub">{{ course.subTitle }}</p>
@@ -188,7 +189,7 @@ watch(() => route.params.id, (id) => {
                 <span class="course-icon" :class="{ 'is-img': isImageUrl(c.cover) }">
                   <CoverImage :src="c.cover" :alt="c.courseName" fallback-icon="play" :fallback-size="26" />
                 </span>
-                <span class="course-lessons">{{ c.lessonCount }} 课时</span>
+                <span class="course-lessons">{{ lessonBadge(c.lessonCount) }}</span>
               </div>
               <div class="course-body">
                 <h3>{{ c.courseName }}</h3>

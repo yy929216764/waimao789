@@ -15,7 +15,7 @@ import BaseIcon from '@/components/base/BaseIcon.vue'
 import CoverImage from '@/components/portal/CoverImage.vue'
 import { useAuthStore } from '@/stores/auth'
 import { categoryColorClass } from '@/utils/category'
-import { domainOf, safeExternalUrl } from '@/utils/format'
+import { domainOf, lessonBadge, safeExternalUrl } from '@/utils/format'
 import { isImageUrl } from '@/utils/media'
 
 const router = useRouter()
@@ -256,7 +256,7 @@ onMounted(load)
                   <p>{{ c.subTitle }}</p>
                   <span class="course-meta">
                     <span><BaseIcon name="user" :size="12" /> {{ c.lecturer }}</span>
-                    <span><BaseIcon name="video" :size="12" /> {{ c.lessonCount }} 课时</span>
+                    <span><BaseIcon name="video" :size="12" /> {{ lessonBadge(c.lessonCount) }}</span>
                   </span>
                 </span>
               </RouterLink>
