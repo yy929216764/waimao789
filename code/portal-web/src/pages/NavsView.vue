@@ -117,9 +117,9 @@ watch(() => [route.query.cat, route.query.q], () => {
         <nav class="crumbs" aria-label="面包屑">
           <RouterLink to="/">首页</RouterLink>
           <span class="sep" aria-hidden="true"><BaseIcon name="chevron-right" :size="13" /></span>
-          <RouterLink v-if="crumbCurrent" to="/navs">资源导航</RouterLink>
+          <RouterLink v-if="crumbCurrent" to="/navs" aria-current-value="false">资源导航</RouterLink>
           <span v-if="crumbCurrent" class="sep" aria-hidden="true"><BaseIcon name="chevron-right" :size="13" /></span>
-          <span class="current">{{ crumbCurrent || '资源导航' }}</span>
+          <span class="current" aria-current="page">{{ crumbCurrent || '资源导航' }}</span>
         </nav>
         <div class="page-head-row">
           <div>
@@ -146,7 +146,7 @@ watch(() => [route.query.cat, route.query.q], () => {
         <div class="filter-group">
           <h4>业务场景</h4>
           <div class="filter-options">
-            <RouterLink class="filter-opt" :class="{ active: !activeCat }" to="/navs">
+            <RouterLink class="filter-opt" :class="{ active: !activeCat }" to="/navs" aria-current-value="false">
               <span>全部站点</span><span class="count">{{ total }}</span>
             </RouterLink>
             <RouterLink
@@ -154,7 +154,7 @@ watch(() => [route.query.cat, route.query.q], () => {
               :key="c.id"
               class="filter-opt"
               :class="{ active: activeCat === c.categoryCode }"
-              :to="{ path: '/navs', query: { ...(c.categoryCode ? { cat: c.categoryCode } : {}), ...(keyword.trim() ? { q: keyword.trim() } : {}) } }"
+              :to="{ path: '/navs', query: { ...(c.categoryCode ? { cat: c.categoryCode } : {}), ...(keyword.trim() ? { q: keyword.trim() } : {}) } }" aria-current-value="false"
             >
               <span>{{ c.categoryName }}</span><span class="count">{{ c.siteCount }}</span>
             </RouterLink>
@@ -223,7 +223,7 @@ watch(() => [route.query.cat, route.query.q], () => {
             <div class="nav-group-head">
               <span class="nav-group-icon" aria-hidden="true"><BaseIcon :name="g.cat.icon || 'compass'" :size="19" /></span>
               <div class="nav-group-title"><h2>{{ g.cat.categoryName }}</h2></div>
-              <RouterLink class="nav-group-more" :to="{ path: '/navs', query: { cat: g.cat.categoryCode } }">
+              <RouterLink class="nav-group-more" :to="{ path: '/navs', query: { cat: g.cat.categoryCode } }" aria-current-value="false">
                 全部 {{ g.items.length }} 个 <BaseIcon name="arrow-right" :size="14" />
               </RouterLink>
             </div>

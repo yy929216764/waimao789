@@ -461,7 +461,7 @@ const searchAriaLabel = computed(() =>
             <div class="filter-group">
               <h4>业务场景</h4>
               <div class="filter-options">
-                <RouterLink class="filter-opt" :class="{ active: !activeCategory }" :to="{ path: '/items', query: agentQuery({ cat: '' }) }">
+                <RouterLink class="filter-opt" :class="{ active: !activeCategory }" :to="{ path: '/items', query: agentQuery({ cat: '' }) }" aria-current-value="false">
                   <span>全部场景</span>
                 </RouterLink>
                 <RouterLink
@@ -469,7 +469,7 @@ const searchAriaLabel = computed(() =>
                   :key="c.categoryCode"
                   class="filter-opt"
                   :class="{ active: activeCategory === c.categoryCode }"
-                  :to="{ path: '/items', query: agentQuery({ cat: activeCategory === c.categoryCode ? '' : c.categoryCode }) }"
+                  :to="{ path: '/items', query: agentQuery({ cat: activeCategory === c.categoryCode ? '' : c.categoryCode }) }" aria-current-value="false"
                 >
                   <span>{{ c.categoryName }}</span>
                 </RouterLink>
@@ -483,7 +483,7 @@ const searchAriaLabel = computed(() =>
                   :key="opt.code"
                   class="filter-opt"
                   :class="{ active: activeCost === opt.code }"
-                  :to="{ path: '/items', query: agentQuery({ cost: opt.code }) }"
+                  :to="{ path: '/items', query: agentQuery({ cost: opt.code }) }" aria-current-value="false"
                 >
                   <span>{{ opt.name }}</span>
                 </RouterLink>
@@ -497,7 +497,7 @@ const searchAriaLabel = computed(() =>
                   :key="opt.code"
                   class="filter-opt"
                   :class="{ active: activeFormat === opt.code }"
-                  :to="{ path: '/items', query: agentQuery({ fmt: opt.code }) }"
+                  :to="{ path: '/items', query: agentQuery({ fmt: opt.code }) }" aria-current-value="false"
                 >
                   <span>{{ opt.name }}</span>
                 </RouterLink>
@@ -521,9 +521,9 @@ const searchAriaLabel = computed(() =>
                 v-for="f in activeAgentFilters"
                 :key="f.key"
                 class="active-filter"
-                :to="{ path: '/items', query: agentQuery({ [f.key]: '' }) }"
+                :to="{ path: '/items', query: agentQuery({ [f.key]: '' }) }" aria-current-value="false"
               >{{ f.label }} <BaseIcon name="close" :size="12" /></RouterLink>
-              <RouterLink class="active-filter active-filter-reset" :to="{ path: '/items', query: { tab: 'agents' } }">
+              <RouterLink class="active-filter active-filter-reset" :to="{ path: '/items', query: { tab: 'agents' } }" aria-current-value="false">
                 清除全部筛选 <BaseIcon name="close" :size="12" />
               </RouterLink>
             </div>
@@ -552,7 +552,7 @@ const searchAriaLabel = computed(() =>
                 <RouterLink
                   v-if="anyAgentFilter"
                   class="btn btn-ghost btn-sm"
-                  :to="{ path: '/items', query: { tab: 'agents' } }"
+                  :to="{ path: '/items', query: { tab: 'agents' } }" aria-current-value="false"
                 >清除全部筛选</RouterLink>
               </div>
 
@@ -602,7 +602,7 @@ const searchAriaLabel = computed(() =>
             <div v-if="facets?.stages.length" class="filter-group">
               <h4>业务环节</h4>
               <div class="filter-options">
-                <RouterLink class="filter-opt" :class="{ active: !activeStage }" :to="{ path: '/items', query: toolQuery({ stage: '' }) }">
+                <RouterLink class="filter-opt" :class="{ active: !activeStage }" :to="{ path: '/items', query: toolQuery({ stage: '' }) }" aria-current-value="false">
                   <span>全部环节</span><span class="count">{{ facets.total }}</span>
                 </RouterLink>
                 <RouterLink
@@ -610,7 +610,7 @@ const searchAriaLabel = computed(() =>
                   :key="s.code"
                   class="filter-opt"
                   :class="{ active: activeStage === s.code }"
-                  :to="{ path: '/items', query: toolQuery({ stage: activeStage === s.code ? '' : s.code }) }"
+                  :to="{ path: '/items', query: toolQuery({ stage: activeStage === s.code ? '' : s.code }) }" aria-current-value="false"
                 >
                   <span>{{ s.name }}</span><span class="count">{{ s.count }}</span>
                 </RouterLink>
@@ -619,7 +619,7 @@ const searchAriaLabel = computed(() =>
             <div v-if="facets?.forms.length" class="filter-group">
               <h4>工具类型</h4>
               <div class="filter-options">
-                <RouterLink class="filter-opt" :class="{ active: !activeForm }" :to="{ path: '/items', query: toolQuery({ form: '' }) }">
+                <RouterLink class="filter-opt" :class="{ active: !activeForm }" :to="{ path: '/items', query: toolQuery({ form: '' }) }" aria-current-value="false">
                   <span>全部类型</span>
                 </RouterLink>
                 <RouterLink
@@ -627,7 +627,7 @@ const searchAriaLabel = computed(() =>
                   :key="f.code"
                   class="filter-opt"
                   :class="{ active: activeForm === f.code }"
-                  :to="{ path: '/items', query: toolQuery({ form: activeForm === f.code ? '' : f.code }) }"
+                  :to="{ path: '/items', query: toolQuery({ form: activeForm === f.code ? '' : f.code }) }" aria-current-value="false"
                 >
                   <span>{{ f.name }}</span><span class="count">{{ f.count }}</span>
                 </RouterLink>
@@ -641,7 +641,7 @@ const searchAriaLabel = computed(() =>
                   :key="p.code"
                   class="filter-opt"
                   :class="{ active: activePriority === p.code }"
-                  :to="{ path: '/items', query: toolQuery({ prio: activePriority === p.code ? '' : p.code }) }"
+                  :to="{ path: '/items', query: toolQuery({ prio: activePriority === p.code ? '' : p.code }) }" aria-current-value="false"
                 >
                   <span>{{ p.name }}</span><span class="count">{{ p.count }}</span>
                 </RouterLink>
@@ -682,7 +682,7 @@ const searchAriaLabel = computed(() =>
                 <RouterLink
                   v-if="anyToolFilter"
                   class="btn btn-ghost btn-sm"
-                  :to="{ path: '/items', query: { tab: 'toolbox' } }"
+                  :to="{ path: '/items', query: { tab: 'toolbox' } }" aria-current-value="false"
                 >清除全部筛选</RouterLink>
               </div>
 
