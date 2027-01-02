@@ -75,6 +75,8 @@
 | `2` | 失败 | 模型报错 / 空结果 / 用户取消 / 补偿恢复 | 是（已退回） |
 | `3` | 超时已退 | 超过 `portal.invoke.timeout` 未完成 | 是（已退回） |
 
+> **v1.1 旁注（V3.152 口径以 v1.1 为准）**：状态 `3` 的超时判定，v1.1 起按「单智能体有效超时」`portal_agent_ext.timeout_seconds`（30–600，默认 120）计算，`portal.invoke.timeout` 仅作全局缺省与回退值；状态枚举值与终态语义不变（见 §9.5）。
+
 ### 2.2 积分流水类型 `portal_credit_record.change_type`（字典 `portal_credit_change_type`）
 
 | 值 | 文案 | 符号 | 说明 |
@@ -185,6 +187,8 @@
 - 来源免责声明为**前端固定文案**（`docs/01` §6.4），接口不下发；`sourceUrl` 仅 `http(s)`，前端加 `rel="noopener noreferrer"`。
 - 未发布/草稿/不存在/频道停用 → `601 该资讯已下架或不存在`。`viewCount` 读时异步 +1（`view_count` 允许非实时）。
 
+> **v1.1 旁注（V3.152 口径以 v1.1 为准）**：`cover` 语义升级为 OSS 图片 URL（`varchar(500)`，可空；旧种子图标标识原样返回，前台按「非 `https://` 开头」走占位）；`content` 白名单渲染扩展 `img`/`video`（仅 https / OSS 白名单域名，拦截 `javascript:` 等非法 scheme，视频不自动播放）；`video` 仅 OSS 上传 mp4/webm。详见 §9.3。
+
 ### 3.8 `GET /portal/public/courses` 公开课程列表
 
 - 入参：`q`（可选，课程名/副标题/讲师/机构/标签）、`level`（可选 `basic/intermediate/advanced`）、`pageNum`、`pageSize`（默认 12）；仅 `status='0'`；默认 `sort_order asc, id asc`。
@@ -194,6 +198,8 @@
 
 - 出参 `data`：`CourseDetail` = `CourseCard` + `{ intro, outline: [{ sortOrder, sectionTitle, content }], related: [CourseCard × ≤3] }`；`outline` 按 `sort_order asc`。
 - 未上架/不存在 → `601 该课程已下线或不存在`。
+
+> **v1.1 旁注（V3.152 口径以 v1.1 为准）**：`cover` 语义升级为 OSS 图片 URL（可空，旧图标标识兼容回退）；`CourseDetail` 新增 `lessons[]`（课时列表与内容；`outline[]` 保留兼容）；`lessons=[]` 时前台仅展示 `outline`。详见 §9.2。
 
 ### 3.10 `GET /portal/public/toolbox/facets` 工具箱筛选面
 
@@ -331,6 +337,8 @@
 - 补偿：定时任务（每 1 分钟）扫描 `status='0'` 且 `create_time` 超过 `portal.invoke.timeout + 60s` 的记录，统一置 `2 失败`（`fail_reason='调用超时补偿'`）并退回，保证无长期挂起记录（`docs/05` §7、`docs/03` §5.4）。
 - 迁移：`0 → 1`（成功）｜`0 → 2`（模型报错/空结果/取消/补偿）｜`0 → 3`（超时）；终态不可再变。
 
+> **v1.1 旁注（V3.152 口径以 v1.1 为准）**：`portal.invoke.timeout` 改为「全局缺省/回退」；单次调用（A/B 两种接入模式一致）有效超时 = `portal_agent_ext.timeout_seconds`（30–600，默认 120）；超时终态仍为 `3 超时已退` 并退回；补偿扫描与幂等锁 TTL 按有效超时计算。详见 §9.5。
+
 ### 5.4 `requestNo` 幂等
 
 1. 服务端以 `portal_invocation.uk_request_no(request_no, tenant_id, del_flag)` + Redis `portal:idem:req:{requestNo}` 锁（TTL = timeout + 30s）防并发重入。
@@ -340,6 +348,8 @@
    - 原记录 `status ∈ {2,3}`：不重复扣费；返回普通 JSON `R` `{ "code": 500, "msg": "{failReason 对应固定文案}", "data": { "invocationId": "1001", "status": "2" } }`；前端展示失败态，重试须**生成新 `requestNo`**。
    - 同一 `requestNo` 携带不同 `agentId`/`inputs`：以首次请求为准，后续不一致请求返回 `500 请求号已被使用`。
 3. 扣费与流水：`invoke` 流水 `(change_type='invoke', invocation_id, tenant_id)` 与 `refund` 流水各自唯一（`uk_biz`），保证同一调用最多一扣一退。
+
+> **v1.1 旁注（V3.152 口径以 v1.1 为准）**：第 1 条幂等锁 TTL 由 `timeout + 30s` 改为「有效超时（`portal_agent_ext.timeout_seconds`）+ 30s」；三分支与 `请求号已被使用` 逻辑不变，B 模式（百炼应用）同样适用（§9.5）。
 
 ### 5.5 `GET /portal/tool/invocations/{id}` 调用结果
 
@@ -396,3 +406,140 @@
 5. 智能体三态发布 `portal_agent_ext.publish_status`（`0 上架 / 1 草稿 / 2 下架`）为对 `docs/06` 的第 7 个增量列 —— **已确认**。PM 决策 P5/A5 同意，7 个增量列整体同意并写入 `WP-01` 种子 SQL（`V1.0.x`）。
 6. SSE 事件序列（`meta` / `content` / `done` / `error`，§5.2）、错误固定文案表（§1.3）、12 路由映射（§6）—— **已确认**，叶问确认可直接落地，无阻塞项（骨架 HTTP 级 401 兜底文案与契约略有差异，WP-08 一律优先后端 `msg`，契约口径以 `R.code` 分支为准，无冲突）。
 7. **v1.1 补行（2027-01-02，DEF-RESULT-601-01）**：§1.3 新增「调用记录不存在或已删除（detail/cancel 查空）| 601 | `调用记录不存在或已删除` | `.fail-state`（结果页 h2 直透 msg）」固定文案行，§5.5/§5.6 注串，并注 601 文案域界（工具域仍 `该工具已下架或不存在`）—— 叶问（契约主要读者，v1.1.23/1.1.24 回执）确认应补；代码面已由虚竹最小修（`PortalInvokeServiceImpl.detail()/cancel()` 查空改抛 `MSG_INVOCATION_NOT_FOUND`，`PortalConstants:71`，code 仍 601），PR #56 由 PM 合入 `develop`（merge `89fbbc7`）。运行时兑现另绑 6039 部署点（合并≠兑现）。结果页 p 文案：初判「近似重复、不改码」后经貂蝉 seq=727 裁定 **UI-R1.3-07＝「改」**（原型该格 p 本为不同域，被实码写成 h2 同义句），`ResultView.vue:160` 静态 p 定版为「记录可能已被清理，或链接已失效。」（h2 直透 msg 不动）；叶问 selector-contract v1.1.25 已登记，验收绑两级红线（码面 ≥`89fbbc7` ∧ 6039 部署批），§1.3 域界注已按新裁定改口（本文件 v1.1.1）。
+
+## 9. v1.1 增量（RO-C01，2027-01-02；RO-20270102-01/02/03 冻结口径）
+
+> 本节为**追加式增量**：§1–§8 的既有条款逐项保留不改写；被替代条目已在对应位置旁注「V3.152 口径以 v1.1 为准」。
+> 依据：`docs/prd/需求优化/RO-20270102-01-v1.0.md`、`RO-20270102-02-v1.0.md`、`RO-20270102-03-v1.0.md`、`docs/05` §4/§6/§7（V3.152 回写）；数据面口径见 `01-db-schema.md` §11，后台接口见 `03-api-admin.md` §13。
+> 安全约定：本节只出现**配置键名、参数键名与占位符**，不出现任何 OSS AccessKey/Secret、百炼 API Key 真实值。
+
+### 9.1 版本与替代标注
+
+| 项 | 口径 |
+|---|---|
+| 本文件版本标称 | 头部既有版本行保留（v1.1.1 = 2027-01-02 措辞补丁）；「契约 v1.1（RO-C01）」= v1.0 + 既有补丁 + 本节 §9 增量，由 `CHANGELOG-v1.1.md` 统一说明 |
+| 被替代条目旁注位置 | §2.1 状态 `3` 超时来源、§3.7 资讯正文渲染与封面、§3.9 课程详情、§5.3 超时与补偿、§5.4 幂等锁 TTL |
+| 不变项（红线） | 统一 `R<T>` / `TableDataInfo` / `PageQuery`、错误码 `200/401/403/500/601` 与 §1.3 固定文案、SSE 事件名与事件结构（`meta`/`content`/`done`/`error`）、`requestNo` 幂等三分支、计费顺序（额度优先→积分）、失败/超时/取消整笔退回、路由与接口前缀均不变 |
+
+### 9.2 公开课程接口增量（补充 §3.1 / §3.8 / §3.9）
+
+| 项 | 口径 |
+|---|---|
+| `CourseCard.cover`（§3.1/§3.8/§3.9/§3.15） | 语义升级为 OSS 图片 URL（`portal_course.cover` 扩宽 `varchar(500)`，可空）；为空或非 `https://` 开头（存量图标标识文本）时**原样返回**，前台回退原图标样式，不报错 |
+| `CourseDetail` 增字段 | `CourseCard` + `{ intro, outline[], related[] }` **新增** `lessons: [LessonVo]`（仅 `del_flag='0'`，按 `sort_order asc, id asc`；无课时返回 `[]`，不返回 `null`）；`outline[]` 保留兼容 |
+| `LessonVo` | `{ id, lessonTitle, contentType("0" 文档 / "1" 视频), contentMd(文档正文 Markdown；视频课时为 null), videoUrl(视频 OSS URL；文档课时为 null), cover(课时封面 OSS 图片 URL，可空), durationSeconds(视频时长秒，可空), sortOrder }`；ID 按字符串输出 |
+| 文档课时渲染 | `contentMd` 按 `docs/05` §6 白名单 Markdown 渲染（与资讯正文同口径，见 §9.3 媒体节点规则） |
+| 视频课时播放 | `videoUrl` 由 `<video controls playsinline preload="metadata">` 播放（**无 `autoplay`**）；`videoUrl` 非 `https://` 或 host 非本站 OSS 域名时前台不渲染播放器、展示「视频暂不可用」占位 |
+| `lessonCount` 语义 | 服务端写入值 = 有效课时数（后台课时写操作后自动回写）；前台以出参 `lessonCount` 直接展示；从未创建过课时的存量课程保持原值（`01-db-schema.md` §11.2） |
+| 兼容回退 | `lessons=[]` 的存量课程前台仅展示 `outline[]`，与原行为一致；未上架/不存在仍 `601 该课程已下线或不存在` |
+| 缓存 | 课时/课程写操作后服务端失效 `portal:course:detail:{courseId}`、`portal:course:list`、`portal:home:aggregate`（`01-db-schema.md` §11.6），前台刷新即见 |
+
+`CourseDetail` 增量示例（仅列新增部分）：
+
+```json
+{
+  "id": "40001",
+  "courseName": "外贸新手入门",
+  "cover": "https://<oss-host>/portal/2027/01/02/<uuid>.jpg",
+  "lessonCount": 2,
+  "outline": [ { "sortOrder": 1, "sectionTitle": "…", "content": "…" } ],
+  "lessons": [
+    { "id": "41001", "lessonTitle": "课程导学（文档）", "contentType": "0",
+      "contentMd": "## 导学\n\n正文…", "videoUrl": null, "cover": null, "durationSeconds": null, "sortOrder": 1 },
+    { "id": "41002", "lessonTitle": "发起询价与跟进报价操作教程（视频）", "contentType": "1",
+      "contentMd": null, "videoUrl": "https://<oss-host>/portal/2027/01/02/<uuid>.mp4",
+      "cover": "https://<oss-host>/portal/2027/01/02/<uuid>.jpg", "durationSeconds": 482, "sortOrder": 2 }
+  ],
+  "related": []
+}
+```
+
+### 9.3 资讯封面与正文媒体渲染增量（补充 §3.6 / §3.7）
+
+| 项 | 口径 |
+|---|---|
+| 封面 `cover` | 语义升级为 OSS 图片 URL（`varchar(500)`，可空）；为空 **或** 非 `https://` 开头（存量旧种子图标标识）→ 接口原样返回，前台展示**占位图**（不破图、不报错）；封面可选（允许无封面文章） |
+| 正文 `content` | 仍为 Markdown 文本；解析/渲染白名单按 `docs/05` §6 媒体行扩展：在 v1.0 Markdown 白名单基础上支持 `img` 与 `video`（HTML 写法或 Markdown 图片语法等价） |
+| 图片来源白名单 | `src` 必须为 `https://` 且 host ∈ {本站 OSS 域名} ∪ `portal.media.allowedDomains`（§9.4 `allowedImageHosts`）；允许属性仅 `src`、`alt`、`title`；剥离 `on*` 事件属性与 `style` |
+| 视频来源白名单 | 仅 `<video controls playsinline preload="metadata" src="https://<本站 OSS host>/….mp4|.webm">`（可含 `poster` 同为 OSS 图片 URL 或 `source` 子标签）；**禁止 `autoplay`**（出现则移除该属性）、禁止 `loop` 之外的自定义脚本行为；`src` 必须为 `https://` + 本站 OSS 域名 + 扩展名 ∈ `portal.media.video.extensions`（默认 `mp4,webm`） |
+| 非法来源拦截 | `javascript:`、`data:`、`vbscript:`、`file:`、`http:`（明文）等非白名单 scheme/host 一律**拦截**：不生成可点击/可加载节点（节点降级为纯文本或被移除），不执行脚本；站内链接协议相对/非 http(s) 同样拦截；`<a>` 外链仅 `http(s)`，前台加 `rel="noopener noreferrer"` |
+| 加载失败兜底 | 图片加载失败展示 `alt` 文本（无 `alt` 展示「图片加载失败」占位）；视频加载失败展示「视频暂不可用」占位，不阻断正文其余内容渲染 |
+| 出参与字段 | §3.6 `ArticleCard`、§3.7 `ArticleDetail` 字段名与结构**不变**（无新增字段）；`cover` 取值规则同上；渲染主体仍在前端按白名单执行，接口不预渲染 HTML |
+| 白名单配置来源 | 前台启动/首次渲染前调 `GET /portal/public/media/policy`（§9.4）取域名与限额；`portal.media.allowedDomains` 为空时仅本站 OSS 域名放行 |
+
+### 9.4 `GET /portal/public/media/policy` 媒体白名单与限额（新增公开接口）
+
+| 项 | 内容 |
+|---|---|
+| 方法与路径 | `GET /portal/public/media/policy` |
+| 鉴权 | 匿名可访问（同 `/portal/public/**`）；无需 `clientid` |
+| 入参 | 无 |
+| 缓存 | 服务端缓存 `portal:media:policy`（TTL 300s）；`portal.media.*` 参数或 OSS 默认配置变更时主动失效（`01-db-schema.md` §11.6） |
+| 出参 `data` | `{ "image": { "maxSizeMb": 5, "extensions": ["jpg","jpeg","png","webp","gif"] }, "video": { "maxSizeMb": 200, "extensions": ["mp4","webm"] }, "ossHosts": ["<本站 OSS 域名 host>"], "allowedImageHosts": ["<portal.media.allowedDomains 拆分后的 host>"] }` |
+| 说明 | 数值来源 `portal.media.image.maxSizeMb` / `portal.media.video.maxSizeMb` / `portal.media.image.extensions` / `portal.media.video.extensions` / `portal.media.allowedDomains`（`01-db-schema.md` §11.4）；`ossHosts` 取默认 `sys_oss_config` 行可访问 host（`domain` 非空取 `domain` host，否则 `endpoint` 去协议/端口）；`allowedImageHosts` 为空数组表示仅 `ossHosts` 放行 |
+| 安全 | 出参仅含域名、扩展名、大小上限，**不含任何凭据/桶密钥**；用于前台渲染前校验与上传前提示，服务端仍以自身校验为准（后台保存校验见 `03-api-admin.md` §13.5） |
+| 失败 | 参数缺失按 `01-db-schema.md` §11.4 默认值回退，不报错；接口异常时前台使用内置默认值 |
+
+```json
+{
+  "code": 200,
+  "msg": "操作成功",
+  "data": {
+    "image": { "maxSizeMb": 5, "extensions": ["jpg", "jpeg", "png", "webp", "gif"] },
+    "video": { "maxSizeMb": 200, "extensions": ["mp4", "webm"] },
+    "ossHosts": ["bucket-name.oss-cn-beijing.aliyuncs.com"],
+    "allowedImageHosts": []
+  }
+}
+```
+
+### 9.5 百炼应用（模式 B）调用链与单智能体超时增量（补充 §3.13 / §3.14 / §5.2 / §5.3 / §5.4 / §5.5 / §5.6）
+
+| 项 | 口径 |
+|---|---|
+| 公开出参不变 | §3.13 `AgentCard` / §3.14 `AgentDetail` 结构与字段**不变**（不暴露 `accessMode` / `platformAppCode` / 供应商）；A/B 两种模式对前台**可见流程完全一致**：详情 → `quote` → `invoke`(SSE) → 结果页/记录/取消，计费、幂等、限流、退回规则一致 |
+| 接入模式取值 | `portal_agent_ext.access_mode`：`0` 基线编排（A，默认，全部存量智能体）/ `1` 百炼应用（B）；B 模式调用依据 `portal_agent_ext.platform_app_code`（= 百炼应用 App ID）+ 供应商 `qianwen`（阿里云百炼） |
+| 前置校验 | §5.2 ①–⑥ 不变（含 `portal_agent_field` 对 `inputs` 的必填/类型/范围校验）；B 模式同样按 `portal_agent_field.fieldKey` 收集入参；B 模式配置脏数据（`platform_app_code` 为空/供应商非百炼）时通过前置校验后在生成阶段按「模型调用失败」落终态（见下） |
+| B 模式请求（服务端→百炼） | `POST {portal.bailian.app.endpoint}/{platformAppCode}/completion`；请求头 `Authorization: Bearer <百炼 API Key>`（运行时从既有百炼 `chat_model.api_key` 解析，缺失回退环境变量 `PORTAL_BAILIAN_API_KEY`；**Key 不入库、不出现在接口/日志/调用记录/结果快照/`@Log` 参数**）；请求体 `{"input": {"<fieldKey>": "<value>", …}, "parameters": {}}`（`input` 键 = 该智能体已定义字段的 `fieldKey`，值 = 用户提交值；「客户背调」示例 appid `2f443439df1c4c4ca07d2ae322b13a2a`、`{"input":{"prompt":"<公司名称>"},"parameters":{}}`） |
+| B 模式响应解析 | 取响应 `output.text` 作为结果正文（成功条件：`output.text` 非空）；空/缺失 → 空结果失败；HTTP 非 2xx、超时、网络错、业务错码 → 模型调用失败/超时（按 §5.3 映射）；`usage` 可用时取 `totalTokens`（不可用为 `null`） |
+| B 模式落库差异 | 不写 `chat_session`/`chat_message`（`portal_invocation.session_id`/`message_id` 为 `null`）；`portal_invocation` 其余字段照常写入（`status`、`cost_points`/`cost_quota`、`refund_flag`、`duration_ms`、`fail_reason`、`result_content` 截断规则不变）；`output_format` 缺省为 `'0'`（Markdown），按智能体配置 `output_format` 渲染（同 §5.5） |
+| 单智能体有效超时 | 有效超时 = `portal_agent_ext.timeout_seconds`（合法 30–600 时）；为 `NULL` 或越界脏数据时回退 `portal.invoke.timeout`（默认 120）；**A/B 两种模式统一适用**；超时后中断调用、记录置 `3 超时已退`、整笔退回并写 `refund` 流水，SSE 下发 `error` 事件 `模型响应超时，本次消耗已退回`（文案不变） |
+| 补偿与幂等锁 | §5.3 补偿扫描阈值改为「有效超时 + 60s」；§5.4 第 1 条幂等锁 TTL 改为「有效超时 + 30s」；三分支与 `请求号已被使用` 语义不变，B 模式同样适用 |
+| 取消 | §5.6 `POST /portal/tool/invocations/{id}/cancel` 不变；B 模式取消即中止在途 HTTP 调用，置 `2 失败`、`fail_reason='已取消调用'`、退回并写 `refund` 流水，SSE（若连接仍在）下发 `error` `已取消调用，本次消耗已退回` |
+| 失败固定文案（§5.2 不变） | 模型报错 → `模型调用失败，本次消耗已退回`；超时 → `模型响应超时，本次消耗已退回`；空结果 → `模型返回为空，本次消耗已退回`；取消 → `已取消调用，本次消耗已退回`；B 模式配置脏数据 → 按 `模型调用失败，本次消耗已退回` |
+| 真调台账 | B 模式真实调用与 A 模式同样计入 `portal_invocation` 记录（不新增表/列）；RO-03 验收的 500 次真调台账为验收期对调用记录的统计动作，不改契约结构 |
+| 安全 | 百炼 Key 只在服务端出站请求头使用；`portal_invocation`、SSE 事件、结果页、后台列表/详情/日志出参均不含 Key；`@Log` 对 `apiKey`/`accessKey`/`secretKey` 等参数排除 |
+
+B 模式调用时序（与 A 模式共用同一 SSE 契约）：
+
+```
+FE                       Portal 后端                        百炼应用
+ │ POST /portal/tool/invoke  │                                  │
+ │──────────────────────────>│ ①–⑥ 前置校验 → 扣额度/积分占位    │
+ │<── SSE meta (status=0) ───│                                  │
+ │                           │ POST {endpoint}/{appCode}/completion
+ │                           │ Authorization: Bearer <Key>       │
+ │                           │ {"input":{...},"parameters":{}}  │
+ │                           │─────────────────────────────────>│
+ │                           │<─────────────── output.text ─────│
+ │<── SSE content(delta) ────│ 落库 result_content，status=1     │
+ │<── SSE done ──────────────│                                  │
+ │  （失败/超时/空结果/取消：统一走 SSE error + 整笔退回）       │
+```
+
+### 9.6 前台路由 → 接口映射增量（补充 §6）
+
+| 路由 / 组件 | 增量要点 |
+|---|---|
+| `#/content/:id` 资讯详情 | 正文按 §9.3 白名单渲染 `img`/`video`（视频不自动播放、非法来源拦截、受限域名外链拦截降级）；封面为空/旧图标标识 → 占位图；接口仍为 `GET /portal/public/news/articles/{id}` |
+| `#/course/:id` 课程详情 | 新增课时区：按 `lessons[]` 渲染；文档课时 Markdown 白名单渲染、视频课时 `<video controls playsinline preload="metadata">` 播放；`lessons=[]` 回退 `outline[]`；封面为空/旧图标标识 → 回退原图标样式；接口仍为 `GET /portal/public/courses/{id}` |
+| 首页 / 列表 / 搜索 | 课程与资讯封面沿用 `cover` 字段：`https://` 开头按图片渲染，否则回退原图标/占位；接口不变 |
+| 全局（启动/首渲染前） | 调 `GET /portal/public/media/policy` 取域名与限额（可缓存）；接口失败用内置默认值 |
+
+### 9.7 对 RO v1.0 的映射（本文件相关，全量映射见 `CHANGELOG-v1.1.md`）
+
+| RO 条目 | 本文件落点 |
+|---|---|
+| RO-20270102-01 §4.1–4.7（公开课程详情展示课时/文档/视频/封面/兼容回退） | §9.2、§9.6；数据面 `01` §11.2，后台 `03` §13.4 |
+| RO-20270102-02 §4.1–4.7（资讯封面 URL、正文 img/video 白名单渲染、非法来源拦截、限额查询） | §9.3、§9.4、§9.6；数据面 `01` §11.2/§11.4，后台 `03` §13.5 |
+| RO-20270102-03 §4.2/§4.3/§4.4/§4.5/§4.7（模式 B 同流程调用、入参映射、超时生效、幂等、失败退回、取消、结果渲染、无密钥泄露） | §9.5；数据面 `01` §11.3，后台 `03` §13.6/§13.8 |
