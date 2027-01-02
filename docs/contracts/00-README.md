@@ -21,6 +21,8 @@
 
 > 共 4 份文件（含本 README），合计约 1,380 行；所有接口返回统一沿用 `R<T>` / `TableDataInfo`，分页沿用 `PageQuery`，权限标识 `模块:实体:动作`，不新造错误码体系（仅用基线 `200 / 401 / 403 / 500 / 601`）。
 
+> **v1.1 增量（RO-C01，2027-01-02）**：本目录新增 [CHANGELOG-v1.1.md](./CHANGELOG-v1.1.md)（变更清单 + 前后对照 + RO 单 ↔ 契约增量交叉核对表）；`01`/`02`/`03` 三份契约以**追加节**方式增补 v1.1 口径（`01` §11、`02` §9、`03` §13），v1.0 既有条目逐项保留、被替代条目旁注「V3.152 口径以 v1.1 为准」。详见 §八。
+
 ## 二、口径来源与优先级
 
 | 优先级 | 来源 | 本契约取用内容 |
@@ -55,6 +57,7 @@
 | v1.0-draft | 2027-01-01 | 首版可评审草案：01 DB 契约（13 表 + 5 处基线扩展 + 7 增量列 + 13 字典 + 11 参数 + 初始化顺序 + 种子数量）、02 前台/账户/工具调用契约与 SSE / 幂等 / 计费口径、03 后台 20 页接口与基线复用映射、00 本索引 |
 | v1.0-draft.2 | 2027-01-01 | 回应 PM 补充输入（seq=138，FE 骨架落地确认）：`03` 新增 §12——① 数据守卫引用校验口径（基线已有/需扩展逐项实测，`R.msg` 返回含 `{n}` 的具体原因；部门删除为 `R.warn` code=601）；② 模型按供应商过滤（`/system/model/modelList?providerCode=` 原生支持，返回 `providerCode` 无 `providerId`）；③ 角色「全部权限」= 前端展开完整 `menuIds` 提交（`sys_role_menu` 逐项存储，后端不改基线）；④ 后台登录/会话复用 `/auth/login` + 令牌隔离锚定（`02` §1.2、`03` §1/§12.4）；`03` §7 守卫表按基线实测重写 |
 | v1.0 | 2027-01-01 | **定稿**（回应 PM seq=183 + 叶问/黄飞鸿回执）：① 4 文件版本 `v1.0-draft` → `v1.0`；② 叶问确认 P1–P4 + SSE/§1.3/§6；1 处常量差异修正——`02` §3.1 `hotKeywords` 第 2 词「报价单」→「报价」；`02` §3.15 注明 `group.total` 为全量命中数、按上限截断展示（站点 10 / 智能体 6 上限属契约新增约定，前端接受）；③ 黄飞鸿确认 A1 / §12 / §2；7 项字段/入参最小增量（PM 全部同意）已采纳——`agent/list` 补 `providerCode`；供应商补 `modelCount`/`agentCount` + 状态开关沿用 `PUT /system/provider` 完整 Bo；模型补 `agentCount` + 可见范围=`modelShow`；门户用户行补 `lastLoginIp` + `freeQuotaSummary`；调用记录入参补 `outputFormat`/`keyword`、行补 `outputFormat`；课程首页固定位不新增列（只读展示、种子常量决定）；§8 菜单种子 `path`/`component` 对齐 admin-web 静态路由 key + `portal:credit:*` 挂载口径；④ 实测基线 `SysUserServiceImpl.buildQueryWrapper` 未支持 `userType` 过滤 → 登记最小扩展 `/system/user/list` 可选 `userType` 入参（WP-02 门面补丁，`03` §10 汇总）；⑤ `00` §四/§五/§六 同步，待 PM 合并 PR #5 冻结 |
+| v1.1（RO-C01 增量） | 2027-01-02 | **追加式增量**（不改写 v1.0 既有条目）：① `01` 新增 §11（第 14 张 `portal_course_lesson` 表、`portal_course.cover`/`portal_news_article.cover` 扩宽 `varchar(500)`、`portal_agent_ext` 增 `access_mode`/`timeout_seconds`、`platform_app_code` 注释升级、2 新字典 + 6 新参数、种子增量 `V1.0.11`、OSS 配置接入/注入/清理口径、脚本 `V1.0.7`–`V1.0.11`）；② `02` 新增 §9（公开课程课时 `lessons[]`、资讯封面与正文 `img`/`video` 白名单渲染、`GET /portal/public/media/policy`、模式 B 调用链与单智能体有效超时 30–600 默认 120）；③ `03` 新增 §13（`POST /portal/admin/media/upload` 上传接口、课时管理接口与课程/资讯/智能体保存校验、B 模式置灰与回显、守卫与重置保留 OSS、权限复用、OSS 配置密钥掩码最小扩展）；④ 新增 `CHANGELOG-v1.1.md`（变更清单与前后对照 + RO-20270102-01/02/03 验收条目 ↔ 契约增量交叉核对表）；⑤ 既有补丁（`01` v1.1 E6 唯一键 / `02` v1.1 & v1.1.1 文案 / `03` v1.1 `apiKeyConfigured`）与本增量共同构成 **契约 v1.1**，版本号辨析见 `CHANGELOG-v1.1.md` §1 |
 
 ## 五、冻结判定清单（v1.0 定稿 → 冻结）
 
@@ -119,3 +122,47 @@
 3. 计费口径逐条落入 `02-api-portal.md` §2.3 / §5：先额度后积分、失败退回、幂等 `requestNo`、两段式事务、惰性重置、对账（`docs/05` §7）。
 4. 渲染契约落入 `02-api-portal.md` §1 / §5：`output_format` `0` Markdown 白名单渲染 / `1` HTML 沙箱渲染（`docs/05` §6）。
 5. 无任何凭据 / Key / 令牌 / 连接串口令入库。
+
+## 八、v1.1 增量（RO-C01，2027-01-02）
+
+> 依据任务单 `docs/tasks/RO-C01-契约变更v1.1.md` 与三份冻结需求单 `docs/prd/需求优化/RO-20270102-01-v1.0.md` / `-02-v1.0.md` / `-03-v1.0.md`（V3.152 回写，`docs/05` §4/§6/§7）。本节为**追加式增量**，v1.0 既有条目（§一–§七）逐项保留不改写。
+
+### 8.1 版本号说明（契约 v1.1 vs 文件内既有补丁标号）
+
+- 本目录三份契约头部在 2027-01-02 已分别出现过三处小补丁标号：`01`「v1.1」（E6 `sys_config` 唯一键 + `V1.0.6`）、`02`「v1.1 / v1.1.1」（DEF-RESULT-601-01 固定文案行 + UI-R1.3-07 措辞）、`03`「v1.1」（`apiKeyConfigured` 出参口径）。这些既有行文与标号**一律保留不动**。
+- 本单（RO-C01）定义的 **「契约 v1.1」= v1.0 + 上述既有补丁 + RO-C01 增量**。RO-C01 增量在三份契约中分别以新节落位：`01` §11、`02` §9、`03` §13，标题统一为「v1.1 增量（RO-C01，2027-01-02）」。
+- 被替代的 v1.0 条目在原文旁加旁注「V3.152 口径以 v1.1 为准」，不删改原句；辨析与前后对照见 `CHANGELOG-v1.1.md` §1。
+
+### 8.2 增量索引
+
+| 文件 | v1.1 增量节 | 主要内容 |
+|---|---|---|
+| `01-db-schema.md` | §11（§11.1–§11.8） | `portal_course_lesson` DDL；`portal_course.cover`/`portal_news_article.cover` 扩宽 `varchar(500)`；`portal_agent_ext` 加 `access_mode`、`timeout_seconds`；`platform_app_code` 注释升级；字典 13→15、参数 11→17；种子增量；缓存失效；OSS 配置接入/注入/访问/清理（零密钥）；映射表 |
+| `02-api-portal.md` | §9（§9.1–§9.7） | 公开课程详情 `lessons[]`/封面/兼容回退；资讯封面与正文 `img`/`video` 白名单；`GET /portal/public/media/policy`；模式 B 调用链、入参映射、响应解析、单智能体有效超时、幂等/补偿/取消/失败文案；路由渲染增量 |
+| `03-api-admin.md` | §13（§13.1–§13.10） | `POST /portal/admin/media/upload`；OSS/媒体配置与密钥掩码最小扩展；课时管理接口与课程/资讯/智能体保存校验；B 模式置灰「由百炼平台侧维护」与回显；守卫与演示重置保留 OSS；权限复用；脚本与常量 |
+| `CHANGELOG-v1.1.md` | —（新增） | 变更清单与前后对照、RO 单 ↔ 契约增量交叉核对、脚本清单、零密钥自检、假设与待确认项 |
+
+### 8.3 SQL 脚本增量（命名/顺序，实际 SQL 属后续实现单范围）
+
+`code/ruoyi-ai/docs/script/sql/portal/`，`V1.0.x` 递增、全部幂等：
+
+| 序 | 脚本 | 内容 |
+|---|---|---|
+| 1 | `V1.0.7__portal_oss_config.sql` | `sys_oss_config` 默认行（`aliyun`）设为默认 + 公开读策略 + 前缀 `portal`（不写凭据） |
+| 2 | `V1.0.8__portal_media_schema.sql`（回滚 `R1.0.8__portal_media_schema_rollback.sql`） | 新建 `portal_course_lesson`；`cover` 列扩宽 |
+| 3 | `V1.0.9__portal_agent_mode_b.sql`（回滚 `R1.0.9__portal_agent_mode_b_rollback.sql`） | `portal_agent_ext` 加 `access_mode`、`timeout_seconds`；`platform_app_code` 注释 |
+| 4 | `V1.0.10__portal_media_dict_config.sql` | 2 个新字典类型 + 6 个新参数 |
+| 5 | `V1.0.11__portal_seed_media.sql` | 课程课时种子 + 资讯媒体种子（≥2 条带图/视频） |
+
+执行顺序 `V1.0.0`–`V1.0.6`（既有）→ `V1.0.7` → `V1.0.11`；`V1.0.3`/`V1.0.4`/`V1.0.5` 不改写。
+
+### 8.4 字典与参数合计
+
+- 字典类型：13 → **15**（新增 `portal_lesson_type`、`portal_agent_access_mode`）。
+- `portal.*` 参数：11 → **17**（新增 `portal.media.image.maxSizeMb`=5、`portal.media.video.maxSizeMb`=200、`portal.media.image.extensions`=`jpg,jpeg,png,webp,gif`、`portal.media.video.extensions`=`mp4,webm`、`portal.media.allowedDomains`=空、`portal.bailian.app.endpoint`；`portal.invoke.timeout` 转为全局缺省/回退超时）。
+- 新建接口 2 个入口：`POST /portal/admin/media/upload`（后台）、`GET /portal/public/media/policy`（公开）；课时管理 6 个后台接口（`/portal/admin/course/{courseId}/lesson/**`）；3 处 DDL 增量（1 新表 + 2 列 + 2 列扩宽/注释）。
+
+### 8.5 零密钥声明
+
+- 本目录（含 `CHANGELOG-v1.1.md`）**不含任何 OSS AccessKey/Secret、百炼 API Key 真实值**；仅出现配置键名（`sys_oss_config` 列名、`portal.*` 参数键名）、环境变量名（`PORTAL_OSS_*`、`PORTAL_BAILIAN_API_KEY`）与占位符。公开非密钥信息（示例 appid `2f443439df1c4c4ca07d2ae322b13a2a`、百炼应用 endpoint 前缀）按 RO-03 E 口径允许入库。
+- 完成即提交 PR 到 `develop`，描述附「RO 单 ↔ 契约增量」交叉核对摘要（完整表见 `CHANGELOG-v1.1.md` §4）；PM 核对并合入后冻结 **契约 v1.1**。

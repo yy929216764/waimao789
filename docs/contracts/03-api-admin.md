@@ -128,6 +128,8 @@
 | PUT | `/article/changeStatus` | `portal:article:edit` | `{ id, status }`：`0` 发布（同时 `isDraft='0'`）/ `1` 下架；`@Log`；前台缓存失效 |
 | DELETE | `/article/{ids}` | `portal:article:remove` | 批量逻辑删除；**已发布（`status='0'`）须先下架** → `500 已发布文章不可删除，请先下架` |
 
+> **v1.1 旁注（V3.152 口径以 v1.1 为准）**：`cover` 升级为 OSS 图片 URL（`varchar(500)`，非必填，缺省走占位）；保存时新增封面与正文 `img`/`video` 白名单校验（非法来源拒绝、`autoplay` 自动剥离）；上传走 `POST /portal/admin/media/upload`（`bizType=article`，需 `portal:article:add` 或 `portal:article:edit`）；删除/替换封面不物理删除 OSS 对象。详见 §13.2 / §13.5。
+
 ### 4.4 公开课程 `/portal/admin/course`（`portal_course` + `portal_course_outline`）
 
 | 方法 | 路径 | 权限 | 说明 |
@@ -140,6 +142,8 @@
 | DELETE | `/{ids}` | `portal:course:remove` | 批量逻辑删除；已上架须先下架（`500 已上架课程不可删除，请先下架`） |
 
 > **课程「首页固定位」口径（v1.0）**：`portal_course` **不新增列**——一期不做首页推荐位可配置（`docs/02` §5 注 / `docs/05` §16）；首页课程固定位由种子常量决定（`02-api-portal.md` §3.1：已上架课程按 `sort_order asc, id asc` 取 3）；课程管理页该列仅只读展示 / 不提供配置入口。
+
+> **v1.1 旁注（V3.152 口径以 v1.1 为准）**：`cover` 升级为 OSS 图片 URL（可空，无封面回退原图标样式）；新增**课时管理**接口 `/portal/admin/course/{courseId}/lesson/**`（列表/详情/新增/编辑/排序/删除，课时文档或视频二选一）；`lessonCount` 在有课时行后由服务端按有效课时数自动回写；上传走 `POST /portal/admin/media/upload`（`bizType=course`）；删除课程同事务逻辑删除课时、不物理删除 OSS 对象。详见 §13.2 / §13.4。
 
 ## 5. AI 工具管理 `/portal/admin/agent`（扩展 + 组合保存）
 
@@ -205,6 +209,8 @@
 | 能力提供方（由 `modelId` 反查 `chat_provider`）存在且 `chat_provider.status='0'` | `所选供应商已停用，无法绑定` |
 | `modelId` 存在、`chat_model.category='chat'`、`chat_model.provider_code` 与所选供应商一致、模型 `status='0'`（`docs/03` §5.2 第 5 条） | `仅支持绑定对话类模型` / `所选模型与供应商不匹配` / `所选模型已停用` |
 | `mcpToolIds` 每个 ID 存在且 `mcp_tool_info.status='ENABLED'`（停用工具不可新选） | `所选 MCP 工具不存在或已停用` |
+
+> **v1.1 旁注（V3.152 口径以 v1.1 为准）**：保存入参新增 `accessMode`（`0` 基线编排 A 默认 / `1` 百炼应用 B）、`timeoutSeconds`（30–600，默认 120）、`providerCode`（可选；B 必填且须为 `qianwen`）；`platformAppCode` 由预留升级为 **B 模式必填**；B 模式下「绑定模型 / 提示词 / MCP 工具 / 深度思考」置灰不可编辑并注明「由百炼平台侧维护」；列表/详情出参回显 `accessMode`、`timeoutSeconds`（详情含 `platformAppCode`）；A 模式既有校验与 26 个种子不变。详见 §13.6。
 
 **模型管理扩展（复用 `/system/model`）**：列表/详情 VO 增加 `status`（`0 正常 / 1 停用`，单状态开关列，`docs/04` §6.1）、`maxOutput`（可空）与 `agentCount`（**实时 count，非落库列**：绑定该模型的智能体数 = `agent_info.model_id = chat_model.id` 且对应 `portal_agent_ext.del_flag='0'` 的智能体数，含草稿/下架）；「可见范围」即基线 `chat_model.model_show`（`Y` ↔ 开关开（可见）/ `N` ↔ 关（隐藏），不改列名与语义）；其余沿用基线 `GET /system/model/list`、`GET /system/model/{id}`、`POST /system/model`、`PUT /system/model`、`DELETE /system/model/{ids}`、`PUT /system/model/batchKeyByProvider`、`GET /system/model/modelList`、`GET /system/model/providerOptions`、`POST /system/model/export`。`apiKey` 出参一律不回显（基线 `WRITE_ONLY`，**掩码串也不返回**）；「是否已配置密钥」改由新增出参 **`apiKeyConfigured: boolean`** 表达，后端判据固定为 `chat_model.api_key IS NOT NULL AND api_key <> ''`（列表与详情同源），前端「待配置」只读该布尔位，**不得**用 `apiKey` 空值推断（出参恒为空会导致永远显示「待配置」，v1.0 该行两处表述自相矛盾，PM 2027-01-02 裁定取此口径，见 `07` V3.26）；模型 `status='1'` 时不可被新绑定、调用前置校验返回 601 `该工具已下架或不存在` 或 500 `模型已停用`（实现按调用前校验统一口径）。
 
@@ -309,6 +315,8 @@
 | 出参 | `R<{ resetAt, counts: { categories: 8, sites: 44, agents: 26, articles: 12, courses: 6, toolbox: 128, accounts: 5, depts: 9, roles: 6, menus: 81, tenants: 3, packages: 3, providers: 3, models: 8, mcpTools: 4, dictTypes: 7, configs: 8, invocations: 4, loginLogs: 7, operLogs: 5 } }>` |
 | 约束 | 不重置 `sys_client`（保留门户客户端行）、不删除 `portal_*` 字典/参数新增项、不重置当前登录后台账号口令；演示环境专用：非 `dev/test` profile 返回 `500 当前环境不允许重置演示数据`；整体失败回滚；`@Log` |
 
+> **v1.1 旁注（V3.152 口径以 v1.1 为准）**：重置重建课程/资讯种子时同步恢复 V1.0.11 课时与媒体引用；**保留全部 `sys_oss` 行与 OSS 对象、不删除任何 OSS 文件**；26 个智能体重置为 `access_mode='0'`、`timeout_seconds=120`；出参 `counts` 仍为 20 个计数键（结构不变）。详见 §13.7。
+
 ## 10. 基线复用接口映射（逐页）
 
 | 页面 | 基线接口（前缀与代表端点，均以基线控制器实测为准） | 前端行为要点 |
@@ -337,6 +345,7 @@
 | 模型 `apiKeyConfigured` 出参（v1.1） | v1.0 §4.2 与 §10 对「apiKey 不回显」与「按 apiKey 空值判断待配置」两处表述自相矛盾；出参恒为空使前端无法区分「未配置」与「已配置但不回显」 | 列表/详情 VO 补 `apiKeyConfigured: boolean`（判据 `api_key IS NOT NULL AND api_key <> ''`），`apiKey` 出参一律不回显且不提供掩码；前端「待配置」只读该布尔位 | WP-02（后端补字段）/ WP-07（前端已防御，待对齐） |
 | 供应商 `modelCount` / `agentCount` 出参 + 状态开关 | `ChatProviderVo` 无引用计数；无 `/changeStatus` 接口 | `/system/provider/list` 与 `/{id}` VO 补 `modelCount`、`agentCount`（实时 count，不落列）；状态开关不新增接口，沿用 `PUT /system/provider` 提交完整 Bo | WP-02 / WP-07 |
 | 模型 / 供应商 / MCP 工具删除守卫 | 模型、供应商删除校验为 TODO；MCP 仅过滤内置工具（§7、§12.1） | 门面层补引用校验，`R.msg` 返回含 `{n}` 的具体原因 | WP-02 / WP-07 |
+| OSS 配置出参密钥掩码（v1.1） | 基线 `/resource/oss/config` 出参 `SysOssConfigVo` 实测回显 `accessKey` / `secretKey` 原文 | 门面补丁：`secretKey` 置空/掩码、`accessKey` 部分掩码；保存时遇掩码或空保留原值；`@Log` 排除 `accessKey`/`secretKey`；不新增接口 | WP-02 / WP-07 |
 
 ## 11. 评审确认结论（v1.0 定稿，本文件相关）
 
@@ -391,3 +400,230 @@
 
 - admin-web 复用基线 `POST /auth/login`：body `PasswordLoginBody`（`username` + `password` + `clientId` + `grantType="password"`，`tenantId` 可选）+ 请求头 `clientid: <后台 pc 客户端 client_id>` → 返回 `LoginVo`（下划线字段 `access_token` / `refresh_token` / `expire_in` / `refresh_expire_in` / `client_id` / `scope` / `openid`）；后续请求 `Authorization: Bearer <access_token>`；登出 `POST /auth/logout`；当前用户菜单/权限走 `GET /system/menu/getRouters` 与 `GET /system/user/getInfo`。
 - 令牌隔离：后台令牌属基线 `pc` 客户端（`sys_client` id=1），门户令牌属门户专用 `client_key='portal'` 行（`01-db-schema.md` §5 E3）；两类令牌互不通用（见 §1 通用约定与 `02-api-portal.md` §1.2）。
+
+## 13. v1.1 增量（RO-C01，2027-01-02；RO-20270102-01/02/03 冻结口径）
+
+> 本节为**追加式增量**：§1–§12 的既有条款逐项保留不改写；被替代条目已在对应位置旁注「V3.152 口径以 v1.1 为准」。
+> 依据：`docs/prd/需求优化/RO-20270102-01-v1.0.md`、`RO-20270102-02-v1.0.md`、`RO-20270102-03-v1.0.md`、`docs/05` §4/§6/§7（V3.152 回写）；数据面口径见 `01-db-schema.md` §11，前台接口见 `02-api-portal.md` §9。
+> 安全约定：本节只出现**配置键名、参数键名、环境变量名与占位符**，不出现任何 OSS AccessKey/Secret、百炼 API Key 真实值。
+
+### 13.1 版本与替代标注
+
+| 项 | 口径 |
+|---|---|
+| 本文件版本标称 | 头部既有版本行保留（v1.1 = 2027-01-02 `apiKeyConfigured` 出参口径）；「契约 v1.1（RO-C01）」= v1.0 + 既有补丁 + 本节 §13 增量，由 `CHANGELOG-v1.1.md` 统一说明 |
+| 被替代条目旁注位置 | §4.3 资讯文章（封面与正文媒体校验）、§4.4 公开课程（课时管理与封面）、§5 智能体保存/详情（接入模式/超时/置灰）、§9 演示重置（媒体保留）、§10 基线最小扩展汇总（OSS 配置密钥掩码） |
+| 不变项（红线） | 统一 `R<T>` / `TableDataInfo` / `PageQuery`、错误码 `200/401/403/500/601`、后台令牌与门户令牌隔离、`@Log` 留痕口径、逻辑删除与守卫拦截用 `msg` 给具体原因、权限命名 `portal:<实体>:<动作>`、20 页菜单与 `V1.0.4` 菜单种子均不变；**不新增独立上传权限标识**（复用课程/资讯新增编辑权限） |
+
+### 13.2 媒体上传接口 `POST /portal/admin/media/upload`（新增；OSS 媒体上传基础设施）
+
+| 项 | 内容 |
+|---|---|
+| 方法与路径 | `POST /portal/admin/media/upload`；`Content-Type: multipart/form-data` |
+| 鉴权 | 仅后台账号令牌；门户令牌 → 401/403（同 §1） |
+| 权限 | 按 `bizType` 判定（任一满足，`@SaCheckPermission(value={…}, mode=OR)`）：`bizType=course` → `portal:course:add` 或 `portal:course:edit`；`bizType=article` → `portal:article:add` 或 `portal:article:edit`；无权限 → **403**。不新增权限标识，菜单种子不改 |
+| 入参 | `file`（multipart 文件，必填）；`bizType`（必填，`course` 课程/课时媒体 ｜ `article` 资讯媒体；决定所需权限） |
+| 媒体形态判定 | 按上传文件扩展名（小写、不含点）：命中 `portal.media.image.extensions`（默认 `jpg,jpeg,png,webp,gif`）→ 图片限额；命中 `portal.media.video.extensions`（默认 `mp4,webm`）→ 视频限额；均不命中 → 拒绝 |
+| 校验顺序（固定失败文案，`R.fail`，code 500；无权限为 403） | ① 未携带文件/空文件 → `上传文件不能为空`（沿用基线文案）；② `bizType` 缺失或非 `course`/`article` → `业务类型不合法`；③ 无权限 → 403；④ 扩展名不在允许列表 → `不支持的文件类型，仅支持图片 {imgExts} 或视频 {videoExts}`（`{imgExts}`/`{videoExts}` 为当前参数值逗号拼接）；⑤ 超大小：图片 → `文件大小超过图片上限 {n}MB`；视频 → `文件大小超过视频上限 {n}MB`（`{n}` 取 `portal.media.image.maxSizeMb` / `portal.media.video.maxSizeMb`，默认 5 / 200）；⑥ 基线上传异常 → `文件上传失败，请稍后重试` |
+| 行为 | 校验通过后调用基线 `ISysOssService.upload(file)`（写 `sys_oss` 行，不改基线实现），对象键按默认 `sys_oss_config` 行 `prefix`（`portal`）与日期路径生成；默认配置行须 `access_policy='1'`（公开可读，见 §13.3） |
+| 出参 `data` | `{ url, fileName, ossId, bizType, mediaType("image"｜"video"), size(字节), ext }`；`url` 为 `https` 可访问地址（公开可读）；`ossId` 字符串输出 |
+| 留痕 | `@Log(title="门户媒体上传", businessType=INSERT)` 记录文件名/大小/业务类型；不记录任何凭据 |
+| 删除/替换口径 | 删除课时/文章、替换封面仅解除数据库引用，**不物理删除 OSS 对象、不删 `sys_oss` 行**；确需清理由系统管理员走基线 `/resource/oss`（`DELETE /resource/oss/{ossIds}`，`system:oss:remove`），见 §13.7 |
+| 复用于 | 课程封面、课时封面、课时视频、资讯封面、资讯正文图片/视频（`bizType` 按所属内容域选择 `course`/`article`） |
+
+```text
+POST /portal/admin/media/upload
+Content-Type: multipart/form-data; boundary=----x
+
+------x
+Content-Disposition: form-data; name="bizType"
+
+course
+------x
+Content-Disposition: form-data; name="file"; filename="lesson.mp4"
+Content-Type: video/mp4
+
+<binary>
+------x--
+```
+
+```json
+{
+  "code": 200,
+  "msg": "操作成功",
+  "data": {
+    "url": "https://<oss-host>/portal/2027/01/02/<uuid>.mp4",
+    "fileName": "lesson.mp4",
+    "ossId": "9001",
+    "bizType": "course",
+    "mediaType": "video",
+    "size": 20670781,
+    "ext": "mp4"
+  }
+}
+```
+
+### 13.3 媒体配置与 OSS 接入（复用基线，零密钥）
+
+| 项 | 口径 |
+|---|---|
+| 复用基线 | 后台「OSS 配置」`/resource/oss/config/**`（`system:ossConfig:*`）、「OSS 管理」`/resource/oss/**`（`system:oss:*`）、`sys_oss` 表；**不新建 OSS 表/接口**（文件管理页为第 20 页之外的基线页，按基线菜单授权） |
+| 默认配置与 `enablePublicAccess` | `V1.0.7__portal_oss_config.sql` 幂等把默认行（`config_key='aliyun'`）设为 `status='0'`（默认）、`access_policy='1'`（public，即测试桶密钥文件 `enablePublicAccess=true` 语义：对象公开可读）、`is_https='Y'`、`prefix='portal'`；`false` ↔ `access_policy='0'`（PRIVATE）；`'2'`（CUSTOM）。配置键名：`endpoint`、`domain`、`prefix`、`bucket_name`、`region`、`is_https`、`access_policy`、`access_key`、`secret_key` |
+| 注入方式（只写键名/变量名） | 本地/测试：环境变量 `PORTAL_OSS_ACCESS_KEY`、`PORTAL_OSS_SECRET_KEY`、`PORTAL_OSS_ENDPOINT`、`PORTAL_OSS_BUCKET`、`PORTAL_OSS_REGION`、`PORTAL_OSS_PREFIX`、`PORTAL_OSS_DOMAIN`、`PORTAL_OSS_IS_HTTPS`、`PORTAL_OSS_ACCESS_POLICY`，`application-local.yml` 与本地 `.env` 不入库（只写 `${PORTAL_OSS_*:}` 占位）；联调/生产由管理员在后台「OSS 配置」页录入。百炼 Key（B 模式）复用既有百炼 `chat_model.api_key`，缺失回退环境变量 `PORTAL_BAILIAN_API_KEY` |
+| 密钥掩码（基线最小扩展） | 基线 `/resource/oss/config` 出参实测回显 `SysOssConfigVo.accessKey`/`secretKey` 原文 → 门面补丁：`secretKey` 置空/掩码、`accessKey` 部分掩码，保存时遇掩码或空值保留原值；`@Log` 参数 `excludeParamNames` 排除 `accessKey`/`secretKey`/`apiKey`；门户新增接口出参一律不含凭据 |
+| 新增参数（「参数设置」`/system/config` 维护，内置不可删，保存后刷新缓存即时生效） | `portal.media.image.maxSizeMb`=5、`portal.media.video.maxSizeMb`=200、`portal.media.image.extensions`=`jpg,jpeg,png,webp,gif`、`portal.media.video.extensions`=`mp4,webm`、`portal.media.allowedDomains`=空串、`portal.bailian.app.endpoint`=`https://ws-uiqa7zud4r55hpnq.cn-beijing.maas.aliyuncs.com/api/v1/apps`（`V1.0.10` 幂等写入，`01-db-schema.md` §11.4） |
+| 参数变更失效 | `portal.media.*` 或默认 OSS 配置变更 → 删 `portal:media:policy`（TTL 300s 兜底，`01-db-schema.md` §11.6） |
+
+### 13.4 课时管理与课程保存校验增量（补充 §4.4，路径前缀 `/portal/admin/course`）
+
+**新增课时接口（`portal_course_lesson`，`01-db-schema.md` §11.2）**：
+
+| 方法 | 路径 | 权限 | 说明 |
+|---|---|---|---|
+| GET | `/{courseId}/lesson/list` | `portal:course:query` | 返回 `R<List<LessonAdminRow>>`，按 `sort_order asc, id asc`，仅 `del_flag='0'`；`LessonAdminRow` = `{ id, courseId, lessonTitle, contentType("0"/"1"), contentMd, videoUrl, videoOssId, cover, durationSeconds, sortOrder, createTime, updateTime }` |
+| GET | `/{courseId}/lesson/{id}` | `portal:course:query` | 单条（同上字段）；课程/课时不存在 → 601 `课程不存在或已删除` / `课时不存在或已删除` |
+| POST | `/{courseId}/lesson` | `portal:course:edit` | 新增课时；体见下；`@Log(title="课程课时", businessType=INSERT)` |
+| PUT | `/{courseId}/lesson` | `portal:course:edit` | 同 POST + `id`；`@Log(title="课程课时", businessType=UPDATE)` |
+| PUT | `/{courseId}/lesson/sort` | `portal:course:edit` | `{ "lessonIds": ["41002", "41001"] }`（数组顺序即新的 `sort_order`，从 1 递增）；`lessonIds` 须为该课程有效课时的完整集合（缺漏/越界 → `500 课时排序数据不合法`）；`@Log` |
+| DELETE | `/{courseId}/lesson/{ids}` | `portal:course:edit` | 批量逻辑删除（`del_flag='2'`）；不物理删除 OSS 对象；`@Log(title="课程课时", businessType=DELETE)` |
+
+**课时保存请求体（POST/PUT）**：
+
+```json
+{
+  "id": "41002",
+  "lessonTitle": "发起询价与跟进报价操作教程（视频）",
+  "contentType": "1",
+  "contentMd": null,
+  "videoUrl": "https://<oss-host>/portal/2027/01/02/<uuid>.mp4",
+  "videoOssId": "9001",
+  "cover": "https://<oss-host>/portal/2027/01/02/<uuid>.jpg",
+  "durationSeconds": 482,
+  "sortOrder": 2
+}
+```
+
+**课时保存校验（不通过 → `R.fail(msg)`，弹窗保留）**：
+
+| 校验 | 文案 |
+|---|---|
+| 课程存在且未删除（`del_flag='0'`） | `601 课程不存在或已删除` |
+| `lessonTitle` 必填且 ≤200 字 | `课时标题不能为空` / `课时标题超出长度上限 200` |
+| `contentType ∈ {'0','1'}`（文档/视频二选一） | `内容形态不合法` |
+| `contentType='0'`：`contentMd` 必填非空白；图片引用按 §13.5 正文白名单校验 | `文档正文不能为空`；媒体引用文案同 §13.5 |
+| `contentType='1'`：`videoUrl` 必填，须 `https://` + host ∈ 本站 OSS 域名 + 扩展名 ∈ `portal.media.video.extensions` | `视频地址不能为空` / `视频地址须为 OSS 上传的 mp4/webm 地址` |
+| `durationSeconds` 可空；非空须为正整数 | `视频时长不合法` |
+| `videoOssId` 可空；非空须在 `sys_oss` 存在 | `视频文件不存在` |
+| `cover` 可空；非空须 `https://` + host ∈ 本站 OSS 域名 + 扩展名 ∈ `portal.media.image.extensions` | `封面须为 OSS 上传的图片地址` |
+| `sortOrder` 可空；缺省时新增取当前最大值 + 1 | — |
+
+**课程保存（§4.4 POST/PUT）校验与语义增量**：
+
+| 项 | 口径 |
+|---|---|
+| `cover` 校验 | 非空须为 OSS 图片 URL（`https://` + 本站 OSS 域名 + 图片扩展名），否则 `500 封面须为 OSS 上传的图片地址`；可为空（无封面回退原图标样式）；**旧值兼容例外**：提交值与库中现值完全一致且为存量非 https 图标标识时放行（不强制改造存量） |
+| `lessonCount` | 该课程**已有课时行（含逻辑删除）**时，入参 `lessonCount` 被忽略，服务端以有效课时数自动回写 `= COUNT(del_flag='0')`；从未创建过课时时沿用入参校验（`≥ 1`）与落库（`01-db-schema.md` §11.2） |
+| 回写时机 | 课时新增/编辑/删除/排序成功后同事务回写 `portal_course.lesson_count`，并失效 `portal:course:detail:{courseId}`、`portal:course:list`、`portal:home:aggregate` |
+| 删除课程（§4.4 DELETE） | 既有守卫 `500 已上架课程不可删除，请先下架` 不变；删除时同事务逻辑删除其下全部课时（`del_flag='2'`）；不物理删除 OSS 对象、不删 `sys_oss` 行 |
+| 详情（§4.4 GET `/{id}`） | 列表行 + `{ intro, outline[] }` 结构不变；课时由 `/{courseId}/lesson/list` 单独获取（不改详情出参结构，避免破坏既有 FE）；`lessonCount` 为回写后的有效值 |
+
+### 13.5 资讯保存校验增量（补充 §4.3）
+
+| 项 | 口径 |
+|---|---|
+| `cover` 校验 | 非空须为 OSS 图片 URL（`https://` + 本站 OSS 域名 + 图片扩展名），否则 `500 封面须为 OSS 上传的图片地址`；可为空（封面非必填，缺省走占位）；**旧值兼容例外**：提交值与库中现值完全一致且为存量非 https 图标标识时放行 |
+| 正文媒体校验（`content`，保存时解析 `img`/`<video>`/Markdown 图片语法） | ① 媒体 `src` 为 `javascript:`、`data:`、`vbscript:`、`file:` 等非法协议 → `500 正文包含不允许的链接协议`；② 图片 `src` 非 `https://` 或 host 不在 {本站 OSS 域名} ∪ `portal.media.allowedDomains` → `500 正文图片地址不在允许范围`；③ 视频 `src` 非 `https://`、host 非本站 OSS 域名或扩展名不在 `portal.media.video.extensions` → `500 正文视频地址须为 OSS 上传的 mp4/webm 地址` |
+| 视频属性规范化 | 保存时自动移除 `<video>` 的 `autoplay` 属性（不报错、不拒绝）；前台渲染同样禁止自动播放（`02-api-portal.md` §9.3） |
+| 上传 | 封面/正文图片/视频统一走 `POST /portal/admin/media/upload`（`bizType=article`）；外链图片仅允许白名单 https 域名（`portal.media.allowedDomains`，默认空=仅本站 OSS 域名） |
+| 留痕 | 文章新增/编辑/上下架/删除沿用既有 `@Log`；媒体上传记录见 §13.2；保存时记录媒体地址变更不记凭据 |
+| 出参 | 列表行 `cover` 返回可访问 URL（存量旧值原样返回）；其余字段结构不变 |
+
+### 13.6 智能体接入模式（模式 B）后台增量（补充 §5，路径前缀 `/portal/admin/agent`）
+
+**保存入参增量（POST/PUT `/portal/admin/agent`，追加字段）**：
+
+```json
+{
+  "accessMode": "0",
+  "providerCode": "",
+  "platformAppCode": "",
+  "timeoutSeconds": 120,
+  "modelId": "14",
+  "systemPrompt": "…",
+  "mcpToolIds": ["5001"],
+  "enableThinking": false
+}
+```
+
+| 字段 | 口径 |
+|---|---|
+| `accessMode` | `"0"` 基线编排（A，默认；缺省按 `'0'`）；`"1"` 百炼应用（B）；字典 `portal_agent_access_mode` |
+| `platformAppCode` | ≤100；**B 模式必填** = 百炼应用 App ID（如示例 `2f443439df1c4c4ca07d2ae322b13a2a`）；A 模式可空（保留兼容） |
+| `providerCode` | 可选；B 模式必填且须为 `qianwen`（`chat_provider.provider_code='qianwen'`，阿里云百炼，内置 id=14）；A 模式提供时按既有口径与绑定模型一致校验 |
+| `timeoutSeconds` | 整数 30–600，缺省 120；落 `portal_agent_ext.timeout_seconds`；A/B 均生效（有效超时，见 `02-api-portal.md` §9.5） |
+| `modelId` / `systemPrompt` / `mcpToolIds` / `enableThinking` | **B 模式置灰不可编辑**（前端禁用并注明「由百炼平台侧维护」）：保存时忽略提交值、保留库中原值（不报错）；`modelId` 为空时保留原绑定。A 模式沿用 §5 既有必填与一致性校验 |
+
+**保存校验（在 §5 既有校验基础上新增；不通过 → `R.fail(msg)`，弹窗保留）**：
+
+| 校验 | 文案 |
+|---|---|
+| `accessMode ∈ {'0','1'}` | `接入模式不合法` |
+| B 模式：`platformAppCode` 非空 | `平台应用编码不能为空` |
+| B 模式：`platformAppCode` 格式 `^[a-zA-Z0-9][a-zA-Z0-9_-]{7,99}$`（8–100 位字母/数字/下划线/连字符） | `平台应用编码格式不正确` |
+| B 模式：`providerCode` 非空且 = `qianwen`（供应商存在且启用） | `百炼应用模式仅支持阿里云百炼供应商` |
+| `timeoutSeconds` 整数且 30 ≤ v ≤ 600（缺省取 120） | `超时秒数超出范围（30-600）` |
+| A 模式：`modelId` 必填、供应商启用、对话模型、供应商一致、模型启用、MCP 启用 | 沿用 §5 既有文案不变 |
+| `slug` / `categoryCode` / 计费参数 / `publishStatus` 等 | 沿用 §5 既有校验不变 |
+
+**列表与详情出参增量**：
+
+| 接口 | 增量 |
+|---|---|
+| `GET /portal/admin/agent/list` | 入参新增可选 `accessMode`（`"0"`/`"1"`）；`AgentAdminRow` 追加 `accessMode`、`timeoutSeconds`（其余字段不变） |
+| `GET /portal/admin/agent/{id}` | `AgentAdminDetail` 追加 `accessMode`、`timeoutSeconds`（`platformAppCode`、`providerCode` 既有字段照常回显）；**不回显任何 Key/凭据** |
+| 保存响应 | 同既有返回；保存后失效 `portal:agent:list:*`、`portal:agent:detail:{id}`、`portal:home:aggregate` |
+
+**B 模式后台交互口径（前端契约）**：
+
+| 项 | 口径 |
+|---|---|
+| 接入模式控件 | 「AI 接入配置」区新增「接入模式」单选：A 基线编排（默认）／ B 百炼应用；切换 B 时 `platformAppCode` 变为必填、「供应商」锁定为 `qianwen`（阿里云百炼） |
+| 置灰字段 | B 模式下「绑定模型」「系统提示词（提示词）」「MCP 工具」「深度思考」四个控件 `disabled`，旁注固定文案 **「由百炼平台侧维护」**（A 模式恢复正常可编辑） |
+| 表单字段构建器 | B 模式与 A 模式共用 `portal_agent_field`（`PUT /{id}/fields` 不变）；**`fieldKey` 必须与百炼应用入参同名**（即 `input` 对象 key，如「客户背调」`fieldKey=prompt` 标签「公司名称」必填 `text`）；后台保存字段时不校验百炼侧入参声明，由验收真调核对 |
+| 供应商判定 | B 模式以入参 `providerCode` 判定（`qianwen`）；调用期百炼 Key 取既有百炼 `chat_model.api_key`（优先该智能体绑定模型，缺失回退同供应商任一启用对话模型，再回退环境变量 `PORTAL_BAILIAN_API_KEY`），Key 不出现在任何后台出参/日志/审计参数/调用记录 |
+| 审计 | 保存/上下架/首页/删除沿用既有 `@Log`；`accessMode`/`platformAppCode`/`timeoutSeconds` 变更随保存入参留痕（无密钥字段） |
+
+### 13.7 守卫、删除与演示重置增量（补充 §7 / §9）
+
+| 项 | 口径 |
+|---|---|
+| 课程删除守卫（§7 既有） | `500 已上架课程不可删除，请先下架` 不变；删除课程同事务逻辑删除其下课时，不物理删除 OSS 对象与 `sys_oss` 行 |
+| 课时删除 | 无引用守卫（逻辑删除 `del_flag='2'` 直接生效）；不物理删除 OSS 对象与 `sys_oss` 行 |
+| 文章 / 智能体守卫（§7 既有） | 不变（`已发布文章不可删除，请先下架`、`该智能体已有 {n} 条调用记录，不可删除，请改为下架`） |
+| OSS 清理口径 | 后台任何门户删除/替换操作均不删 OSS 文件；确需清理仅由系统管理员在基线「OSS 管理」手工执行 `DELETE /resource/oss/{ossIds}`（`system:oss:remove`） |
+| 演示重置（§9 增量） | 单事务重建种子时：课程课时与资讯媒体引用同步恢复为 `V1.0.11` 种子态（≥2 门课程带课时、≥2 条资讯带图/视频引用）；**保留全部 `sys_oss` 行与 OSS 对象、不删除任何 OSS 文件**；26 个智能体重置为 `access_mode='0'`、`timeout_seconds=120`；出参 `counts` 仍为 20 个计数键（结构不变，`courses: 6`、`articles: 12` 等数值不变）；清空/重建门户相关 Redis 缓存键并额外删除 `portal:media:policy` |
+| 演示重置约束（不变） | 非 `dev/test` profile → `500 当前环境不允许重置演示数据`；失败整体回滚；`@Log` |
+
+### 13.8 权限登记与基线最小扩展增量（补充 §8 / §10）
+
+| 项 | 口径 |
+|---|---|
+| 权限登记 | **不新增权限标识**：媒体上传复用 `portal:course:add`/`portal:course:edit`（`bizType=course`）与 `portal:article:add`/`portal:article:edit`（`bizType=article`）；课时接口复用 `portal:course:query` / `portal:course:edit`；智能体接入模式/超时复用 `portal:agent:*`；`V1.0.4` 菜单权限种子不改写 |
+| 基线最小扩展（新增 1 项） | `/resource/oss/config` 出参 `SysOssConfigVo` 密钥掩码（`secretKey` 置空/掩码、`accessKey` 部分掩码；保存遇掩码/空保留原值；`@Log` 排除 `accessKey`/`secretKey`）；见 §10 汇总表末行 |
+| 参数维护页 | 6 个新增 `portal.*` 参数（§13.3）在基线「参数设置」`/system/config` 维护；`portal.invoke.timeout` 保留为全局缺省/回退超时；内置参数不可删（基线既有守卫） |
+| 新增字典 | `portal_lesson_type`（文档/0、视频/1）、`portal_agent_access_mode`（基线编排（A）/0、百炼应用（B）/1）由 `V1.0.10` 幂等写入，字典管理页自动可见；`01-db-schema.md` §11.4 |
+
+### 13.9 常量与脚本增量为准（引用 `01-db-schema.md` §11.1 / §11.4）
+
+| 项 | 口径 |
+|---|---|
+| SQL 脚本（`code/ruoyi-ai/docs/script/sql/portal/`，V1.0.x 递增） | `V1.0.7__portal_oss_config.sql` → `V1.0.8__portal_media_schema.sql`（回滚 `R1.0.8__portal_media_schema_rollback.sql`）→ `V1.0.9__portal_agent_mode_b.sql`（回滚 `R1.0.9__portal_agent_mode_b_rollback.sql`）→ `V1.0.10__portal_media_dict_config.sql` → `V1.0.11__portal_seed_media.sql`；执行顺序 V1.0.7→V1.0.11；`V1.0.3`/`V1.0.4`/`V1.0.5` 不改写 |
+| 契约常量（不入 `sys_config`） | `AGENT_TIMEOUT_MIN_SECONDS=30`、`AGENT_TIMEOUT_MAX_SECONDS=600`、`AGENT_TIMEOUT_DEFAULT_SECONDS=120`；媒体形态按扩展名判定；媒体默认限额与扩展名以 `portal.media.*` 参数为准 |
+
+### 13.10 对 RO v1.0 的映射（本文件相关，全量映射见 `CHANGELOG-v1.1.md`）
+
+| RO 条目 | 本文件落点 |
+|---|---|
+| RO-20270102-01 §2.1–§2.5 / §4.1–4.7（课时管理 CRUD/排序、上传校验与越权 403、封面 OSS、删除保护、演示重置保留 OSS） | §13.2、§13.3、§13.4、§13.7；数据面 `01` §11.2/§11.7，前台 `02` §9.2 |
+| RO-20270102-02 §2.1–§2.5 / §4.1–4.7（封面上传/替换/移除可选、正文 img/video 白名单校验、越权 403、限额参数化、审计、重置保留） | §13.2、§13.3、§13.5、§13.7；数据面 `01` §11.2/§11.4，前台 `02` §9.3/§9.4 |
+| RO-20270102-03 §2.1/§2.2/§4.1/§4.2/§4.4/§4.8（接入模式保存校验、appid 必填/格式、非百炼供应商拦截、置灰「由百炼平台侧维护」、超时 30–600 默认 120、列表/详情回显、无密钥泄露） | §13.6、§13.3、§13.8；数据面 `01` §11.3，调用链 `02` §9.5 |
