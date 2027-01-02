@@ -15,7 +15,7 @@ node_modules/
 .env
 .env.*
 !.env.example
-# QA 靶专用 tracked 配置（仅地址/开关，零凭据；R-QA2 修靶 PM seq=236）
+# QA 靶专用 tracked 配置（仅地址/开关，零凭据；R-QA2 修靶 PM seq=236；portal 5185 / admin 5188 共用）
 !.env.qa
 application-local.yml
 application-dev-local.yml
