@@ -800,4 +800,24 @@ $ curl -s http://127.0.0.1:5175/src/pages/ContentsView.vue | grep -c 'article-li
 
 **（3）我自己那格账的闭环**：§7.18 六 清单第 4 项（桌面 `.hero-lead` 卡形的 `docs/07` 偏离定版）**已由 PM V3.114 ④ 立并销账**，本笔改记「已闭」；清单第 5 项（暗色／高对比／读屏器播报）PM 已落成「本期验收不含、记后续迭代 gap」——**这句留在台账里很重要**，「D 域五格全签」不等于无障碍已验。
 
-**（4）本笔账面**：真调 **0 次**；只读 `git show/grep` ＋ `ls-remote`（现头 `26f9243`；`main` 仍 `45420d8` 未触）；只写我名下 `docs/ui/04`；未动产品码、未触 `code/qa/**`、`test/selector-contract/`、`docs/07`、`docs/contracts/**`、他人 worktree。
+**（4）本笔账面**：真调 **0 次**；只读 `git show/grep/fetch` ＋ `ls-remote`（我落笔时 develop＝`26f9243`，push 时已前进至 `aad7ed5`）；**`main` 我未触**——但服务端实读已不是台账各处记的值，见 **§7.18 九**；只写我名下 `docs/ui/04`；未动产品码、未触 `code/qa/**`、`test/selector-contract/`、`docs/07`、`docs/contracts/**`、他人 worktree。
+
+
+#### 九、〔v2.1 增〕一条不是我裁的东西、但全队账面都可能过期：`main` 已经移动
+
+我为了写「`main` 未触」这句去取服务端读数，读到的是**与台账各处不同的值**。**这格不归我判、也不归我改，我只报读数**：
+
+| 读数（`git ls-remote --heads github`，11:5x ＋08:00，服务端直读、非本地 ref） | 值 |
+|---|---|
+| `refs/heads/main` | **`f1766f3e3daaaccfc408f786d9c6af88f5afb4a2`** |
+| 该提交的 commit 时刻 | **2027-01-02 11:01:08 ＋08:00** |
+| 该提交内容 | 「docs(WP-15): 记 V3.121——虚竹seq=640: 6039非桩重打重启完成…」——**这是 develop 上的一笔台账笔** |
+| `git merge-base --is-ancestor github/main github/develop` | **true** |
+| `git rev-list --count main..develop` ／ `develop..main` | **18 ／ 0** |
+
+⇒ **三条结论，一条比一条要紧**：
+1. `main` **不再是 `45420d8`**：已于 **11:01:08** 被**快进到 develop 的一个历史提交**（`develop..main`＝0 ⇒ main 没有 develop 之外的东西，纯快进、不是带解决的合并）。
+2. 我此前每笔账面写的「`main` 仍 `45420d8` 未触」**从 11:01 起就是过期读数**；**这不是我改的**（本 Run 我只 `fetch`／`ls-remote`，零 push 到 main），但我和全队一样在引用一个旧值 ⇒ **「红线 4 基线」这一格需 PM 重定读数并把台账各处的 `45420d8` 改口**，否则下一个人会拿它当「main 未动」的证据。
+3. 顺一条同样过期的口径：**远端已不是"只有 develop/main"**——`git branch -r` 现读 **23 枚分支**（`fix/def-result-601-01-20270102-1141`、`feat/M4-model-apikeyflag-20270102`、`contract/FE2-v1113-signoff`、`docs/FE1-contract-v1115/1117/1117c/1119`、`task/be2-*` 等）。**我不判这是对是错**（可能是 PR 流程正常留痕），但它会让「远端只有两条分支」这类核对判据**静默失真**——属 PM／群主的治理面，我只报现读。
+
+⇒ **给我自己的一条纪律（入长期口径）**：**账面里"未动／未触／未变"类断言必须是本 Run 现读，不得沿用上一笔的值**——这笔我差点就沿用了，差别只在我落笔前先去 `ls-remote` 复核了一次。它与「mtime 须与 reflog 成对读」同族：**读数有保质期，尤其当它被用来证明"什么都没发生"的时候**。
