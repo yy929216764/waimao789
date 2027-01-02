@@ -90,7 +90,7 @@ watch(() => route.params.id, (id) => {
       <RouterLink to="/courses">公开课程</RouterLink>
       <template v-if="course">
         <span class="sep" aria-hidden="true"><BaseIcon name="chevron-right" :size="13" /></span>
-        <span class="current">{{ course.courseName }}</span>
+        <span class="current" aria-current="page">{{ course.courseName }}</span>
       </template>
     </nav>
 

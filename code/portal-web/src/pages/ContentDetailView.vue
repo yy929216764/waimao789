@@ -110,9 +110,9 @@ watch(() => route.params.id, (id) => {
       <RouterLink to="/contents">资讯</RouterLink>
       <template v-if="article">
         <span class="sep" aria-hidden="true"><BaseIcon name="chevron-right" :size="13" /></span>
-        <RouterLink :to="`/contents?channel=${article.channelCode}`">{{ article.channelName }}</RouterLink>
+        <RouterLink :to="`/contents?ch=${article.channelCode}`">{{ article.channelName }}</RouterLink>
         <span class="sep" aria-hidden="true"><BaseIcon name="chevron-right" :size="13" /></span>
-        <span class="current">{{ article.title }}</span>
+        <span class="current" aria-current="page">{{ article.title }}</span>
       </template>
     </nav>
 
@@ -146,7 +146,7 @@ watch(() => route.params.id, (id) => {
     <template v-else-if="article">
       <article class="article-shell" :class="catClass()">
         <div class="article-head">
-          <RouterLink class="content-channel" :to="`/contents?channel=${article.channelCode}`">
+          <RouterLink class="content-channel" :to="`/contents?ch=${article.channelCode}`">
             <BaseIcon :name="channelIcon()" :size="13" /> {{ article.channelName }}
           </RouterLink>
           <h1>{{ article.title }}</h1>

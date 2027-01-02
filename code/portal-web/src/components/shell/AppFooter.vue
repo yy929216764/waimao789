@@ -16,7 +16,7 @@ const columns: { title: string; links: FooterLink[] }[] = [
     links: [
       { label: '资源导航', to: '/navs' },
       { label: 'AI 工具', to: '/items' },
-      { label: '免费体验', to: '/items?free=1' },
+      { label: '免费体验', to: '/items?cost=free' },
       { label: '全局搜索', to: '/search' },
     ],
   },
@@ -24,8 +24,8 @@ const columns: { title: string; links: FooterLink[] }[] = [
     title: '内容',
     links: [
       { label: '资讯', to: '/contents' },
-      { label: '政策', to: '/contents?channel=policy' },
-      { label: '全球市场', to: '/contents?channel=global' },
+      { label: '政策', to: '/contents?ch=policy' },
+      { label: '全球市场', to: '/contents?ch=global' },
       { label: '公开课程', to: '/courses' },
     ],
   },
@@ -84,7 +84,8 @@ const columns: { title: string; links: FooterLink[] }[] = [
           <h4>{{ col.title }}</h4>
           <ul>
             <li v-for="link in col.links" :key="link.label">
-              <RouterLink v-if="link.to" :to="link.to">{{ link.label }}</RouterLink>
+              <!-- 页脚是站内导览、不承担「当前页」指示：同一列里 `/items` 与 `/items?cost=free` 是同 target path 的 query 变体，vue-router 的 isExactActive 不比 query（契约 §2 规则 15）会整列误亮，故逐枚抑制注入 -->
+              <RouterLink v-if="link.to" :to="link.to" aria-current-value="false">{{ link.label }}</RouterLink>
               <button
                 v-else-if="link.legal"
                 type="button"
