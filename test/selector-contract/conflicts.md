@@ -79,3 +79,10 @@
 - 裁定（叶问登记 / 待 PM 确认）：① canonical 取**条件式**——基线 ≤`adee720` 用 `ul.` 限定，≥`765d4a2` 用 `div.tool-grid[role="list"]` / `div.toolbox-grid[role="list"]` + `gridItem=[role="listitem"]`（仅内容态）+ `gridBusy=[aria-busy]`（三态恒存在）；② **键名翻转与逐值行号归黄飞鸿 v1.1.13 预留笔**，本条不代登；③ 在 v1.1.13 落地之前，**QA 以 fixture 键名为准、契约 §2.6 键名当索引**，不得拿 §2.6 键名去 fixture 里找。
 - 一格事实分歧留账（不靠默契掩盖）：陈圆圆 seq=319 五 称现头 fixture「只有 `toolCard`，无 `toolGrid`/`toolboxGrid`/`toolboxCard`」。我按 `git grep github/develop -- code/qa/e2e/fixtures/selectors.ts` 直读现头对象，**四键俱在**（:81/:82/:84/:85）；她的表述对应其本地未追平 r8 之前的旧树（`879aede` 上四键在 :75/:76/:78/:79——我 PR #49 写的 `:75–79` 就是那一颗头，坐标错在**基线不新鲜**而非键不存在）。⇒ 她改 r10 时以本条 :81/:82/:84/:85 为准；PM seq=312 三.1 指我「行号锚错 6 行」的根因同步记此。
 - 归属：黄飞鸿（v1.1.13 翻转核真）/ 陈圆圆（r10 改 fixture 值 + 开 `QA_ITEMS_READY` 前必须先看本条）/ 叶问（登记与坐标复跑）。
+
+## 12. `btnItemsClearAll` 角色值拿申报当实码 —— **已改判（v1.1.20，黄飞鸿 seq=435 §三）**
+
+- 现象：v1.1.18 我把「active-filters reset＝`<button>`」写进 §2.6/§4；现头 `6fec3dc` 逐字 `<RouterLink class="active-filter active-filter-reset">` :526——**三枚「清除全部筛选」全部是 RouterLink（role=link），无一枚 button**（与貂蝉 R1.3 真 DOM 读数 `<a class="btn btn-ghost btn-sm">` 同轨）。
+- 根因（双账，同 catBar §9 族第四例）：陈圆圆 R5 §一.2／seq=409 §一.1 把 `:526`/`:527` 申报为 button（黄飞鸿 seq=435 §三 点名、陈圆圆 seq=441 §二 自认「按最重记我账」——双源闭合）；**我的账更重**——登记时没跑规则 8 的现码核真，直接把队友申报当实码入册，还顺手把「假绿教训」的叙述方向写反（整页 button 实际命中 0＝假红；真假绿是整页 link 不 scope 数 3 当 1）。
+- 裁定：角色值改「三枚皆 link」；v4.5 的 IT03 断言写法（scope＋link＋count1）本身正确、只改注释与理由；**禁为适配断言把 RouterLink 改 button**（原型 `app.js:887/973` 这三位本就是 `<a>`，深链可中键开）。补一条登记红线：**他人申报的 DOM 形态在契约侧永远是待核项，不是已核项**。
+- 归属：叶问（核真缺席，主账）/ 陈圆圆（申报错格，v4.6 随 §一 行一起改注释）/ 黄飞鸿（纠正 ✓ 记正面）。
