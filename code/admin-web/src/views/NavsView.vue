@@ -41,8 +41,8 @@ const form = reactive<NavForm & { tagsText: string }>({
   tags: [],
   tagsText: '',
   categoryId: undefined,
-  official: '0',
-  hot: '0',
+  official: false,
+  hot: false,
   sortOrder: 1,
   status: '0',
 })
@@ -77,8 +77,8 @@ function openCreate(): void {
     tags: [],
     tagsText: '',
     categoryId: undefined,
-    official: '0',
-    hot: '0',
+    official: false,
+    hot: false,
     sortOrder: 1,
     status: '0',
   })
@@ -103,8 +103,8 @@ async function openEdit(row: any): Promise<void> {
     tags: parseTags(detail.tags),
     tagsText: parseTags(detail.tags).join('，'),
     categoryId: detail.categoryId,
-    official: flagTrue(detail.official) ? '1' : '0',
-    hot: flagTrue(detail.hot) ? '1' : '0',
+    official: flagTrue(detail.official),
+    hot: flagTrue(detail.hot),
     sortOrder: detail.sortOrder ?? 1,
     status: detail.status ?? '0',
   })
@@ -322,10 +322,10 @@ async function onDelete(row: any): Promise<void> {
         </el-form-item>
         <div class="two-col">
           <el-form-item label="官网">
-            <el-switch v-model="form.official" active-value="1" inactive-value="0" />
+            <el-switch v-model="form.official" />
           </el-form-item>
           <el-form-item label="热门">
-            <el-switch v-model="form.hot" active-value="1" inactive-value="0" />
+            <el-switch v-model="form.hot" />
           </el-form-item>
         </div>
         <el-form-item label="上架状态">

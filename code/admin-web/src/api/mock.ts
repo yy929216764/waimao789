@@ -235,6 +235,11 @@ function match(v: unknown, expected: unknown): boolean {
 function flagBool(v: unknown): boolean {
   return v === true || v === '1' || v === 'Y' || v === 'true'
 }
+/** 契约 03 §1（DEF-RO-ADM-02）：top/official/hot 入参一律 boolean；非布尔仿基线 Jackson 绑定失败＝400 型而非业务 500 */
+function bindBool(v: unknown): boolean | undefined | 'BAD' {
+  if (v === undefined || v === null) return undefined
+  return typeof v === 'boolean' ? v : 'BAD'
+}
 function flatten(list: Array<{ children?: unknown[]; [k: string]: unknown }>): Array<Record<string, unknown>> {
   const out: Array<Record<string, unknown>> = []
   for (const item of list) {
@@ -483,15 +488,19 @@ export async function mockRequest<T>(path: string, options: RequestOptions = {})
   }
   if (p === 'portal/admin/nav' && m === 'POST') {
     const b = bodyOf<Record<string, unknown>>(options)
+    const ob = bindBool(b.official); const hb = bindBool(b.hot)
+    if (ob === 'BAD' || hb === 'BAD') return fail('请求参数格式错误', 400) as unknown as T
     const c = catName(String(b.categoryCode || ''))
-    const row = { ...(b as (typeof navs)[number]), id: nid(), categoryName: c?.categoryName ?? '', official: flagBool(b.official), hot: flagBool(b.hot), visitCount: 0, createTime: now() }
+    const row = { ...(b as (typeof navs)[number]), id: nid(), categoryName: c?.categoryName ?? '', official: ob ?? false, hot: hb ?? false, visitCount: 0, createTime: now() }
     navs.push(row)
     return ok(row)
   }
   if (p === 'portal/admin/nav' && m === 'PUT') {
     const b = bodyOf<Record<string, unknown>>(options)
+    const ob = bindBool(b.official); const hb = bindBool(b.hot)
+    if (ob === 'BAD' || hb === 'BAD') return fail('请求参数格式错误', 400) as unknown as T
     const t = navs.find((x) => x.id === Number(b.id))
-    if (t) { const c = catName(String(b.categoryCode || '')); Object.assign(t, b, { categoryName: c?.categoryName ?? t.categoryName, official: b.official !== undefined ? flagBool(b.official) : t.official, hot: b.hot !== undefined ? flagBool(b.hot) : t.hot }) }
+    if (t) { const c = catName(String(b.categoryCode || '')); Object.assign(t, b, { categoryName: c?.categoryName ?? t.categoryName, official: ob !== undefined ? ob : t.official, hot: hb !== undefined ? hb : t.hot }) }
     return ok(t)
   }
   if (p === 'portal/admin/nav/changeStatus' && m === 'PUT') {
@@ -522,6 +531,9 @@ export async function mockRequest<T>(path: string, options: RequestOptions = {})
   }
   if (p === 'portal/admin/news' && (m === 'POST' || m === 'PUT')) {
     const b = bodyOf<Record<string, unknown>>(options)
+    // DEF-RO-ADM-02：top 入参 boolean，非布尔仿基线绑定失败 400（先于业务校验）；isDraft 仍字典串
+    const tb = bindBool(b.top)
+    if (tb === 'BAD') return fail('请求参数格式错误', 400) as unknown as T
     // 契约 v1.1 §13.5：封面 OSS 校验（POST 无旧值例外）+ 正文媒体白名单 + 移除 autoplay
     const t = m === 'PUT' ? articles.find((x) => x.id === Number(b.id)) : undefined
     const coverErr = coverCheck(b.cover, t?.cover)
@@ -531,11 +543,11 @@ export async function mockRequest<T>(path: string, options: RequestOptions = {})
     const payload = { ...b, content: stripAutoplay(b.content) }
     const ch = channels.find((c) => c.id === Number(b.channelId))
     if (m === 'POST') {
-      const row = { ...(payload as (typeof articles)[number]), id: nid(), channelCode: ch?.channelCode ?? '', channelName: ch?.channelName ?? '', top: flagBool(b.top), viewCount: 0, createTime: now(), updateTime: now() }
+      const row = { ...(payload as (typeof articles)[number]), id: nid(), channelCode: ch?.channelCode ?? '', channelName: ch?.channelName ?? '', top: tb ?? false, viewCount: 0, createTime: now(), updateTime: now() }
       articles.push(row)
       return ok(row)
     }
-    if (t) Object.assign(t, payload, { channelCode: ch?.channelCode ?? t.channelCode, channelName: ch?.channelName ?? t.channelName, top: b.top !== undefined ? flagBool(b.top) : t.top, updateTime: now() })
+    if (t) Object.assign(t, payload, { channelCode: ch?.channelCode ?? t.channelCode, channelName: ch?.channelName ?? t.channelName, top: tb !== undefined ? tb : t.top, updateTime: now() })
     return ok(t)
   }
   if (p === 'portal/admin/news/article/changeStatus' && m === 'PUT') {

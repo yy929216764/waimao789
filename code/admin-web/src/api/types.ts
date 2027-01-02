@@ -176,8 +176,8 @@ export interface NavForm {
   summary?: string
   tags: string[]
   categoryId?: number
-  official?: string
-  hot?: string
+  official?: boolean
+  hot?: boolean
   sortOrder?: number
   status?: string
 }
@@ -230,7 +230,7 @@ export interface ArticleForm {
   region?: string
   industry?: string
   tags: string[]
-  top?: string
+  top?: boolean
   isDraft?: string
   status?: string
 }
