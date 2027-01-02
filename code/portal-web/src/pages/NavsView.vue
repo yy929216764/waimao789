@@ -146,7 +146,7 @@ watch(() => [route.query.cat, route.query.q], () => {
         <div class="filter-group">
           <h4>业务场景</h4>
           <div class="filter-options">
-            <RouterLink class="filter-opt" :class="{ active: !activeCat }" to="/navs" aria-current-value="false">
+            <RouterLink class="filter-opt" :class="{ active: !activeCat }" to="/navs" :aria-current-value="!activeCat ? 'true' : 'false'">
               <span>全部站点</span><span class="count">{{ total }}</span>
             </RouterLink>
             <RouterLink
@@ -154,7 +154,7 @@ watch(() => [route.query.cat, route.query.q], () => {
               :key="c.id"
               class="filter-opt"
               :class="{ active: activeCat === c.categoryCode }"
-              :to="{ path: '/navs', query: { ...(c.categoryCode ? { cat: c.categoryCode } : {}), ...(keyword.trim() ? { q: keyword.trim() } : {}) } }" aria-current-value="false"
+              :to="{ path: '/navs', query: { ...(c.categoryCode ? { cat: c.categoryCode } : {}), ...(keyword.trim() ? { q: keyword.trim() } : {}) } }" :aria-current-value="activeCat === c.categoryCode ? 'true' : 'false'"
             >
               <span>{{ c.categoryName }}</span><span class="count">{{ c.siteCount }}</span>
             </RouterLink>
