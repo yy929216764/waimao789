@@ -13,12 +13,14 @@ import org.ruoyi.system.service.ISysConfigService;
 import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -142,6 +144,31 @@ class PortalMediaPolicyProviderTest {
     void evictDelegatesToCache() {
         provider.evict();
         verify(cache).evictPolicy();
+    }
+
+    @Test
+    void evictThenRebuildReadsUpdatedMaxSizeMb() {
+        // 保存 portal.media.image.maxSizeMb=8 并驱逐后，policy 立即读到新值而非缓存旧值
+        AtomicReference<PortalMediaPolicy> stored = new AtomicReference<>();
+        doAnswer(invocation -> stored.get()).when(cache).getPolicy();
+        doAnswer(invocation -> {
+            stored.set(invocation.getArgument(0));
+            return null;
+        }).when(cache).putPolicy(any());
+        doAnswer(invocation -> {
+            stored.set(null);
+            return null;
+        }).when(cache).evictPolicy();
+        when(configService.selectConfigByKey(PortalMediaConstants.CFG_IMAGE_MAX_SIZE_MB)).thenReturn("5");
+
+        assertEquals(5, provider.current().getImageMaxSizeMb());
+
+        when(configService.selectConfigByKey(PortalMediaConstants.CFG_IMAGE_MAX_SIZE_MB)).thenReturn("8");
+        assertEquals(5, provider.current().getImageMaxSizeMb(), "未失效前 TTL 300s 内仍返回缓存值");
+
+        provider.evict();
+        assertEquals(8, provider.current().getImageMaxSizeMb());
+        assertEquals(8, stored.get().getImageMaxSizeMb());
     }
 
     @Test

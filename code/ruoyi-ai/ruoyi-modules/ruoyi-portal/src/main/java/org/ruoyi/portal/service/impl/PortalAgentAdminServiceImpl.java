@@ -160,7 +160,10 @@ public class PortalAgentAdminServiceImpl implements IPortalAgentAdminService {
         }
 
         PortalAgentExt ext = upsertExt(agent.getId(), slug, bo, accessMode, timeoutSeconds, platformAppCode);
-        overwriteFields(agent.getId(), ext.getId(), bo.getFields());
+        // 仅在显式提交 fields 时整体覆盖字段；缺省（null）保留既有 portal_agent_field 行（DEF-RO-AGENTSAVE-FIELDSWIPE-01）
+        if (bo.getFields() != null) {
+            overwriteFields(agent.getId(), ext.getId(), bo.getFields());
+        }
         cacheEvictor.agent();
         return agent.getId();
     }
