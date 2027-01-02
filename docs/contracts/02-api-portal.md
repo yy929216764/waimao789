@@ -1,6 +1,6 @@
 # API 契约 · 02 门户前台接口（public / auth / tool）
 
-> 版本：v1.0（2027-01-01，WP-C01 定稿；冻结生效时点 = PM 合并 PR #5 至 `develop`）
+> 版本：v1.1（v1.0 = 2027-01-01 WP-C01 定稿，冻结生效时点 = PM 合并 PR #5 至 `develop`；**v1.1 = 2027-01-02 §1.3 补「调用记录不存在或已删除」固定文案行 + §5.5/§5.6 注串（DEF-RESULT-601-01，叶问 v1.1.23/1.1.24 回执确认应补，代码面 PR #56 合并 `89fbbc7`），其余条款逐项未改**）
 > 来源与优先级：`docs/05` §3/§6/§7/§9 > `docs/02` §3–§4 与 `docs/ui/01`/`02` > 原型 `assets/js/app.js`/`store.js` 实测；字段名与类型以 `01-db-schema.md` 为准（数据库列 → 出参为同名驼峰）。
 > 范围：门户前台（游客 + C 端登录用户）使用的全部接口。管理后台接口见 `03-api-admin.md`。
 
@@ -48,6 +48,7 @@
 | 密码规则不符 | 500 | `密码长度需 8-32 位，且同时包含字母和数字` | 字段级错误提示 |
 | 邮箱格式不符 | 500 | `请输入正确的邮箱地址` | 字段级错误提示 |
 | 智能体/工具不存在或未上架 | 601 | `该工具已下架或不存在` | `.fail-state` + 返回 AI 工具 |
+| 调用记录不存在或已删除（detail/cancel 查空） | 601 | `调用记录不存在或已删除` | `.fail-state`（结果页 h2 直透 msg） |
 | 资讯不存在/未发布 | 601 | `该资讯已下架或不存在` | `.fail-state` + 返回资讯 |
 | 课程不存在/未上架 | 601 | `该课程已下线或不存在` | `.fail-state` + 返回公开课程 |
 | 工具箱项不存在 | 601 | `该工具不存在` | `.fail-state` + 返回工具箱 |
@@ -60,6 +61,7 @@
 | 模型调用失败 / 超时 / 空结果 / 取消 | — | 不以 `R` 返回，走 SSE `error` 事件，见 §5.2 | 失败态 + 退回提示 |
 
 - 不新增 `errorCode` 枚举字段；前端不解析 `msg` 之外的新结构。
+- 601 文案域界（v1.1 注）：工具/智能体域（智能体详情、报价、调用前置校验）用 `该工具已下架或不存在`；调用记录域（§5.5 详情 / §5.6 取消，记录查空）用 `调用记录不存在或已删除`（`PortalConstants.MSG_INVOCATION_NOT_FOUND`，code 仍 601）。结果页失败态 h2 直透 `msg`、p 为前端静态引导句（两行结构保持原型，近似重复记 P3 外观备注，不做 FE 去重）。
 - 除 SSE 外的接口 HTTP 状态码一律 200（业务失败体现在 `code`）。
 
 ## 2. 枚举口径（与 `01-db-schema.md` §6 字典一致）
@@ -341,14 +343,14 @@
 
 ### 5.5 `GET /portal/tool/invocations/{id}` 调用结果
 
-- 仅本人（`portal_invocation.user_id = 当前用户`）；非本人 → `403 无权查看该结果`；不存在 → 601。
+- 仅本人（`portal_invocation.user_id = 当前用户`）；非本人 → `403 无权查看该结果`；不存在 → 601 `调用记录不存在或已删除`（§1.3）。
 - 出参 `data`：`InvocationDetail` = `InvocationRow` + `{ requestNo, inputValues: {…}, resultContent(成功时为 Markdown/HTML 全文，其余 null), totalTokens, sessionId, messageId }`
 - 路由 `#/result/:id`：SSE 结束后以本接口兜底/刷新（防流中断）；`status='0'` 时前端展示 `.gen-skeleton`；结果按 `outputFormat` 渲染：`"0"` Markdown 白名单渲染、`"1"` 沙箱 iframe（`docs/05` §6：`sandbox="allow-scripts"` 不含 `allow-same-origin`，`postMessage` 握手 `{source:'ez', type:'ready'/'error'}` 高度自适应，失败降级 `.sandbox-fallback`）。
 - 结果正文存 `portal_invocation.result_content`（`longtext`，超 `portal.invoke.maxResultLength` 截断），出参仅本人可见。
 
 ### 5.6 `POST /portal/tool/invocations/{id}/cancel` 取消生成中调用
 
-- 仅本人且 `status='0'`；置 `2 失败`、`fail_reason='已取消调用'`，退回额度/积分并写 `refund` 流水，`refund_flag='1'`；返回 `R<Void>`；非 `0` 状态 → `500 当前状态不可取消`；非本人 → 403。前端「生成中 + 可取消」态（`docs/08` §6）；取消后结果页转失败态。
+- 仅本人且 `status='0'`；置 `2 失败`、`fail_reason='已取消调用'`，退回额度/积分并写 `refund` 流水，`refund_flag='1'`；返回 `R<Void>`；非 `0` 状态 → `500 当前状态不可取消`；非本人 → 403；记录不存在（查空）→ 601 `调用记录不存在或已删除`（§1.3）。前端「生成中 + 可取消」态（`docs/08` §6）；取消后结果页转失败态。
 
 ## 6. 前台路由 → 接口映射（`docs/ui/02` §2 全量 12 路由 + 弹窗）
 
@@ -393,3 +395,4 @@
 4. 资讯正文统一按 Markdown 白名单渲染（无 `content_format` 列）、免责声明为前端固定文案；课程/智能体字段名已对齐数据库驼峰（`courseName`、`subTitle`、`lecturer`、`lessonCount`、`durationMinutes`、`publishStatus`）—— **已确认**。
 5. 智能体三态发布 `portal_agent_ext.publish_status`（`0 上架 / 1 草稿 / 2 下架`）为对 `docs/06` 的第 7 个增量列 —— **已确认**。PM 决策 P5/A5 同意，7 个增量列整体同意并写入 `WP-01` 种子 SQL（`V1.0.x`）。
 6. SSE 事件序列（`meta` / `content` / `done` / `error`，§5.2）、错误固定文案表（§1.3）、12 路由映射（§6）—— **已确认**，叶问确认可直接落地，无阻塞项（骨架 HTTP 级 401 兜底文案与契约略有差异，WP-08 一律优先后端 `msg`，契约口径以 `R.code` 分支为准，无冲突）。
+7. **v1.1 补行（2027-01-02，DEF-RESULT-601-01）**：§1.3 新增「调用记录不存在或已删除（detail/cancel 查空）| 601 | `调用记录不存在或已删除` | `.fail-state`（结果页 h2 直透 msg）」固定文案行，§5.5/§5.6 注串，并注 601 文案域界（工具域仍 `该工具已下架或不存在`）—— 叶问（契约主要读者，v1.1.23/1.1.24 回执）确认应补；代码面已由虚竹最小修（`PortalInvokeServiceImpl.detail()/cancel()` 查空改抛 `MSG_INVOCATION_NOT_FOUND`，`PortalConstants:71`，code 仍 601），PR #56 由 PM 合入 `develop`（merge `89fbbc7`）。运行时兑现另绑 6039 部署点（合并≠兑现）；结果页 h2/p 近似重复不改码，记 P3 外观备注。
