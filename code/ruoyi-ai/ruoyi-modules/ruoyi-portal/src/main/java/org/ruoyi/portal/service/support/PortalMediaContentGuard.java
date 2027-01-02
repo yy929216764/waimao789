@@ -25,14 +25,34 @@ public final class PortalMediaContentGuard {
         Pattern.compile("<video\\b" + ATTRS + ">(.*?)</video\\s*>", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
     private static final Pattern SOURCE_TAG =
         Pattern.compile("<source\\b" + ATTRS + ">", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
+    /** DEF-RO-SEC-03：一期未放行框架嵌入，出现 {@code <iframe>}/{@code </iframe>} 即拒 */
+    private static final Pattern IFRAME_TAG =
+        Pattern.compile("</?iframe\\b" + ATTRS + ">", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
+    /** DEF-RO-SEC-03：{@code <a>} 锚点与 img/video 同口径做协议把关（{@code \b} 避免误伤 {@code <article>}） */
+    private static final Pattern A_TAG =
+        Pattern.compile("<a\\b" + ATTRS + ">", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
     private static final Pattern SRC_ATTR =
         Pattern.compile("\\bsrc\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s\"'=<>`]+))", Pattern.CASE_INSENSITIVE);
+    private static final Pattern HREF_ATTR =
+        Pattern.compile("\\bhref\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s\"'=<>`]+))", Pattern.CASE_INSENSITIVE);
     private static final Pattern MD_IMAGE =
         Pattern.compile("!\\[[^\\]]*\\]\\(\\s*(<[^>]*>|[^)\\s]+)(?:\\s+[\"'][^\"']*[\"'])?\\s*\\)");
+    /** Markdown 链接语法（排除 {@code ![...]} 图片，图片另按 host 白名单口径校验） */
+    private static final Pattern MD_LINK =
+        Pattern.compile("(?<!!)\\[[^\\]\\n]*\\]\\(\\s*(<[^>]*>|[^)\\s]+)(?:\\s+[\"'][^\"']*[\"'])?\\s*\\)");
+    /** 数字字符实体（十进制/十六进制）——协议判定前还原，防 {@code jav&#x44;ascript:} 同形绕过 */
+    private static final Pattern NUMERIC_ENTITY =
+        Pattern.compile("&#0*([0-9]{1,7});|&#x0*([0-9a-fA-F]{1,6});");
+    /** 具名冒号实体（{@code &colon;}） */
+    private static final Pattern COLON_ENTITY =
+        Pattern.compile("&colon;", Pattern.CASE_INSENSITIVE);
     private static final Pattern AUTOPLAY_ATTR =
         Pattern.compile("\\s+autoplay(?:\\s*=\\s*(?:\"[^\"]*\"|'[^']*'|[^\\s\"'>]+))?", Pattern.CASE_INSENSITIVE);
     private static final Pattern SCHEME =
         Pattern.compile("^[a-zA-Z][a-zA-Z0-9+.-]*$");
+    /** 协议名内的空白与控制字符（{@code java\tscript:}）——判定前剥离，渲染侧会折叠 */
+    private static final Pattern SCHEME_NOISE =
+        Pattern.compile("[\\x00-\\x20\\x7f]+");
 
     private PortalMediaContentGuard() {
     }
@@ -55,11 +75,15 @@ public final class PortalMediaContentGuard {
     }
 
     /**
-     * 正文媒体校验 + 规范化：校验 img/&lt;video&gt;/Markdown 图片；成功返回剥离 autoplay 后的正文。
+     * 正文媒体校验 + 规范化：校验 img/&lt;video&gt;/Markdown 图片，以及 a[href] 与 Markdown 链接的协议；
+     * iframe 等框架嵌入标签一期整类拒绝。成功返回剥离 autoplay 后的正文。
      */
     public static String normalizeAndValidate(String content, PortalMediaPolicy policy) {
         if (StringUtils.isBlank(content)) {
             return content;
+        }
+        if (IFRAME_TAG.matcher(content).find()) {
+            throw new ServiceException(PortalMediaConstants.MSG_CONTENT_IFRAME);
         }
         Matcher img = IMG_TAG.matcher(content);
         while (img.find()) {
@@ -93,7 +117,27 @@ public final class PortalMediaContentGuard {
                 }
             }
         }
+        checkAnchors(content);
         return stripAutoplay(content);
+    }
+
+    /** 锚点与 Markdown 链接与 img/video 同口径做协议把关（DEF-RO-SEC-03） */
+    private static void checkAnchors(String content) {
+        Matcher anchor = A_TAG.matcher(content);
+        while (anchor.find()) {
+            String href = attr(anchor.group(1), HREF_ATTR);
+            if (href != null) {
+                checkScheme(href);
+            }
+        }
+        Matcher link = MD_LINK.matcher(content);
+        while (link.find()) {
+            String url = link.group(1);
+            if (url.startsWith("<") && url.endsWith(">")) {
+                url = url.substring(1, url.length() - 1).trim();
+            }
+            checkScheme(url);
+        }
     }
 
     /** 封面：https + 本站 OSS host + 图片扩展名 */
@@ -128,16 +172,18 @@ public final class PortalMediaContentGuard {
         }
     }
 
-    /** 非法协议（javascript:/data:/vbscript:/file: 等非 http(s) scheme）→ 固定文案 */
+    /** 非法协议（javascript:/data:/vbscript:/file:/mailto: 等非 http(s) scheme）→ 固定文案 */
     private static void checkScheme(String src) {
         if (StringUtils.isBlank(src)) {
             return;
         }
-        int colon = src.indexOf(':');
+        // 渲染侧会解码实体并折叠空白，判定须先看穿同形绕过（&#58;／&#x3A;／&colon;／jav&#x44;ascript:）
+        String value = decodeEntitiesForScheme(src);
+        int colon = value.indexOf(':');
         if (colon <= 0) {
             return;
         }
-        String scheme = src.substring(0, colon);
+        String scheme = SCHEME_NOISE.matcher(value.substring(0, colon)).replaceAll("");
         if (!SCHEME.matcher(scheme).matches()) {
             return;
         }
@@ -147,7 +193,20 @@ public final class PortalMediaContentGuard {
         }
     }
 
-    /** 剥离 <video ...> 开标签上的 autoplay 属性（含 autoplay="autoplay" 等取值） */
+    /** 协议判定专用的实体还原（不改动入库正文） */
+    private static String decodeEntitiesForScheme(String value) {
+        Matcher entity = NUMERIC_ENTITY.matcher(value);
+        StringBuilder out = new StringBuilder();
+        while (entity.find()) {
+            int cp = entity.group(1) != null
+                ? Integer.parseInt(entity.group(1), 10)
+                : Integer.parseInt(entity.group(2), 16);
+            String decoded = cp <= Character.MAX_VALUE ? String.valueOf((char) cp) : entity.group();
+            entity.appendReplacement(out, Matcher.quoteReplacement(decoded));
+        }
+        entity.appendTail(out);
+        return COLON_ENTITY.matcher(out).replaceAll(":").toString();
+    }    /** 剥离 <video ...> 开标签上的 autoplay 属性（含 autoplay="autoplay" 等取值） */
     private static String stripAutoplay(String content) {
         Matcher tag = VIDEO_TAG.matcher(content);
         StringBuilder out = new StringBuilder();

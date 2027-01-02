@@ -227,7 +227,8 @@ class PortalCourseAdminServiceImplTest {
     }
 
     @Test
-    void removeCascadesLogicalDeleteToLessonsWithoutTouchingOss() {        PortalCourse offShelf = new PortalCourse();
+    void removeCascadesLogicalDeleteToLessonsWithoutTouchingOss() {
+        PortalCourse offShelf = new PortalCourse();
         offShelf.setId(8L);
         offShelf.setStatus("1");
         when(courseMapper.selectByIds(List.of(8L))).thenReturn(List.of(offShelf));

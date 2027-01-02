@@ -179,6 +179,66 @@ class PortalMediaContentGuardTest {
         assertEquals(bare, PortalMediaContentGuard.normalizeAndValidate(bare, policy));
     }
 
+    // ---------------- R-QA2 DEF-RO-SEC-03：a[href] / iframe / Markdown 链接纵深防御 ----------------
+
+    @Test
+    void iframeTagsRejectedInPhaseOne() {
+        assertEquals("正文不支持 iframe 等框架嵌入标签",
+            contentError("<p><iframe src=\"https://oss.example.com/player\"></iframe></p>"));
+        assertEquals("正文不支持 iframe 等框架嵌入标签",
+            contentError("<IFRAME SRC=\"javascript:alert(1)\"></IFRAME>"));
+        assertEquals("正文不支持 iframe 等框架嵌入标签",
+            contentError("<p>前<iframe srcdoc=\"<b>x</b>\">后</p>"));
+        assertEquals("正文不支持 iframe 等框架嵌入标签",
+            contentError("<p><iframe src=\"https://oss.example.com/a.mp4\"/></p>"));
+        // 仅 iframe 标签本体被拒；同名前缀标签不误伤（<iframeholder> 不是 iframe）
+        assertDoesNotThrow(() -> PortalMediaContentGuard.normalizeAndValidate(
+            "<iframeholder autoplay>x</iframeholder>", policy));
+    }
+
+    @Test
+    void anchorRejectsIllegalSchemesButKeepsHttpAndInAppLinks() {
+        assertEquals("正文包含不允许的链接协议",
+            contentError("<p><a href=\"javascript:alert(1)\">点</a></p>"));
+        assertEquals("正文包含不允许的链接协议",
+            contentError("<p><a href=\"JaVaScRiPt&#58;alert(1)\">点</a></p>"));
+        assertEquals("正文包含不允许的链接协议",
+            contentError("<p><a href=\"data:text/html;base64,AAAA\">点</a></p>"));
+        assertEquals("正文包含不允许的链接协议",
+            contentError("<p><a href=\"vbscript:msgbox(1)\">点</a></p>"));
+        assertEquals("正文包含不允许的链接协议",
+            contentError("<p><a href=\"file:///etc/passwd\">点</a></p>"));
+        // 实体/空白同形绕过（渲染侧会解码）
+        assertEquals("正文包含不允许的链接协议",
+            contentError("<p><a href=\"jav&#x44;ascript:alert(1)\">点</a></p>"));
+        assertEquals("正文包含不允许的链接协议",
+            contentError("<p><a href=\"java&#09;script&#58;alert(1)\">点</a></p>"));
+        // 合法 URL 内的实体不被误伤（解码只服务协议判定，正文原样保留）
+        String entitySafe = "<p><a href=\"https://example.com/a?x=1&amp;tok=&#61;2\">带实体</a></p>";
+        assertEquals(entitySafe, PortalMediaContentGuard.normalizeAndValidate(entitySafe, policy));
+        // 同口径仅放行 http(s)：mailto/tel 亦拒（03 §13.5 ①；如需放行须另行裁定）
+        assertEquals("正文包含不允许的链接协议",
+            contentError("<p><a href=\"mailto:hi@example.com\">邮箱</a></p>"));
+
+        String allowed = "<p><a href=\"https://example.com/a\">外链</a>"
+            + "<a href=\"http://example.com\">http 外链</a>"
+            + "<a href=\"/portal/course\">站内相对</a>"
+            + "<a href=\"#/course/12\">hash 内链</a>"
+            + "<a class=\"x\" href=\"https://oss.example.com/portal/a.mp4\">视频直链</a></p>";
+        assertEquals(allowed, PortalMediaContentGuard.normalizeAndValidate(allowed, policy));
+    }
+
+    @Test
+    void markdownLinksFollowSameSchemeRule() {
+        assertEquals("正文包含不允许的链接协议", contentError("[点我](javascript:alert(1))"));
+        assertEquals("正文包含不允许的链接协议", contentError("[报告](data:text/html,<b>x</b>)"));
+        assertEquals("正文包含不允许的链接协议", contentError("[文件](file:///etc/passwd)"));
+        String ok = "看 [官网](https://example.com) 与 [课程](#/course/1) 以及 [说明](/portal/x)";
+        assertEquals(ok, PortalMediaContentGuard.normalizeAndValidate(ok, policy));
+        // 图片语法仍按原 host 口径（不被链接规则放过）
+        assertEquals("正文图片地址不在允许范围", contentError("![x](https://evil.com/a.png)"));
+    }
+
     @Test
     void urlHelpersMatchPolicy() {
         assertTrue(PortalMediaContentGuard.isOssImageUrl("https://oss.example.com/a.PNG", policy));

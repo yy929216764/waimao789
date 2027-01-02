@@ -10,6 +10,7 @@
 |---|---|
 | 前缀 | `/portal/admin/**` 为新建；其余为基线既有路径，不改写 |
 | 包装 | `R<T>` / `TableDataInfo` / `PageQuery`（同 `02-api-portal.md` §1.1）；`id` 一律字符串输出；`0/1` 标记字段（`official`、`hot`、`top`、`homeFlag`、`refundFlag`）出参转 `boolean`；`tags` 出参 `string[]`、入参 `string[]` |
+| 布尔入参同形 | `top`、`official`、`hot`、`homeFlag` **入参亦为 `boolean`**（与出参同形）：查询串 `GET /portal/admin/nav/list?official=&hot=`、`GET /portal/admin/news/article/list?top=` 与保存体 `NavSave.official/hot`、`ArticleSave.top`、`AgentSave.homeFlag`／`PUT /portal/admin/agent/home` 的 `homeFlag` 在服务层均为 `Boolean`；`isDraft`、`status` 类保持字典字符串（`"0"/"1"`/字典值），不做布尔转换。字段类型绑定失败（如 `top=abc`）走基线异常信封 `R.fail(400, "请求参数格式错误")`（`GlobalExceptionHandler.handleHttpMessageNotReadableException`），**非**业务 `500` 文案；该分支属基线通用行为，不作业务断言对象 |
 | 鉴权 | 仅**后台账号令牌**可访问；门户令牌访问一律 401/403（`docs/03` §5.4、`docs/ui/02` §3）。后台登录/会话**复用基线** `POST /auth/login`：body `PasswordLoginBody`（`clientId` + `grantType="password"` + `username` + `password`，`tenantId` 可选），请求头 `clientid: <后台 pc 客户端 client_id>`，返回基线 `LoginVo`（`access_token` / `refresh_token` / `expire_in` / `refresh_expire_in` / `client_id` / `scope` / `openid`），后续请求 `Authorization: Bearer <access_token>`；与门户 `sys_client`（`client_key='portal'`）令牌隔离（门户令牌访问 `/system/**`、`/agent/**`、`/mcp/**`、`/monitor/**`、`/portal/admin/**` 一律 401/403，反之亦然） |
 | 权限 | 新接口标 `@SaCheckPermission("portal:<实体>:<动作>")`，登记见 §8；复用接口沿用基线标识 |
 | 留痕 | 新增/编辑/上下架/调价/调账/重置/调参均 `@Log(title, businessType)` → 审计日志；含密钥参数 `excludeParamNames`（`docs/04` §7 第 2 条） |
@@ -426,6 +427,7 @@
 | 媒体形态判定 | 按上传文件扩展名（小写、不含点）：命中 `portal.media.image.extensions`（默认 `jpg,jpeg,png,webp,gif`）→ 图片限额；命中 `portal.media.video.extensions`（默认 `mp4,webm`）→ 视频限额；均不命中 → 拒绝 |
 | 校验顺序（固定失败文案，`R.fail`，code 500；无权限为 403） | ① 未携带文件/空文件 → `上传文件不能为空`（沿用基线文案）；② `bizType` 缺失或非 `course`/`article` → `业务类型不合法`；③ 无权限 → 403；④ 扩展名不在允许列表 → `不支持的文件类型，仅支持图片 {imgExts} 或视频 {videoExts}`（`{imgExts}`/`{videoExts}` 为当前参数值逗号拼接）；⑤ 超大小：图片 → `文件大小超过图片上限 {n}MB`；视频 → `文件大小超过视频上限 {n}MB`（`{n}` 取 `portal.media.image.maxSizeMb` / `portal.media.video.maxSizeMb`，默认 5 / 200）；⑥ 基线上传异常 → `文件上传失败，请稍后重试` |
 | 行为 | 校验通过后调用基线 `ISysOssService.upload(file)`（写 `sys_oss` 行，不改基线实现），对象键按默认 `sys_oss_config` 行 `prefix`（`portal`）与日期路径生成；默认配置行须 `access_policy='1'`（公开可读，见 §13.3） |
+| 实际可达上限受容器约束（DEF-RO-MEDIA-01，V3.187 同步） | ⑤ 的逐字限额文案只在**应用层**校验命中时返回；文件若在参数解析阶段就超过容器上限（`spring.servlet.multipart.max-file-size` / `max-request-size`，`ruoyi-admin/src/main/resources/application.yml`），请求在进入服务层前即被拒。**契约的 200MB/5MB 数值不因配置改动**，但「实际可达上限受 `max-file-size` 约束」为现状口径：`max-file-size ≥ portal.media.video.maxSizeMb` 且 `max-request-size ≥ max-file-size`（现值 `210MB` / `220MB`，含表单字段与 multipart 头部余量），由 `ruoyi-admin` 侧 `MultipartUploadLimitMediaPolicyTest` 锁定；若后续上调 `video.maxSizeMb`，须同步上调 multipart 上限，否则超限文件回的是基线通用异常信封而非 ⑤ 的逐字文案 |
 | 出参 `data` | `{ url, fileName, ossId, bizType, mediaType("image"｜"video"), size(字节), ext }`；`url` 为 `https` 可访问地址（公开可读）；`ossId` 字符串输出 |
 | 留痕 | `@Log(title="门户媒体上传", businessType=INSERT)` 记录文件名/大小/业务类型；不记录任何凭据 |
 | 删除/替换口径 | 删除课时/文章、替换封面仅解除数据库引用，**不物理删除 OSS 对象、不删 `sys_oss` 行**；确需清理由系统管理员走基线 `/resource/oss`（`DELETE /resource/oss/{ossIds}`，`system:oss:remove`），见 §13.7 |
@@ -533,7 +535,9 @@ Content-Type: video/mp4
 | 项 | 口径 |
 |---|---|
 | `cover` 校验 | 非空须为 OSS 图片 URL（`https://` + 本站 OSS 域名 + 图片扩展名），否则 `500 封面须为 OSS 上传的图片地址`；可为空（封面非必填，缺省走占位）；**旧值兼容例外**：提交值与库中现值完全一致且为存量非 https 图标标识时放行 |
-| 正文媒体校验（`content`，保存时解析 `img`/`<video>`/Markdown 图片语法） | ① 媒体 `src` 为 `javascript:`、`data:`、`vbscript:`、`file:` 等非法协议 → `500 正文包含不允许的链接协议`；② 图片 `src` 非 `https://` 或 host 不在 {本站 OSS 域名} ∪ `portal.media.allowedDomains` → `500 正文图片地址不在允许范围`；③ 视频 `src` 非 `https://`、host 非本站 OSS 域名或扩展名不在 `portal.media.video.extensions` → `500 正文视频地址须为 OSS 上传的 mp4/webm 地址` |
+| 正文媒体校验（`content`，保存时解析 `img`/`<video>`/Markdown 图片语法） | ① 媒体 `src` **与 `a[href]`、Markdown 链接目标**为 `javascript:`、`data:`、`vbscript:`、`file:`、`mailto:` 等非 `http(s)` scheme → `500 正文包含不允许的链接协议`（同口径，见「正文链接与框架嵌入」行）；② 图片 `src` 非 `https://` 或 host 不在 {本站 OSS 域名} ∪ `portal.media.allowedDomains` → `500 正文图片地址不在允许范围`；③ 视频 `src` 非 `https://`、host 非本站 OSS 域名或扩展名不在 `portal.media.video.extensions` → `500 正文视频地址须为 OSS 上传的 mp4/webm 地址` |
+| 正文图片不校验扩展名（缺口 A 裁定，V3.187 注记） | ② 只判协议与 host，**不校验图片扩展名**（有意不收紧）：白名单域下的非图片对象（如 `https://<oss>/a.mp4` 写进 `<img>`）按一期口径放行，由浏览器侧解码失败降级（前台按 `02-api-portal.md` §9.3「加载失败兜底」显示 `alt` 文本或「图片加载失败」占位，不破图、不阻断正文）。不做硬校验的理由：一期无「按内容域二次确认 MIME」的上传侧强约束，收紧会误伤存量白名单图链；如需收紧走变更流程 |
+| 正文链接与框架嵌入（DEF-RO-SEC-03 纵深防御，V3.187） | 前台渲染已中和（`safeLinkUrl` 仅放行 `http(s)`、正文内站内 hash 链接降级纯文本），故本行为**入库侧**加固：④ `<a>` 的 `href`（双引号/单引号/无引号）与 Markdown `[文本](目标)` 与媒体同口径判 scheme，非法协议 → `500 正文包含不允许的链接协议`；`https://`、`http://`、站内相对路径与 `#/...` 片段照常放行且不改动正文；⑤ **一期整类禁止框架嵌入**（§13.5 未放行 `iframe`）：出现 `<iframe`/`</iframe` 标签 → `500 正文不支持 iframe 等框架嵌入标签`（`<iframeholder>` 等前缀同名标签不误伤）。scheme 判定前会还原数字字符实体与具名冒号实体、并剥离协议名内空白（`&#58;`、`&#x3A;`、`&colon;`、`jav&#x44;ascript:`、`java&#09;script:`）；还原仅用于判定，**不改动入库正文**（残留：具名实体字母变形如 `jav&Tab;ascript:` 不覆盖，由前台 `safeLinkUrl` 兜底）。校验器为 `PortalMediaContentGuard`（纯函数），单测见 `PortalMediaContentGuardTest` |
 | 视频属性规范化 | 保存时自动移除 `<video>` 的 `autoplay` 属性（不报错、不拒绝）；前台渲染同样禁止自动播放（`02-api-portal.md` §9.3） |
 | 上传 | 封面/正文图片/视频统一走 `POST /portal/admin/media/upload`（`bizType=article`）；外链图片仅允许白名单 https 域名（`portal.media.allowedDomains`，默认空=仅本站 OSS 域名） |
 | 留痕 | 文章新增/编辑/上下架/删除沿用既有 `@Log`；媒体上传记录见 §13.2；保存时记录媒体地址变更不记凭据 |

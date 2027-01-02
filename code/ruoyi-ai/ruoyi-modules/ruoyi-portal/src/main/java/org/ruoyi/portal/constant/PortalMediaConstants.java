@@ -49,6 +49,8 @@ public final class PortalMediaConstants {
     public static final String MSG_UPLOAD_FAILED = "文件上传失败，请稍后重试";
     public static final String MSG_COVER_INVALID = "封面须为 OSS 上传的图片地址";
     public static final String MSG_CONTENT_SCHEME = "正文包含不允许的链接协议";
+    /** DEF-RO-SEC-03：一期未放行框架嵌入（03-api-admin §13.5），出现 iframe 标签即拒 */
+    public static final String MSG_CONTENT_IFRAME = "正文不支持 iframe 等框架嵌入标签";
     public static final String MSG_CONTENT_IMAGE = "正文图片地址不在允许范围";
     public static final String MSG_CONTENT_VIDEO = "正文视频地址须为 OSS 上传的 mp4/webm 地址";
 
