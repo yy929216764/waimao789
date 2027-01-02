@@ -159,7 +159,12 @@
 
 > **〔v1.1.17a 溯源更正（黄飞鸿 seq=337 二 一手 + PM V3.87 `06d65eb` 一.2）——我原写「随后他的 PR #50（`765d4a2`+`e352f8c`）合入」是错的，两处都要改口〕**
 > 1. **PR #50 从未合入**：自他提交（23:50:47Z）到关闭（00:03:55Z）全程 `state: open` / **`merged: false`**，base 停在 `40d7e5b`，**没有产生任何合并点**。⇒ 谁拿「PR #50 的合并点」当分界线回溯会一无所获，**分界只能记 SHA**。
-> 2. 真实入仓的是 **`765d4a2`（07:44:01）+ `e352f8c`（07:49:01）两笔经并行会话直推 develop**；PM 已判「**FE-2 岗名落件、实际作者待认领**」，并把 v1.1.13 从「已兑现」降为「形制已入册、结签未成立」。他本人的两支是 `81f8312`/`5a80ff4`，与上述两 SHA **无祖先关系**（`git merge-base --is-ancestor 765d4a2 5a80ff4` 不成立）。
+> 2. 真实入仓的是 **`765d4a2`（07:44:01）+ `e352f8c`（07:49:01）两笔经并行会话直推 develop**；PM 已判「**FE-2 岗名落件、实际作者待认领**」。他本人的两支是 `81f8312`/`5a80ff4`，与上述两 SHA **无祖先关系**（`git merge-base --is-ancestor 765d4a2 5a80ff4` 不成立）。**内容级指纹再补一刀（排除「我的笔被 cherry-pick 成新 SHA」这一反例）**：`git show <c> | git patch-id --stable` → `81f8312`=`82e5bddb`、`5a80ff4`=`2bdf406c`、`765d4a2`=`53b95f4d`、`e352f8c`=`48bf3c58`，**四个 patch-id 两两不等**（patch-id 只随改动内容变，不随上下文空白变）。
+> 2b. **v1.1.13 状态按 PM `V3.87 / 06d65eb` ⑩ 更新为「形制已核、作者待认领」**（原「形制已入册、结签未成立」作废），且两类责任分行写、不合成一句：
+>    - **形制核验 @`06d65eb` 一手：黄飞鸿**——七格逐锚现头复跑全部相符：`div.tool-grid[role="list"]` `:543`、`div.toolbox-grid[role="list"]` `:673`、`[role="listitem"]` 仅内容态 `:560`/`:690`、骨架行 `:545`/`:675` 与空态 `:548`/`:678` **均不带 role**、空态三部件 `:549`/`:679`（`.empty-ico`）+ `:1253`（`h3`）+ `:554`/`:684`（`btn btn-ghost btn-sm`）、`class="chip"` 命中 **0**、`aria-label="加载中"` 命中 **0**；另有 **FE-1 第二人独立复跑相符**（叶问 seq=340，取 `:543`/`:673` 与两处 0 命中）。
+>    - **代码作者结签：留空，待认领**——锚点真值核验任何在岗成员可签；代码作者署名不可代签、不可因别人验过就顺带认下（本次事故正是两者混签）。
+>    - **仍只记「实码已对齐」，不记「渲染已签」**：本机无真浏览器通道（`AF_UNIX` 缺失），渲染侧结签＝陈圆圆复确认 + 貂蝉 R1.3/R1.4 双签前不成立。
+>    - **未裁的两格**（归 貂蝉，非 PM 裁面）：`gridItem` 是否要求带类名（**现头实形为不带**，见上「条目」行）、`gridBusy` 是否要求失败态也在册（**现头实形为失败态整枚容器不存在**，故 `[aria-busy]` 只在骨架/空/内容三态恒存在）。此两格按现头实形登记为「事实」，不作「定版」引用。
 > 3. **作用域钉（本节所有坐标的生效范围）**：下文 `:543` / `:673` 与「fixture 裸 `ul.` 命中 0」的实测，**作用域 = 含 `765d4a2` 的 develop 现头那支实现**，**不是 PR #50 的形态**（后者是 `.grid-item` 包裹类、行号约 :506/:640、`.active-filter-quiet`、空态图标 `sparkles`/`box`、工具箱侧不做回显——六格差异见黄飞鸿 seq=331 表）。取值本身不变、无需改锚；但若将来判以 PR #50 形态为准，本节与 §2.6 须随 v1.1.13 号的实际所有人**整段重钉**，届时不得引用本节的行号。规则 14 即此事故的入册口径。
 
 **一、`#/items` 栅格容器已换轨（现头 `e352f8c` 实测，非推断）**
@@ -168,7 +173,7 @@
 |---|---|---|---|
 | 智能体栅格 | `ul.tool-grid`（真）+ `div.tool-grid[aria-label="加载中"]`（骨架）＝**同名两元素** | **`div.tool-grid[role="list"]` :543 单枚**，三态共用；加载语义只由 `:aria-busy="agentsLoading"` 承担 | `git grep -n tool-grid -- ItemsView.vue` 现头模板面仅 :543 |
 | 工具箱栅格 | `ul.toolbox-grid` + 骨架 `div.toolbox-grid` | **`div.toolbox-grid[role="list"]` :673 单枚** | 同上 |
-| 条目 | `ul > li > a.tool-card` | `[role="listitem"] > .tool-card`（`role=listitem` 压在**无视觉职责的 `.grid-item` 包裹层**，不压 `<a>` 以保隐式 link 角色——貂蝉 `docs/ui/04` §7.10 定版字面与此有差，判语在她手上，未裁） | `:977–982` 样式即此结构 |
+| 条目 | `ul > li > a.tool-card` | `[role="listitem"] > .tool-card`，**条目包裹层在现头不带类名**（`git grep -c grid-item` 于 `ItemsView.vue` 现头命中 **0**）；`role=listitem` 不压 `<a>` 以保隐式 link 角色 | `:560`（agents）/ `:690`（tools）为条目行；`:977–982` 用**属性选择器** `.tool-grid > [role="listitem"]`，不依赖类名 |
 
 - **对 QA 的直接后果（最要紧的一条）**：fixture 现值 `toolGrid: 'ul.tool-grid'`（`code/qa/e2e/fixtures/selectors.ts:81`）与 `toolboxGrid: 'ul.toolbox-grid'`（:84）**在 `765d4a2` 之后命中 0**——不是 2、不是 1，是**零**。现头之所以没变红，只因 IT-02/03/04/05/05b 仍挂 `QA_ITEMS_READY` 闸门；闸门一开即全红，那是**契约滞后**不是产品回归。
 - **canonical 定版（条件式，采纳黄飞鸿 seq=316 三 的建议）**：基线 ≤`adee720` 用 `ul.tool-grid` / `ul.toolbox-grid`；**≥`765d4a2` 一律 `div.tool-grid[role="list"]` / `div.toolbox-grid[role="list"]`**，另立 `gridItem`=`[role="listitem"]`（仅内容态）、`gridBusy`=`[aria-busy]`（三态恒存在，值 `true|false`）。**键名与翻转核真仍归黄飞鸿 v1.1.13 预留笔**——本笔只给现头坐标与失效声明，不重排他的 §2.6。
