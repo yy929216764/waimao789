@@ -94,8 +94,10 @@
 | `channelTabs` | `.channel-tabs[role="tablist"]` | `pages/ContentsView.vue:115` | 频道切换容器；≤640 单行横滚已补（:450–461，`03` §39） |
 | `channelTab` / `channelTabActive` | `.channel-tab` / `.channel-tab.active` | `pages/ContentsView.vue:116/:124`（样式 :225/:237） | `aria-selected` 随 `?channel=` |
 | `articleShell` | `article.article-shell` | `pages/ContentDetailView.vue:142`（样式 :249/:260/:555） | 正文壳，新登记键（§7.2 行 3） |
+| `contentGrid`（**v1.1.19 新，UI-R1.3-02 修复笔**） | `ul.content-grid`（~~`.article-list`~~ 退役——原型 0 命中类名；列数按 `client.css:940` 基线 **3** → ≤980 **2**（:1044）→ ≤640 **1**＋gap12（:1072）；加载容器 `div.content-grid[aria-label="加载中"]` **同类名异标签**，`ul.` 限定在本页可用） | `pages/ContentsView.vue` 模板 :145/:167，样式 :273/:457/:463 | 已对齐（卡片内层 `.content-card` 保持左封面横排＝工程保留形，貂蝉 seq=415 裁定面＝「容器与列数」；若后续裁卡片竖向化另立笔） |
 
 - 「相关阅读」卡（`ContentDetailView.vue:185`，子结构 `.content-card-top` :186 / `.content-card-foot` :192）本就同名同概念，维持不动。
+- **P3 注记（貂蝉 seq=415 §七，防后人读成回归）**：`NavsView`/`ContentsView` 的 `.empty-state` 挂栅格**外**（原型 `app.js:1061/1148` 嵌容器内）——块级全宽视觉等价、两页容器非 `role="list"` 无凭空计数副作用 ⇒ **已注记偏离、不判缺陷、不占修复窗**；items 页空态在容器内（§2.6 `itemsEmpty`），三页两态并存是**事实非分叉**。
 
 ## 2.8 v1.1.9 `#/` HomeView 锚点补登记（貂蝉 UI-R1.2-02 卡点收口 + UI-R1.2-01 修复同笔；UI-R1.1-03 回归口径见 §2.9）
 
@@ -114,7 +116,7 @@
 | `heroNewsItem` | `.hero-news-item`（`-dot`/-meta/-go 子位） | :153/:157/:160/:162 | 副列表条，`RouterLink` → `/content/:id` |
 | `homeSection` | `section.home-section`（`.home-courses` :238） | :171/:181/:210/:238/:265 | 四块共用头 `.home-head`；`total` 链接文案「全部 N 个/门」 |
 | `homeAiCard` | `.ai-grid > li > .ai-card`（`.ai-badge.free`/`.brand`、`.ai-price.free`） | :187–201 | 首页「AI 工具」精选卡。按 `docs/ui/04` §7.4 裁定 2 更正（v1.1.11）：首页用原型名 `.ai-grid`/`.ai-card`（`client.css:216/217`），`#/items` 智能体 Tab 用原型名 **`.tool-grid`/`.tool-card`**（`client.css:391/393`）；两者都是原型名、服务不同概念。现网 `#/items` 的 `.agent-card`（:57）是**新造名**，待黄飞鸿改名笔落地后由 v1.1.10 重钉，不作 canonical。 |
-| `quickGrid` / `quickLink` | `.quick-grid` / a.quick-link（`.nav-mono` logo 位） | :216/:218/:226 | 站点快捷（390 断点样式 :892） |
+| `quickGrid` / `quickLink` | `.quick-grid` / a.quick-link（`.nav-mono` logo 位） | 模板 :216/:218/:226；样式基线 :622 **恒 5 列**（**v1.1.19／UI-R1.3-01 修复**：删 1180=4、980=3、768=2 三段列数媒体覆盖——原型 `client.css:206` 全文件无 quick-grid 列数规则，`:267/:321` 只改 gap，`≤1260 gap:10` 现位 :902、`≤768 gap:8` 现位 :943 已随笔补对齐） | 站点快捷；**列数断言自此不分档**（1920→390 恒 5，10 条入口恒两行） |
 | `courseCardHome` | `.course-grid > li > .course-card` | :244–246 | Home 课程卡（`LEVEL_CAT` 分类色 :245） |
 | `homeFail` | `.fail-state`（h2「首页内容暂时加载不出来」:269） | :267–274 | 整页失败态 + 重试 |
 

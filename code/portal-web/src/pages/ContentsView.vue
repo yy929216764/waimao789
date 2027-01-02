@@ -142,7 +142,7 @@ watch(() => [route.query.ch, route.query.q], () => {
       </div>
     </header>
 
-    <div v-if="firstLoading" class="article-list" aria-label="加载中">
+    <div v-if="firstLoading" class="content-grid" aria-label="加载中">
       <div v-for="n in 4" :key="n" class="skeleton article-skeleton" />
     </div>
 
@@ -164,7 +164,7 @@ watch(() => [route.query.ch, route.query.q], () => {
     </section>
 
     <template v-else>
-      <ul class="article-list">
+      <ul class="content-grid">
         <li v-for="a in articles" :key="a.id">
           <RouterLink :to="`/content/${a.id}`" class="content-card">
             <span class="article-cover" :class="`ch-${a.channelCode}`" aria-hidden="true">
@@ -270,12 +270,13 @@ watch(() => [route.query.ch, route.query.q], () => {
   flex: 1;
   padding: 5px 2px;
 }
-.article-list {
+.content-grid {
   list-style: none;
   margin: 16px 0 0;
   padding: 0;
   display: grid;
-  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
 }
 .article-skeleton {
   height: 118px;
@@ -451,7 +452,18 @@ watch(() => [route.query.ch, route.query.q], () => {
   display: flex;
   gap: 10px;
 }
+@media (max-width: 980px) {
+  /* 原型 client.css:1044 档：三列收二列 */
+  .content-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 @media (max-width: 640px) {
+  /* 原型 client.css:1072 档：单列 + gap 12 */
+  .content-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
   .article-cover {
     width: 64px;
     height: 64px;

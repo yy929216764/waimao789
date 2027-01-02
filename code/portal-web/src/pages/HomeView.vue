@@ -899,6 +899,9 @@ onMounted(load)
   }
 }
 @media (max-width: 1260px) {
+  .quick-grid {
+    gap: 10px;
+  }
   .quick-link {
     flex-direction: column;
     align-items: center;
@@ -917,17 +920,11 @@ onMounted(load)
   .home-courses .course-grid {
     grid-template-columns: 1fr;
   }
-  .quick-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
 }
 @media (max-width: 980px) {
   .hero-layout,
   .hero-layout.no-news {
     grid-template-columns: 1fr;
-  }
-  .quick-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 @media (max-width: 768px) {
@@ -944,7 +941,7 @@ onMounted(load)
     grid-template-columns: 1fr;
   }
   .quick-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
 }
 @media (max-width: 560px) {
