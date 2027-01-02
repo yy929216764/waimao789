@@ -279,6 +279,78 @@ export interface CourseForm {
   outline: CourseOutlineItem[]
 }
 
+/* ---------- 媒体上传 / 课时（契约 v1.1 §13.2/§13.4） ---------- */
+export type MediaBizType = 'course' | 'article'
+
+export interface MediaUploadResult {
+  url: string
+  fileName: string
+  /** 基线 sys_oss 主键，字符串输出 */
+  ossId: string
+  bizType: MediaBizType | string
+  mediaType: 'image' | 'video' | string
+  /** 字节数 */
+  size: number
+  ext: string
+}
+
+export interface MediaLimits {
+  imageExts: string[]
+  videoExts: string[]
+  imageMaxBytes: number
+  videoMaxBytes: number
+}
+
+export interface LessonAdminRow {
+  /** Long ID 一律字符串 */
+  id: string
+  courseId: string
+  lessonTitle: string
+  /** '0' 文档 / '1' 视频 */
+  contentType: string
+  contentMd?: string | null
+  videoUrl?: string | null
+  videoOssId?: string | null
+  cover?: string | null
+  durationSeconds?: number | null
+  sortOrder?: number
+  createTime?: string
+  updateTime?: string
+}
+
+export interface LessonSaveForm {
+  id?: string
+  lessonTitle: string
+  contentType: string
+  contentMd?: string | null
+  videoUrl?: string | null
+  videoOssId?: string | null
+  cover?: string | null
+  durationSeconds?: number | null
+  sortOrder?: number | null
+}
+
+/* ---------- 基线 OSS 配置（契约 v1.1 §13.3，密钥只进不出） ---------- */
+export interface SysOssConfigRow {
+  ossConfigId: number | string
+  configKey: string
+  bucketName?: string
+  prefix?: string
+  endpoint?: string
+  domain?: string
+  /** 'Y' / 'N' */
+  isHttps?: string
+  accessPolicy?: string
+  /** 基线最小扩展：出参仅掩码，如 'LTAI****'；空串表示未配置或隐藏 */
+  accessKey?: string
+  /** 掩码扩展后不回显；前端保存时留空 = 保留原值 */
+  secretKey?: string
+  region?: string
+  status?: string
+  remark?: string
+  createTime?: string
+}
+
 /* ---------- agent（AI 工具管理） ---------- */
 export interface AgentFieldDef {
   id?: number
@@ -320,6 +392,10 @@ export interface AgentAdminRow {
   rating?: number
   invocationCount?: number
   sortOrder?: number
+  /** 契约 v1.1 §13.6：'0' 基线编排（A）/ '1' 百炼应用（B） */
+  accessMode?: string
+  /** 单智能体超时秒数 30–600，默认 120 */
+  timeoutSeconds?: number
   createTime?: string
   updateTime?: string
 }
@@ -361,6 +437,9 @@ export interface AgentSaveForm {
   platformAppCode?: string
   remark?: string
   fields?: AgentFieldDef[]
+  /** 契约 v1.1 §13.6 追加 */
+  accessMode?: string
+  timeoutSeconds?: number
 }
 
 /* ---------- provider / model / mcp ---------- */

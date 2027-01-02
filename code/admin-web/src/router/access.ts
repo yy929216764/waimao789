@@ -25,6 +25,7 @@ export const PAGE_PERMS: Record<string, string> = {
   tenants: 'system:tenant:list',
   dict: 'system:dict:list',
   configs: 'system:config:list',
+  oss: 'system:ossConfig:list',
   loginlogs: 'monitor:logininfor:list',
   logs: 'monitor:operlog:list',
 }

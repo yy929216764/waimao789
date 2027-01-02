@@ -12,6 +12,8 @@ import {
   updateArticle,
 } from '../api/portal'
 import type { ArticleForm, ArticleRow, ChannelRow } from '../api/types'
+import { getMediaLimits, precheckMedia, uploadMedia } from '../api/media'
+import MediaUploadField from '../components/MediaUploadField.vue'
 import { useTable } from '../composables/useTable'
 import { confirmAction } from '../utils/confirm'
 import { showToast } from '../components/toast'
@@ -71,6 +73,37 @@ const form = reactive<ArticleForm & { tagsText: string }>({
   status: '1',
 })
 
+/** 契约 v1.1 §13.5：封面 OSS 校验（存量旧值兼容例外——提交值与库中现值完全一致的非 https 图标标识放行） */
+const legacyCover = ref('')
+const coverIsLegacy = computed(() => {
+  const v = String(form.cover ?? '')
+  return Boolean(v) && !/^https:\/\//i.test(v) && v === legacyCover.value
+})
+
+/** 正文插入 OSS 图片/视频（img/video 白名单渲染，§13.5；保存时服务端剥离 autoplay） */
+const imgInputRef = ref<HTMLInputElement>()
+const videoInputRef = ref<HTMLInputElement>()
+async function onInsertMedia(event: Event, kind: 'image' | 'video'): Promise<void> {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  try {
+    const limits = await getMediaLimits()
+    const pre = precheckMedia(file, kind, limits)
+    if (pre) { showToast(pre, 'error'); return }
+    const res = await uploadMedia(file, 'article')
+    const base = String(form.content || '')
+    const snippet = kind === 'image'
+      ? `![${res.fileName}](${res.url})`
+      : `<video src="${res.url}" controls playsinline preload="metadata"></video>`
+    form.content = `${base ? base.replace(/\s+$/, '') + '\n\n' : ''}${snippet}`
+    showToast(kind === 'image' ? '图片已插入正文' : '视频已插入正文', 'success')
+  } catch (e) {
+    showToast(e instanceof Error && e.message ? e.message : '文件上传失败，请稍后重试', 'error')
+  }
+}
+
 const rules: FormRules = {
   title: [
     { required: true, message: '请填写文章标题', trigger: 'blur' },
@@ -107,6 +140,7 @@ const rules: FormRules = {
 
 function openCreate(): void {
   dialogMode.value = 'create'
+  legacyCover.value = ''
   Object.assign(form, {
     id: undefined,
     channelId: channels.value.find((c) => c.status === '0')?.id,
@@ -138,6 +172,7 @@ async function openEdit(row: any): Promise<void> {
   } catch {
     detail = row
   }
+  legacyCover.value = detail.cover || ''
   Object.assign(form, {
     id: detail.id,
     channelId: detail.channelId,
@@ -295,8 +330,13 @@ async function onDelete(row: any): Promise<void> {
         <el-table v-loading="loading" :data="rows" class="admin-table" border stripe>
           <el-table-column label="文章" min-width="260">
             <template #default="{ row }">
-              <div class="cell-title">{{ row.title }}</div>
-              <div class="cell-sub">{{ row.sourceName || '—' }} · 浏览 {{ row.viewCount ?? 0 }}</div>
+              <div class="cell-main">
+                <img v-if="row.cover && /^https:\/\//i.test(row.cover)" :src="row.cover" :alt="`${row.title}封面`" class="cell-thumb" loading="lazy" style="object-fit: cover" />
+                <div style="min-width: 0">
+                  <div class="cell-title">{{ row.title }}</div>
+                  <div class="cell-sub">{{ row.sourceName || '—' }} · 浏览 {{ row.viewCount ?? 0 }}<template v-if="row.cover && !/^https:\/\//i.test(row.cover)"> · 存量封面标识</template></div>
+                </div>
+              </div>
             </template>
           </el-table-column>
           <el-table-column label="频道" width="100">
@@ -385,12 +425,24 @@ async function onDelete(row: any): Promise<void> {
             <el-date-picker v-model="form.publishDate" type="date" value-format="YYYY-MM-DD" placeholder="选择日期" style="width: 100%" />
           </el-form-item>
         </div>
+        <el-form-item label="封面图">
+          <div style="width: 100%">
+            <MediaUploadField v-model="form.cover" biz-type="article" kind="image" :legacy-text="legacyCover" tip="可空（缺省前台占位）；OSS 图片 jpg/png/webp/gif ≤5MB，列表/首页面板/详情展示" />
+            <div v-if="coverIsLegacy" class="form-tip">当前为存量图标标识（非 https），保持原样可保存；上传新图将替换为 OSS 地址。</div>
+          </div>
+        </el-form-item>
         <el-form-item label="摘要" prop="summary">
           <el-input v-model="form.summary" type="textarea" :rows="2" maxlength="200" show-word-limit placeholder="列表卡片摘要（必填）" />
         </el-form-item>
         <el-form-item label="正文" prop="content">
-          <el-input v-model="form.content" type="textarea" :rows="6" placeholder="正文内容，每行一段（至少一段正文）" />
-          <div class="form-tip">每行渲染为一段；支持纯文本段落。发布状态下前台详情页可直接阅读。</div>
+          <el-input v-model="form.content" type="textarea" :rows="8" placeholder="正文内容，每行一段；可插入 OSS 图片/视频" />
+          <div style="margin-top: 6px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+            <input ref="imgInputRef" type="file" accept=".jpg,.jpeg,.png,.webp,.gif" class="sr-only-file" aria-label="插入正文图片" @change="onInsertMedia($event, 'image')" />
+            <input ref="videoInputRef" type="file" accept=".mp4,.webm" class="sr-only-file" aria-label="插入正文视频" @change="onInsertMedia($event, 'video')" />
+            <el-button size="small" plain @click="imgInputRef?.click()">插入图片（OSS）</el-button>
+            <el-button size="small" plain @click="videoInputRef?.click()">插入视频（OSS）</el-button>
+          </div>
+          <div class="form-tip">每行渲染为一段；图片仅允许 https + 本站 OSS/白名单域名外链，视频仅 OSS mp4/webm；自动播放属性保存时自动移除。发布状态下前台详情页可直接阅读。</div>
         </el-form-item>
         <div class="two-col">
           <el-form-item label="来源名称" prop="sourceName">
@@ -436,3 +488,7 @@ async function onDelete(row: any): Promise<void> {
 
   </section>
 </template>
+
+<style scoped>
+.sr-only-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+</style>

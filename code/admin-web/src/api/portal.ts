@@ -18,6 +18,8 @@ import type {
   DemoResetResult,
   InvocationDetail,
   InvocationRow,
+  LessonAdminRow,
+  LessonSaveForm,
   NavForm,
   NavRow,
   OptionItem,
@@ -70,6 +72,14 @@ export const createCourse = (body: CourseForm) => postData('portal/admin/course'
 export const updateCourse = (body: CourseForm) => putData('portal/admin/course', body)
 export const changeCourseStatus = (id: number, status: string) => putData('portal/admin/course/changeStatus', { id, status })
 export const deleteCourse = (ids: Array<number | string>) => delData(`portal/admin/course/${ids.join(',')}`)
+
+/* ---------- 课时管理（契约 v1.1 §13.4） ---------- */
+export const getLessonList = (courseId: number | string) => getData<LessonAdminRow[]>(`portal/admin/course/${courseId}/lesson/list`)
+export const getLesson = (courseId: number | string, id: string) => getData<LessonAdminRow>(`portal/admin/course/${courseId}/lesson/${id}`)
+export const createLesson = (courseId: number | string, body: LessonSaveForm) => postData<LessonAdminRow>(`portal/admin/course/${courseId}/lesson`, body)
+export const updateLesson = (courseId: number | string, body: LessonSaveForm) => putData<LessonAdminRow>(`portal/admin/course/${courseId}/lesson`, body)
+export const sortLessons = (courseId: number | string, lessonIds: string[]) => putData(`portal/admin/course/${courseId}/lesson/sort`, { lessonIds })
+export const deleteLessons = (courseId: number | string, ids: string[]) => delData(`portal/admin/course/${courseId}/lesson/${ids.join(',')}`)
 
 /* ---------- AI 工具（智能体） ---------- */
 export const getAgentList = (query: Query) => getTable<AgentAdminRow>('portal/admin/agent/list', query)

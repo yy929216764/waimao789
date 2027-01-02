@@ -221,6 +221,57 @@ export const http = {
 }
 
 /**
+ * multipart 上传（契约 v1.1 §13.2 POST /portal/admin/media/upload）。
+ * 真实模式走 FormData（浏览器自动带 boundary）；Mock 模式按文件元信息分发。
+ * 错误处理与 request() 同口径：401/403 交 authHandlers，R.code≠200 抛 ApiError 并弹错。
+ */
+export interface UploadMeta {
+  fileName: string
+  size: number
+  bizType?: string
+}
+
+export async function uploadFile<T = ApiResult<unknown>>(path: string, form: FormData, meta: UploadMeta, options: { silent?: boolean } = {}): Promise<T> {
+  if (isMockEnabled()) return mockRequest<T>(path, { method: 'POST', body: { ...meta } })
+  const { silent = false } = options
+  let response: Response
+  try {
+    response = await fetch(buildUrl(path), {
+      method: 'POST',
+      headers: buildHeaders(false),
+      body: form,
+    })
+  } catch {
+    const error = new ApiError('网络异常，请检查后端服务是否可用', 0, 0)
+    if (!silent) showToast(error.message, 'error')
+    throw error
+  }
+  let payload: ApiResult<T> | null = null
+  try {
+    const text = await response.text()
+    payload = text ? parseJsonSafe<ApiResult<T>>(text) : null
+  } catch {
+    payload = null
+  }
+  if (response.status === 401 || response.status === 403) {
+    const error = new ApiError(mapErrorToMessage(response.status, payload ?? undefined), response.status, payload?.code ?? response.status)
+    notifyAuthError(response.status, error)
+    throw error
+  }
+  if (!response.ok || !payload || typeof payload.code !== 'number') {
+    const error = new ApiError(mapErrorToMessage(response.status, payload ?? undefined), response.status, payload?.code ?? response.status)
+    if (!silent) showToast(error.message, 'error')
+    throw error
+  }
+  if (payload.code !== SUCCESS_CODE) {
+    const error = new ApiError(mapErrorToMessage(payload.code, payload), response.status, payload.code)
+    if (!notifyAuthError(payload.code, error) && !silent) showToast(error.message, 'error')
+    throw error
+  }
+  return payload as T
+}
+
+/**
  * 文件导出（POST /export 系列）：后端返回 Excel/CSV 流，失败时返回 R<T> JSON。
  * 统一走鉴权头；失败按 R.msg 弹错并抛出。
  */

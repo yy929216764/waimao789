@@ -63,6 +63,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { key: 'tenants', path: '/tenants', title: '企业管理', subtitle: '企业租户、套餐与账号配额', icon: 'store' },
       { key: 'dict', path: '/dict', title: '字典管理', subtitle: '系统字典类型与字典数据', icon: 'doc' },
       { key: 'configs', path: '/configs', title: '参数设置', subtitle: '门户与平台运行参数', icon: 'settings' },
+      { key: 'oss', path: '/oss', title: '媒体存储（OSS）', subtitle: '对象存储配置与媒体上传参数（密钥不回显）', icon: 'cloud' },
       { key: 'loginlogs', path: '/loginlogs', title: '登录日志', subtitle: '前后台登录、退出与注册记录', icon: 'lock' },
       { key: 'logs', path: '/logs', title: '审计日志', subtitle: '后台关键操作留痕', icon: 'clock' },
     ],
