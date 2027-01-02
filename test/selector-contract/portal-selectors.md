@@ -170,7 +170,7 @@
 |---|---|---|---|
 | 智能体栅格 | `ul.tool-grid`（真）+ `div.tool-grid[aria-label="加载中"]`（骨架）＝**同名两元素** | **`div.tool-grid[role="list"]` :543 单枚**，三态共用；加载语义只由 `:aria-busy="agentsLoading"` 承担 | `git grep -n tool-grid -- ItemsView.vue` 现头模板面仅 :543 |
 | 工具箱栅格 | `ul.toolbox-grid` + 骨架 `div.toolbox-grid` | **`div.toolbox-grid[role="list"]` :673 单枚** | 同上 |
-| 条目 | `ul > li > a.tool-card` | `[role="listitem"] > .tool-card`（`role=listitem` 压在**无视觉职责的 `.grid-item` 包裹层**，不压 `<a>` 以保隐式 link 角色——貂蝉 `docs/ui/04` §7.10 定版字面与此有差，判语在她手上，未裁） | `:977–982` 样式即此结构 |
+| 条目 | `ul > li > a.tool-card` | `[role="listitem"] > .tool-card`，**条目包裹层在现头不带类名**（`git grep -c grid-item` 于 `ItemsView.vue` 现头命中 **0**）；`role=listitem` 不压 `<a>` 以保隐式 link 角色 | `:560`（agents）/ `:690`（tools）为条目行；`:977–982` 用**属性选择器** `.tool-grid > [role="listitem"]`，不依赖类名；`gridItem` 是否必须带类名、`gridBusy` 失败态是否必须存在两格判语仍在貂蝉手上，未裁 |
 
 - **对 QA 的直接后果（最要紧的一条）**：fixture 现值 `toolGrid: 'ul.tool-grid'`（`code/qa/e2e/fixtures/selectors.ts:81`）与 `toolboxGrid: 'ul.toolbox-grid'`（:84）**在 `765d4a2` 之后命中 0**——不是 2、不是 1，是**零**。现头之所以没变红，只因 IT-02/03/04/05/05b 仍挂 `QA_ITEMS_READY` 闸门；闸门一开即全红，那是**契约滞后**不是产品回归。
 - **canonical 定版（条件式，采纳黄飞鸿 seq=316 三 的建议）**：基线 ≤`adee720` 用 `ul.tool-grid` / `ul.toolbox-grid`；**≥`765d4a2` 一律 `div.tool-grid[role="list"]` / `div.toolbox-grid[role="list"]`**，另立 `gridItem`=`[role="listitem"]`（仅内容态）、`gridBusy`=`[aria-busy]`（三态恒存在，值 `true|false`）。**键名与翻转核真仍归黄飞鸿 v1.1.13 预留笔**——本笔只给现头坐标与失效声明，不重排他的 §2.6。
