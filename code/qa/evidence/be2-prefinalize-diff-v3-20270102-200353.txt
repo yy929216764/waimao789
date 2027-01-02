@@ -1,0 +1,120 @@
+PRE-FINALIZE DIFF v3 (read-only)  db now: 2027-01-02 20:03:53
+ledger: code/qa/bailian-realcall-ledger.md@cb9faba
+ledger full commit: cb9faba1866c18ad7fad492222c0d2c0fa514610
+ledger blob sha1 (verified byte-identical): 7feaed2585dc67ece559b4c2d62804e725769b59
+ledger file sha256: 0e19e8444bf4a7c60b2233324bed4d2a578b7b6754747ab16f473712b891daf5  bytes: 50713
+artifact destination: code/qa/evidence/ (PM pushes; this script does zero git writes)
+max(id)=1073  total rows in table=73  exported id>=1000: 73
+verdict order: T0 named -> T1 band -> T2 formula (NULL precondition) -> T3 -> fallback-high
+T definition (PM seq=590 yi, ruling-level): T = per-agent EFFECTIVE timeout; ext timeout_seconds in [30,600] wins, dirty/NULL/out-of-range falls back to portal.invoke.timeout.
+T source: PortalInvokeServiceImpl:135 effectiveTimeoutSeconds(ctx) @cb9faba; constants PortalConstants:157-158; intro commit a1dd92a. Column value != effective value.
+global timeout used: 120 s (sys_config portal.invoke.timeout); agents on fallback: NONE
+ext raw values: {20001: 120, 20003: 120, 20004: 120, 20006: 120, 20010: 120, 20012: 120, 20016: 120, 20017: 120, 20021: 120, 20022: 120}
+BUILD-SEGMENT footnote (PM seq=590 yi; no count change): rows 05:51-18:50 likely served by the pre-19:30-restart build (old global-only T semantics); from the new build T is per-row effective.
+  Today all involved agents have ext=120 within [30,600] => old/new semantics agree, 26/500 unchanged.
+  Which build served when: NOT asserted here; routed to qiao feng (183 side), same batch as OBS-AGENTSAVE-NOPERSIST-01. Next finalization MUST segment rows by time before choosing T semantics.
+
+---- LEDGER PARSE ----
+main-table id rows: 12; unbound counted rows(raw): 6; counted 追记 bindings: 1; unbound(net): 5
+stated total: 26 / 500 (ledger line 97); composition sum: 26; stated probes: 5
+parsed per-id decisions: 39 ids; counted(=1): 21 -> [1011, 1012, 1013, 1014, 1015, 1016, 1017, 1018, 1019, 1025, 1058, 1059, 1060, 1061, 1062, 1063, 1064, 1065, 1066, 1067, 1073]
+note: id=1012 marked 对账追记 count=1 -> binds one earlier unbound row (line 22)
+ledger self-consistency (expected_db + unbound == stated, unbound == probes, comp == stated): PASS
+
+---- PER-ROW VERDICT (DB side) ----
+columns: id, create_time, agent_id, status, duration_ms, total_tokens, rc_len, refund_flag, user_id, request_no, client_ip, fail_reason, cost_quota, cost_points
+1001|2026-12-28 15:42:00|ag=20001|st=1|dur=14200|tok=1286|rc=202|rf=0|uid=2300000000000010002|rno=seed_req_001|ip=10.8.2.31|fr=None|cq=0|cp=12 => 0  T0 named: seed_req_001/seed user/2026-12-28 || ledger=0(line 27,T0-named-range) || OK
+1002|2026-12-29 11:05:00|ag=20004|st=1|dur=11800|tok=964|rc=161|rf=0|uid=2300000000000010002|rno=seed_req_002|ip=10.8.2.31|fr=None|cq=0|cp=8 => 0  T0 named: seed_req_002/seed user/2026-12-29 || ledger=0(line 27,T0-named-range) || OK
+1003|2026-12-30 16:20:00|ag=20016|st=2|dur=120000|tok=NULL|rc=0|rf=1|uid=2300000000000010002|rno=seed_req_003|ip=10.8.2.31|fr=TIMEOUT|cq=0|cp=6 => 0  T0 named: seed_req_003/seed user/2026-12-30 (dur=120000 falls in real band; T0 must precede T1) || ledger=0(line 27,T0-named-range) || OK
+1004|2026-12-31 14:18:00|ag=20022|st=1|dur=900|tok=0|rc=127|rf=0|uid=2300000000000010002|rno=seed_req_004|ip=10.8.2.31|fr=None|cq=1|cp=0 => 0  T0 named: seed_req_004/seed user/2026-12-31 || ledger=0(line 27,T0-named-range) || OK
+1005|2027-01-02 01:38:57|ag=20006|st=1|dur=5|tok=72|rc=81|rf=0|uid=2139052163388174337|rno=wp05-r1|ip=127.0.0.1|fr=None|cq=1|cp=0 => 0  T0 named: wp05-r1 stub || ledger=0(line 27,T0-named-range) || OK
+1006|2027-01-02 01:38:58|ag=20006|st=1|dur=0|tok=72|rc=81|rf=0|uid=2139052163388174337|rno=wp05-r2|ip=127.0.0.1|fr=None|cq=1|cp=0 => 0  T0 named: wp05-r2 stub || ledger=0(line 27,T0-named-range) || OK
+1007|2027-01-02 01:39:06|ag=20006|st=1|dur=0|tok=72|rc=81|rf=0|uid=2139052163388174337|rno=wp05-r3|ip=127.0.0.1|fr=None|cq=0|cp=6 => 0  T0 named: wp05-r3 stub || ledger=0(line 27,T0-named-range) || OK
+1008|2027-01-02 01:39:14|ag=20006|st=2|dur=11118|tok=NULL|rc=0|rf=1|uid=2139052163388174337|rno=wp05-cancel|ip=127.0.0.1|fr=已取消调用|cq=0|cp=6 => 0  T0 named: wp05-cancel stub || ledger=0(line 27,T0-named-range) || OK
+1009|2027-01-02 01:40:19|ag=20006|st=1|dur=0|tok=242|rc=420|rf=0|uid=2139052163388174337|rno=wp05-mal|ip=127.0.0.1|fr=None|cq=0|cp=6 => 0  T0 named: wp05-mal stub || ledger=0(line 27,T0-named-range) || OK
+1010|2027-01-02 04:59:56|ag=20001|st=1|dur=6|tok=73|rc=82|rf=0|uid=2139104354526330881|rno=09a3e9a0-ff6a-4a1e-ba61-50ca28b3ba0c|ip=127.0.0.1|fr=None|cq=1|cp=0 => 0  T0 named: stub tok=73=82//2+32, dur6, ip127.0.0.1 (PM named exclusion) || ledger=0(line 27,T0-named-range) || OK
+1011|2027-01-02 05:20:10|ag=20001|st=1|dur=80710|tok=6957|rc=10092|rf=0|uid=2139109444771487745|rno=554df487-73c9-4ef0-b9ce-5f61d2d39b68|ip=127.0.0.1|fr=None|cq=1|cp=0 => 1  real success dur=80710 tok=6957 rc=10092 || ledger=1(line 13,main-table) || OK
+1012|2027-01-02 05:51:38|ag=20003|st=3|dur=120042|tok=NULL|rc=0|rf=1|uid=2139117362648494081|rno=ad057b42-757c-4fcb-8eb4-883e5a089e59|ip=192.168.31.183|fr=模型响应超时|cq=0|cp=0 => 1  T1 real-timeout band [120000,120080] eps=42 || ledger=1(line 22,main-table) || OK
+1013|2027-01-02 06:01:53|ag=20003|st=1|dur=99549|tok=8214|rc=3677|rf=0|uid=2139119941281427458|rno=1609ac5f-6472-4bc2-859a-b4967a816803|ip=192.168.31.183|fr=None|cq=0|cp=0 => 1  real success dur=99549 tok=8214 rc=3677 || ledger=1(line 15,main-table) || OK
+1014|2027-01-02 06:05:46|ag=20003|st=3|dur=120072|tok=NULL|rc=0|rf=1|uid=2139120872341377026|rno=405f5ef1-fc50-474b-a49b-796316fea818|ip=192.168.31.183|fr=模型响应超时|cq=0|cp=0 => 1  T1 real-timeout band [120000,120080] eps=72 || ledger=1(line 23,main-table) || OK
+1015|2027-01-02 06:08:49|ag=20003|st=3|dur=120021|tok=NULL|rc=0|rf=1|uid=2139121685356875778|rno=0b7ee8c1-c2da-4c4c-8880-01718b2d46db|ip=192.168.31.183|fr=模型响应超时|cq=0|cp=0 => 1  T1 real-timeout band [120000,120080] eps=21 || ledger=1(line 24,main-table) || OK
+1016|2027-01-02 06:14:09|ag=20003|st=1|dur=66343|tok=5681|rc=3189|rf=0|uid=2139123028649840642|rno=2621a741-9c73-4e6f-985f-9f6257c4058b|ip=192.168.31.183|fr=None|cq=0|cp=0 => 1  real success dur=66343 tok=5681 rc=3189 || ledger=1(line 25,main-table) || OK
+1017|2027-01-02 06:14:36|ag=20003|st=3|dur=120043|tok=NULL|rc=0|rf=1|uid=2139123143380832258|rno=886d56ab-1fa8-4c6b-ac97-611fa3557b13|ip=192.168.31.183|fr=模型响应超时|cq=0|cp=0 => 1  T1 real-timeout band [120000,120080] eps=43 || ledger=1(line 21,main-table) || OK
+1018|2027-01-02 06:16:07|ag=20003|st=2|dur=666|tok=NULL|rc=0|rf=1|uid=2139123525452566529|rno=df5f2178-9a99-475a-a767-b904d6cb7ff1|ip=192.168.31.183|fr=已取消调用|cq=0|cp=0 => 1  cancelled, strict count-1 (dispatch ambiguity resolved high) || ledger=1(line 26,main-table) || OK
+1019|2027-01-02 07:26:41|ag=20021|st=1|dur=7973|tok=687|rc=1142|rf=0|uid=2139125662232367106|rno=ce9d5b71-ba12-464d-92bc-0b07e6e08375|ip=192.168.31.183|fr=None|cq=1|cp=0 => 1  real success dur=7973 tok=687 rc=1142 || ledger=1(line 28,main-table) || OK
+1020|2027-01-02 07:59:13|ag=20012|st=3|dur=120505|tok=NULL|rc=0|rf=1|uid=2139125662232367106|rno=049e54b6-c6ab-4887-b78e-3caee584833c|ip=192.168.31.183|fr=模型响应超时|cq=1|cp=0 => 0  T1 stub-slow band [120500,120620] eps=505 || ledger=0(line 30,main-table) || OK
+1021|2027-01-02 08:04:24|ag=20012|st=3|dur=120507|tok=NULL|rc=0|rf=1|uid=2139125662232367106|rno=0dade6b9-ae2e-487d-be9a-bd4d65052bf6|ip=192.168.31.183|fr=模型响应超时|cq=1|cp=0 => 0  T1 stub-slow band [120500,120620] eps=507 || ledger=0(line 31,main-table) || OK
+1022|2027-01-02 08:06:37|ag=20012|st=3|dur=120514|tok=NULL|rc=0|rf=1|uid=2139125662232367106|rno=79fd01c6-b14e-4b9a-b809-c7e0e8f25501|ip=192.168.31.183|fr=模型响应超时|cq=1|cp=0 => 0  T1 stub-slow band [120500,120620] eps=514 || ledger=0(line 32,main-table) || OK
+1023|2027-01-02 08:10:30|ag=20012|st=3|dur=120503|tok=NULL|rc=0|rf=1|uid=2139125662232367106|rno=3f8bfec5-79c1-4f99-9b25-666758da055f|ip=192.168.31.183|fr=模型响应超时|cq=1|cp=0 => 0  T1 stub-slow band [120500,120620] eps=503 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1024|2027-01-02 08:12:32|ag=20012|st=3|dur=120502|tok=NULL|rc=0|rf=1|uid=2139125662232367106|rno=fdbb1e61-d4f0-46ea-83d2-6eca0d57cd58|ip=192.168.31.183|fr=模型响应超时|cq=1|cp=0 => 0  T1 stub-slow band [120500,120620] eps=502 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1025|2027-01-02 08:14:49|ag=20012|st=2|dur=106|tok=NULL|rc=0|rf=1|uid=2139125662232367106|rno=0822e363-e21c-46f5-95c7-f929e2a07493|ip=192.168.31.183|fr=已取消调用|cq=1|cp=0 => 1  cancelled, strict count-1 (dispatch ambiguity resolved high) || ledger=1(line 119,zhuiji-table) || OK
+1026|2027-01-02 08:14:50|ag=20012|st=3|dur=120505|tok=NULL|rc=0|rf=1|uid=2139125662232367106|rno=0bbb1a28-d5cd-494f-848a-95e0ef5c8997|ip=192.168.31.183|fr=模型响应超时|cq=1|cp=0 => 0  T1 stub-slow band [120500,120620] eps=505 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1027|2027-01-02 08:16:54|ag=20012|st=1|dur=0|tok=76|rc=88|rf=0|uid=2139125662232367106|rno=f08bd6d8-4817-4791-8a24-6d082f487a76|ip=192.168.31.183|fr=None|cq=1|cp=0 => 0  T2 stub-fast formula tok=76=rc88//2+32 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1028|2027-01-02 08:16:54|ag=20012|st=1|dur=0|tok=76|rc=88|rf=0|uid=2139125662232367106|rno=b57e55b1-4ea8-4b68-9664-96d13e9009db|ip=192.168.31.183|fr=None|cq=1|cp=0 => 0  T2 stub-fast formula tok=76=rc88//2+32 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1029|2027-01-02 08:16:55|ag=20012|st=1|dur=0|tok=76|rc=88|rf=0|uid=2139125662232367106|rno=0cd4fc5d-258f-4912-a867-1a2e06b93998|ip=192.168.31.183|fr=None|cq=1|cp=0 => 0  T2 stub-fast formula tok=76=rc88//2+32 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1030|2027-01-02 08:16:55|ag=20012|st=1|dur=0|tok=76|rc=88|rf=0|uid=2139125662232367106|rno=4d0dfeb6-4ee5-4c50-8fbf-ddeaf7356ffa|ip=192.168.31.183|fr=None|cq=1|cp=0 => 0  T2 stub-fast formula tok=76=rc88//2+32 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1031|2027-01-02 08:16:55|ag=20012|st=1|dur=0|tok=76|rc=88|rf=0|uid=2139125662232367106|rno=6e4c7217-b6e1-4300-a644-3fd953991a70|ip=192.168.31.183|fr=None|cq=1|cp=0 => 0  T2 stub-fast formula tok=76=rc88//2+32 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1032|2027-01-02 08:16:56|ag=20012|st=1|dur=0|tok=76|rc=88|rf=0|uid=2139125662232367106|rno=bc0c2ad0-cf37-4bd3-bcc8-0bf66a1628f0|ip=192.168.31.183|fr=None|cq=0|cp=3 => 0  T2 stub-fast formula tok=76=rc88//2+32 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1033|2027-01-02 08:16:56|ag=20012|st=1|dur=1|tok=76|rc=88|rf=0|uid=2139125662232367106|rno=68877461-200c-426c-8985-825d0dfe6d57|ip=192.168.31.183|fr=None|cq=0|cp=3 => 0  T2 stub-fast formula tok=76=rc88//2+32 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1034|2027-01-02 08:16:57|ag=20012|st=1|dur=0|tok=76|rc=88|rf=0|uid=2139125662232367106|rno=b8be8582-ab8b-4235-8a47-9adee0f8741e|ip=192.168.31.183|fr=None|cq=0|cp=3 => 0  T2 stub-fast formula tok=76=rc88//2+32 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1035|2027-01-02 08:16:57|ag=20012|st=1|dur=0|tok=76|rc=88|rf=0|uid=2139125662232367106|rno=fc7421c1-7d10-4f68-92fc-9eebb0edd320|ip=192.168.31.183|fr=None|cq=0|cp=3 => 0  T2 stub-fast formula tok=76=rc88//2+32 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1036|2027-01-02 08:16:57|ag=20012|st=1|dur=0|tok=76|rc=88|rf=0|uid=2139125662232367106|rno=c6252bcc-8f5b-4b41-8d38-333edde65890|ip=192.168.31.183|fr=None|cq=0|cp=3 => 0  T2 stub-fast formula tok=76=rc88//2+32 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1037|2027-01-02 08:16:58|ag=20012|st=1|dur=0|tok=76|rc=88|rf=0|uid=2139125662232367106|rno=0fd92e0a-8076-4776-86a8-16c023252cdf|ip=192.168.31.183|fr=None|cq=0|cp=3 => 0  T2 stub-fast formula tok=76=rc88//2+32 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1038|2027-01-02 08:16:58|ag=20012|st=1|dur=0|tok=76|rc=88|rf=0|uid=2139125662232367106|rno=16c8fb8d-7136-4759-83c7-e340570cb56b|ip=192.168.31.183|fr=None|cq=0|cp=3 => 0  T2 stub-fast formula tok=76=rc88//2+32 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1039|2027-01-02 08:16:59|ag=20012|st=1|dur=0|tok=76|rc=88|rf=0|uid=2139125662232367106|rno=1872e8b2-0b13-4933-9c08-0dae99f76c60|ip=192.168.31.183|fr=None|cq=0|cp=3 => 0  T2 stub-fast formula tok=76=rc88//2+32 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1040|2027-01-02 08:16:59|ag=20012|st=1|dur=0|tok=76|rc=88|rf=0|uid=2139125662232367106|rno=0b4d74ea-f89a-4af7-8331-a01a757f7c65|ip=192.168.31.183|fr=None|cq=0|cp=3 => 0  T2 stub-fast formula tok=76=rc88//2+32 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1041|2027-01-02 08:17:00|ag=20012|st=1|dur=0|tok=76|rc=88|rf=0|uid=2139125662232367106|rno=d5636293-6827-41d7-b346-380df6db6ab3|ip=192.168.31.183|fr=None|cq=0|cp=3 => 0  T2 stub-fast formula tok=76=rc88//2+32 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1042|2027-01-02 08:17:00|ag=20012|st=1|dur=0|tok=76|rc=88|rf=0|uid=2139125662232367106|rno=3c56fdfd-760f-4f11-ab48-e4b988882629|ip=192.168.31.183|fr=None|cq=0|cp=3 => 0  T2 stub-fast formula tok=76=rc88//2+32 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1043|2027-01-02 08:17:00|ag=20012|st=1|dur=0|tok=76|rc=88|rf=0|uid=2139125662232367106|rno=cb4b2dd2-8d82-42e8-bd2f-68befea5af5b|ip=192.168.31.183|fr=None|cq=0|cp=3 => 0  T2 stub-fast formula tok=76=rc88//2+32 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1044|2027-01-02 08:17:01|ag=20012|st=1|dur=0|tok=76|rc=88|rf=0|uid=2139125662232367106|rno=744aa6cd-ff69-4103-b145-b4e6c76c7f55|ip=192.168.31.183|fr=None|cq=0|cp=3 => 0  T2 stub-fast formula tok=76=rc88//2+32 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1045|2027-01-02 08:17:01|ag=20012|st=1|dur=0|tok=76|rc=88|rf=0|uid=2139125662232367106|rno=2af04433-fdfd-465b-8434-0cfc4df2ea50|ip=192.168.31.183|fr=None|cq=0|cp=3 => 0  T2 stub-fast formula tok=76=rc88//2+32 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1046|2027-01-02 08:17:02|ag=20012|st=1|dur=0|tok=76|rc=88|rf=0|uid=2139125662232367106|rno=aaab114f-f62c-4338-9787-9c7d477b472b|ip=192.168.31.183|fr=None|cq=0|cp=3 => 0  T2 stub-fast formula tok=76=rc88//2+32 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1047|2027-01-02 08:19:28|ag=20004|st=1|dur=0|tok=76|rc=89|rf=0|uid=2139125662232367106|rno=7a78ed9b-d82a-4116-a275-b75af8da6c0c|ip=192.168.31.183|fr=None|cq=1|cp=0 => 0  T2 stub-fast formula tok=76=rc89//2+32 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1048|2027-01-02 08:19:28|ag=20004|st=1|dur=0|tok=76|rc=89|rf=0|uid=2139125662232367106|rno=19bf2b2f-2f9f-4748-9a31-a4685fa7a94c|ip=192.168.31.183|fr=None|cq=1|cp=0 => 0  T2 stub-fast formula tok=76=rc89//2+32 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1049|2027-01-02 08:19:29|ag=20004|st=1|dur=0|tok=76|rc=89|rf=0|uid=2139125662232367106|rno=d73ce899-dc59-4de1-a26e-8f77f143a71e|ip=192.168.31.183|fr=None|cq=1|cp=0 => 0  T2 stub-fast formula tok=76=rc89//2+32 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1050|2027-01-02 08:19:29|ag=20004|st=1|dur=0|tok=76|rc=89|rf=0|uid=2139125662232367106|rno=9d3446d8-18e3-4cda-91ba-02dcef083023|ip=192.168.31.183|fr=None|cq=1|cp=0 => 0  T2 stub-fast formula tok=76=rc89//2+32 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1051|2027-01-02 08:19:29|ag=20004|st=1|dur=0|tok=76|rc=89|rf=0|uid=2139125662232367106|rno=9f230f50-7f63-4515-8582-640fe7f54a37|ip=192.168.31.183|fr=None|cq=1|cp=0 => 0  T2 stub-fast formula tok=76=rc89//2+32 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1052|2027-01-02 08:19:30|ag=20004|st=1|dur=0|tok=76|rc=89|rf=0|uid=2139125662232367106|rno=9ebc4da2-0a80-4664-80a7-c7c90435184b|ip=192.168.31.183|fr=None|cq=0|cp=8 => 0  T2 stub-fast formula tok=76=rc89//2+32 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1053|2027-01-02 08:19:30|ag=20004|st=1|dur=0|tok=76|rc=89|rf=0|uid=2139125662232367106|rno=731099bd-7209-4b36-96aa-5aa5facf3ec7|ip=192.168.31.183|fr=None|cq=0|cp=8 => 0  T2 stub-fast formula tok=76=rc89//2+32 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1054|2027-01-02 08:19:31|ag=20004|st=1|dur=0|tok=76|rc=89|rf=0|uid=2139125662232367106|rno=d64eab4c-e7b4-4649-8ce2-5992ad57e865|ip=192.168.31.183|fr=None|cq=0|cp=8 => 0  T2 stub-fast formula tok=76=rc89//2+32 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1055|2027-01-02 08:19:31|ag=20004|st=1|dur=0|tok=76|rc=89|rf=0|uid=2139125662232367106|rno=266400ab-f369-45ff-9aa8-3e8cc4193d2d|ip=192.168.31.183|fr=None|cq=0|cp=8 => 0  T2 stub-fast formula tok=76=rc89//2+32 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1056|2027-01-02 08:19:31|ag=20004|st=1|dur=0|tok=76|rc=89|rf=0|uid=2139125662232367106|rno=3a56fc43-d935-45b8-9967-46b2b90d4e64|ip=192.168.31.183|fr=None|cq=0|cp=8 => 0  T2 stub-fast formula tok=76=rc89//2+32 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1057|2027-01-02 08:19:32|ag=20004|st=1|dur=0|tok=76|rc=89|rf=0|uid=2139125662232367106|rno=65a2772d-ca2e-463c-be17-f5e97639bd39|ip=192.168.31.183|fr=None|cq=0|cp=8 => 0  T2 stub-fast formula tok=76=rc89//2+32 || ledger=None(line None,NOT-IN-LEDGER) || OK-NOT-LISTED(zero)
+1058|2027-01-02 11:09:06|ag=20012|st=1|dur=28175|tok=1873|rc=5358|rf=0|uid=2139197255289700353|rno=18235544-ebc9-4291-b6bd-6c6c7122858a|ip=192.168.31.183|fr=None|cq=1|cp=0 => 1  real success dur=28175 tok=1873 rc=5358 || ledger=1(line 120,zhuiji-table) || OK
+1059|2027-01-02 11:40:03|ag=20017|st=1|dur=26668|tok=2062|rc=3772|rf=0|uid=2139205041201381378|rno=35c5a565-5038-42f4-8992-5b641b265136|ip=192.168.31.183|fr=None|cq=1|cp=0 => 1  real success dur=26668 tok=2062 rc=3772 || ledger=1(line 121,zhuiji-table) || OK
+1060|2027-01-02 11:40:32|ag=20017|st=1|dur=25208|tok=2002|rc=3537|rf=0|uid=2139205041201381378|rno=574f2674-587b-47a1-a316-d1737f75b922|ip=192.168.31.183|fr=None|cq=1|cp=0 => 1  real success dur=25208 tok=2002 rc=3537 || ledger=1(line 122,zhuiji-table) || OK
+1061|2027-01-02 11:40:59|ag=20017|st=1|dur=25372|tok=2040|rc=3735|rf=0|uid=2139205041201381378|rno=3de1ddc4-32dd-41d8-a8ab-ef0c6117d572|ip=192.168.31.183|fr=None|cq=0|cp=6 => 1  real success dur=25372 tok=2040 rc=3735 || ledger=1(line 123,zhuiji-table) || OK
+1062|2027-01-02 11:41:27|ag=20012|st=2|dur=2082|tok=NULL|rc=0|rf=1|uid=2139205041201381378|rno=820876ae-1cb6-47e3-a108-c9fefa849ba3|ip=192.168.31.183|fr=已取消调用|cq=1|cp=0 => 1  cancelled, strict count-1 (dispatch ambiguity resolved high) || ledger=1(line 124,zhuiji-table) || OK
+1063|2027-01-02 11:42:42|ag=20003|st=1|dur=15263|tok=1478|rc=2642|rf=0|uid=2139205712529096705|rno=0d5cbcb0-2869-4396-9b83-84677cfcc590|ip=192.168.31.183|fr=None|cq=0|cp=0 => 1  real success dur=15263 tok=1478 rc=2642 || ledger=1(line 125,zhuiji-table) || OK
+1064|2027-01-02 11:48:33|ag=20001|st=1|dur=21035|tok=1734|rc=3189|rf=0|uid=2139205827952148481|rno=1167a22b-e684-4060-915c-d73b5ebea008|ip=192.168.31.114|fr=None|cq=1|cp=0 => 1  real success dur=21035 tok=1734 rc=3189 || ledger=1(line 126,zhuiji-table) || OK
+1065|2027-01-02 12:40:19|ag=20012|st=1|dur=18915|tok=1743|rc=4907|rf=0|uid=2139220203580964866|rno=8421d853-7396-41e6-b82f-0ff5927f353c|ip=192.168.31.183|fr=None|cq=1|cp=0 => 1  real success dur=18915 tok=1743 rc=4907 || ledger=1(line 127,zhuiji-table) || OK
+1066|2027-01-02 18:03:15|ag=20021|st=1|dur=3004|tok=215|rc=269|rf=0|uid=2139285971576311809|rno=bd5d48c0-a2c8-41e6-a2ca-b445b9211769|ip=192.168.31.183|fr=None|cq=1|cp=0 => 1  real success dur=3004 tok=215 rc=269 || ledger=1(line 87,section-bullet) || OK
+1067|2027-01-02 18:03:23|ag=20021|st=1|dur=3400|tok=221|rc=277|rf=0|uid=2139285971576311809|rno=555c3dd6-e2d6-432a-9c2d-026878cdabd1|ip=192.168.31.183|fr=None|cq=1|cp=0 => 1  real success dur=3400 tok=221 rc=277 || ledger=1(line 87,section-bullet) || OK
+1068|2027-01-02 18:43:50|ag=20010|st=2|dur=305|tok=NULL|rc=0|rf=1|uid=2139285971576311809|rno=qa1-f2-f11-1798886630017|ip=192.168.31.183|fr=模型调用失败|cq=1|cp=0 => BAND[0,1] dur=305 ms: cannot exclude post-dispatch fast-fail from DB side || ledger=0(line 96,section-bullet) || BAND-COMPATIBLE
+1069|2027-01-02 18:48:03|ag=20010|st=2|dur=144|tok=NULL|rc=0|rf=1|uid=2139285971576311809|rno=qa1-f2-f11x-1798886882397|ip=192.168.31.183|fr=模型调用失败|cq=1|cp=0 => BAND[0,1] dur=144 ms: cannot exclude post-dispatch fast-fail from DB side || ledger=0(line 96,section-bullet) || BAND-COMPATIBLE
+1070|2027-01-02 18:48:39|ag=20010|st=2|dur=0|tok=NULL|rc=0|rf=1|uid=2139285971576311809|rno=qa1-f2-f18-1798886918330|ip=192.168.31.183|fr=模型调用失败|cq=1|cp=0 => 0  dur=0 structurally excludes HTTP round-trip || ledger=0(line 96,section-bullet) || OK
+1071|2027-01-02 18:49:21|ag=20010|st=2|dur=0|tok=NULL|rc=0|rf=1|uid=2139285971576311809|rno=qa1-f2-f18-1798886960569|ip=192.168.31.183|fr=模型调用失败|cq=1|cp=0 => 0  dur=0 structurally excludes HTTP round-trip || ledger=0(line 96,section-bullet) || OK
+1072|2027-01-02 18:49:27|ag=20021|st=3|dur=120512|tok=NULL|rc=0|rf=1|uid=2139300737623629826|rno=ab174e18-e3cc-4620-99a9-4fa4c5023033|ip=192.168.31.183|fr=模型响应超时|cq=1|cp=0 => 0  T1 stub-slow band [120500,120620] eps=512 || ledger=0(line 95,section-bullet) || OK
+1073|2027-01-02 18:50:33|ag=20010|st=1|dur=8611|tok=NULL|rc=337|rf=0|uid=2139285971576311809|rno=qa1-ro-bailian-1798887033265|ip=192.168.31.183|fr=None|cq=1|cp=0 => 1  real success dur=8611 tok=NULL rc=337 [T2 skipped: total_tokens NULL precondition] || ledger=1(line 94,section-bullet) || OK
+
+---- SPOT CHECKS ----
+1072 user_id = 2139300737623629826 (zhao feiyan seq=516/557 claims ...826; PM asked this diff to print it)
+1068/1069 uncertainty band +0..+1 each (total +0..+2); guardrail stays 26 (PM seq=541/550/581).
+1068-1071 count-0 basis (CONVERGED, no dual-record): '赵飞燕属主执行件／并行会话窗发起（与 1073 同格）'
+  per PM seq=581 si adopting zhao feiyan seq=557 wu; file-verified at ledger@f0e8f3a:145
+  (zhao feiyan seq=567/585 first-hand git show). Evidence grade = 发起件/形态, NOT initiator-firsthand.
+  user_id of the four rows printed above (…809, not her fixture).
+Q-D note (zhao feiyan seq=585 er, withdrawal accepted): 1072 is agent 20021 not 20010; 20010 at 18:50
+  has only 1073 (8611 ms SUCCESS row) => no DB row can evidence either side of OBS-AGENTSAVE-NOPERSIST-01.
+  Re-verification window (PM seq=590 er): next 20010 timeout row -- 600-band with ext still 120 = cache-live
+  +no-persist positive evidence (branch A); 120-band = admin save no-op/display-only (branch B). Zero invoke cost.
+
+---- DIFF (DB verdict vs PARSED ledger) ----
+DB-side definite counted: 21; band rows: [1068, 1069]; +5 probes (initiator self-report, no DB rows) = 26..28
+ledger expected DB counted: 21; stated total 26/500
+missing (expected but DB not counted/band): NONE
+extra (DB counted but ledger 0/absent): NONE
+per-row mismatches: NONE
+rows beyond 1073 (new since prior export): NONE
+fallback-high rows needing PM review: NONE
+DIFF RESULT: EMPTY - parsed ledger matches DB side, safe to finalize
