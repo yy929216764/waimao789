@@ -69,7 +69,7 @@
 | `activeFilters`（新） | `.active-filters` → `.active-filter`（逐项摘除）＋`.active-filter-reset`「清除全部筛选」 | :519–:527，仅智能体侧；工具箱按原型把已选口径拼进 `.catalog-count`（:297/:655） | 已对齐 |
 | `catalogShell` | `.catalog-layout`（×2，每 Tab 一壳）→ `section.catalog-main` → `.catalog-bar`/`.catalog-count`/`.catalog-bar-right` | :457/:600 → :508/:652 → :509/:510/:511（工具箱 `.catalog-bar-note` :658） | 已对齐（`.container` 页根唯一 ✓；`catalog-bar-right/-note` 为工程显式子位，貂蝉 R1.3 对表） |
 | `itemsEmpty` | 栅格容器内 `div.empty-state`（**同容器 `grid-column:1/-1` 挂法，client.css:413 实测对齐——样式 :972–975**）→ `.empty-ico`＋`h3` 两态＋`p`＋`RouterLink.btn.btn-ghost.btn-sm` | agents :548–556 / toolbox :678–686 | 已对齐（**空态不带 listitem，位于 `role="list"` 子树内**——读屏对 list 内非 owned 子元素的呈现存在解释差，R1.3 实测前 QA 不断空态内部件的无障碍呈现，只断文案/可达/可点） |
-| `itemsSearchBox` | `.search-box`（`form[role="search"]`，`:placeholder/:aria-label` 随 Tab 切换） | :441（页头一枚，非两 Tab 各一） | 已对齐（形态注记） |
+| `itemsSearchBox` | `.search-box`（`form[role="search"]`，`:placeholder/:aria-label` 随 Tab 切换） | :441（页头一枚，非两 Tab 各一） | 已对齐（形态注记）；**v1.1.21 作用域注记（PM seq=500【三】裁「值不改、注记由我定」）**：断言/取词**页面内须 scope 到 `.page-head-row`**——`:452` `</header>` 后 `:454` 才开 `[role="tabpanel"]`，搜索框是 tabpanel 的**兄弟非后代**（原型 `app.js:892/:977`），`[role="tabpanel"] .search-box` 命中 0＝假红（黄飞鸿 seq=435 §一；消费侧已随 v4.6 `be4ef03` 落 `.page-head-row .search-box input`） |
 | `listFoot` / `footCount` | `.list-foot` / `.foot-count` | :588/:589（agents）· :710/:711（toolbox，尾带「目录共 N 项」） | 已对齐（**`.foot-count`＝工程名·已注记（v1.1.20，黄飞鸿 seq=435 §五.1）**：语义＝分页进度「已加载 X / Y」，与原型 `.catalog-count`（结果总数）是两个概念——不按同名偏离判、也不要求改名） |
 | ~~`chipOn`~~ / ~~`itemsSkeletonGrid`~~ | ~~`.chip.on`~~ / ~~独立骨架容器 `aria-label="加载中"`~~ | **本笔起死锚**：chip 系全部改 `filter-opt`；骨架改同容器 `.skeleton` 行＋`aria-busy="true"` | **退役（v1.1.13）** |
 
@@ -106,17 +106,17 @@
 | fixture 键（建议） | 选择器 | 实码位置（`pages/HomeView.vue`） | 备注 |
 |---|---|---|---|
 | `heroRoot` | `section.portal-hero` | :85 | 首页 Hero 区根 |
-| `heroLayout` | `.hero-layout`（失败态加 `.no-news`） | :87/:88（样式 :290/:296） | ≤980 单列（:915 块）；`min-width:0` 在 :301 |
-| `heroNotice` / `heroNoticeText` | `.hero-notice` / `.hero-notice-text` | :89/:91（样式 :304/:325 `nowrap`） | **`announcement.enabled=false` 时整节点不渲染（`v-if`）——缺席≠缺陷**；胶囊在位即 UI-R1.2-01 的触发态，390 横滚判据必须在公告实际渲染的数据态下测（UI-R1.1-06 与 UI-R1.2-01 合并关闭口径） |
-| `heroSearch` | `form.hero-search[role="search"]`（内含 `input.hero-input[aria-label="搜索全站内容"]`） | :94/:96–102（样式 :375） | 提交跳 `#/search?q=`；宽 **680px**，`@media(min-width:1600px)` 升 **760px**（`04` §2） |
-| `heroTrending` | `.hero-trending`（仅 `hotKeywords.length` 渲染，词块为**无类名 `button`**，按子元素定位） | :105–107 | 热词按钮进搜索 |
-| `heroNewsPanel` | `aside.hero-news`（三态同位：`.hero-news-skeleton` aria-label=加载中 :111 / aria-label=资讯未加载 :118 / aria-label=`资讯精选`\|`为你推荐` :125） | :111/:118/:125 | `mode==='recommend'`→「为你推荐」，否则「资讯精选」（:30） |
-| `panelEmpty` | `.panel-empty` | :119/:131（样式 :443/:457） | 面板级空/降级，**不阻断整页**；非 `.empty-state` 体系，勿混用 |
-| `heroLead` | `.hero-lead`（子结构 `-top` :138 / `-foot` :144 / `-go` :146） | :137 | 头条卡，挂 `categoryColorClass(channelCode)` 的 `.cat-*` 分类色 |
+| `heroLayout` | `.hero-layout`（失败态加 `.no-news`） | :87/:88（样式 :290/:296） | ≤980 单列（:924 块，v1.1.21 起该块含原型 hero 移动档覆盖层）；`min-width:0` 在 :301 |
+| `heroNotice` / `heroNoticeText` | `.hero-notice` / `.hero-notice-text` | :89/:91（样式 :304/:325 `nowrap`） | **`announcement.enabled=false` 时整节点不渲染（`v-if`）——缺席≠缺陷**；胶囊在位即 UI-R1.2-01 的触发态，390 横滚判据必须在公告实际渲染的数据态下测（UI-R1.1-06 与 UI-R1.2-01 合并关闭口径）；v1.1.21 补原型 ≤640 缩档（`client.css:911–:913` mb16/ico23/text12.5） |
+| `heroSearch` | `form.hero-search[role="search"]`（内含 `input.hero-input[aria-label="搜索全站内容"]`） | :94/:96–102（样式 :351/:371） | 提交跳 `#/search?q=`；宽 **680px**，`@media(min-width:1600px)` 升 **760px**（`04` §2）；**v1.1.21 补原型移动档**：≤980 `max-width:100%`（`client.css:291`）、≤768 高 52/内件 42（`:311–:314`） |
+| `heroTrending` | `.hero-trending`（仅 `hotKeywords.length` 渲染，词块为**无类名 `button`**，按子元素定位） | :105–107 | 热词按钮进搜索；**v1.1.21／UI-R1.3-04 收口**：≤768 补原型横滚三件套（`client.css:314–:316` `nowrap`＋`overflow-x:auto`＋`flex:none` 子项）——**档位是 ≤768 不是 ≤980**（貂蝉 seq=504 §三 自纠在案），只补 nowrap 不补 `flex:none` 横滚距离不对 |
+| `heroNewsPanel` | `aside.hero-news`（三态同位：`.hero-news-skeleton` aria-label=加载中 :111 / aria-label=资讯未加载 :118 / aria-label=`资讯精选`\|`为你推荐` :125） | :111/:118/:125（样式 :407/:420） | `mode==='recommend'`→「为你推荐」，否则「资讯精选」（:30）；**v1.1.21／UI-R1.3-03**：head `margin-bottom` 12→**8**、h2 补 `line-height:1.3`、list `gap` 2→**0**（↔ `client.css:147/:148/:162` 基线未注记偏差本笔对齐）；≤768 补原型缩档（`:301/:302/:305/:306`） |
+| `panelEmpty` | `.panel-empty` | :119/:131（样式 :445/:454） | 面板级空/降级，**不阻断整页**；非 `.empty-state` 体系，勿混用 |
+| `heroLead` | `.hero-lead`（子结构 `-top` :138 / `-foot` :144 / `-go` :146） | :137（样式 :458） | 头条卡，挂 `categoryColorClass(channelCode)` 的 `.cat-*` 分类色；**v1.1.21 形态注记（本笔新补账，貂蝉判 P3 面）**：桌面档实现为圆角软底卡 vs 原型通栏 `border-bottom` 平形（`client.css:153`）＝**此前未注记偏离**，高度等值（1440 实测 164 vs 163）暂不判缺陷；≤768 档已随 UI-R1.3-03 改平（padding `6px 0 11px`＋border-bottom＋透明方角 ↔ `client.css:303/:304`） |
 | `heroNewsItem` | `.hero-news-item`（`-dot`/-meta/-go 子位） | :153/:157/:160/:162 | 副列表条，`RouterLink` → `/content/:id` |
 | `homeSection` | `section.home-section`（`.home-courses` :238） | :171/:181/:210/:238/:265 | 四块共用头 `.home-head`；`total` 链接文案「全部 N 个/门」 |
-| `homeAiCard` | `.ai-grid > li > .ai-card`（`.ai-badge.free`/`.brand`、`.ai-price.free`） | :187–201 | 首页「AI 工具」精选卡。按 `docs/ui/04` §7.4 裁定 2 更正（v1.1.11）：首页用原型名 `.ai-grid`/`.ai-card`（`client.css:216/217`），`#/items` 智能体 Tab 用原型名 **`.tool-grid`/`.tool-card`**（`client.css:391/393`）；两者都是原型名、服务不同概念。现网 `#/items` 的 `.agent-card`（:57）是**新造名**，待黄飞鸿改名笔落地后由 v1.1.10 重钉，不作 canonical。 |
-| `quickGrid` / `quickLink` | `.quick-grid` / a.quick-link（`.nav-mono` logo 位） | 模板 :216/:218/:226；样式基线 :622 **恒 5 列**（**v1.1.19／UI-R1.3-01 修复**：删 1180=4、980=3、768=2 三段列数媒体覆盖——原型 `client.css:206` 全文件无 quick-grid 列数规则，`:267/:321` 只改 gap，`≤1260 gap:10` 现位 :902、`≤768 gap:8` 现位 :943 已随笔补对齐） | 站点快捷；**列数断言自此不分档**（1920→390 恒 5，10 条入口恒两行） |
+| `homeAiCard` | `.ai-grid > li > .ai-card`（`.ai-badge.free`/`.brand`、`.ai-price.free`） | :187–201 | 首页「AI 工具」精选卡。按 `docs/ui/04` §7.4 裁定 2 更正（v1.1.11）：首页用原型名 `.ai-grid`/`.ai-card`（`client.css:216/217`），`#/items` 智能体 Tab 用原型名 **`.tool-grid`/`.tool-card`**（`client.css:391/393`）；两者都是原型名、服务不同概念。现网 `#/items` 的 `.agent-card`（:57）是**新造名**，待黄飞鸿改名笔落地后由 v1.1.10 重钉，不作 canonical。**列档（v1.1.21／UI-R1.3-05 收口）**：4 → ≤1180 **2** → ≤640 **1**（`client.css:283/:295/:336`；实现原 ≤768 即 1 列系自创，已推回 ≤640），≤768 `gap:12`（`:325`） |
+| `quickGrid` / `quickLink` | `.quick-grid` / a.quick-link（`.nav-mono` logo 位） | 模板 :216/:218/:226；样式基线 :622 **恒 5 列**（**v1.1.19／UI-R1.3-01 修复**：删 1180=4、980=3、768=2 三段列数媒体覆盖——原型 `client.css:206` 全文件无 quick-grid 列数规则，`:267/:321` 只改 gap，`≤1260 gap:10` 现位 :903、`≤768 gap:8` 现位 :1027（v1.1.21 行号重锚，媒体块扩容所致）） | 站点快捷；**列数断言自此不分档**（1920→390 恒 5，10 条入口恒两行） |
 | `courseCardHome` | `.course-grid > li > .course-card` | :244–246 | Home 课程卡（`LEVEL_CAT` 分类色 :245） |
 | `homeFail` | `.fail-state`（h2「首页内容暂时加载不出来」:269） | :267–274 | 整页失败态 + 重试 |
 

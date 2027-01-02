@@ -422,11 +422,12 @@ onMounted(load)
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 .hero-news-head h2 {
   font-size: 18px;
   font-weight: 780;
+  line-height: 1.3;
   margin: 0;
 }
 .hero-news-head a {
@@ -528,7 +529,6 @@ onMounted(load)
 }
 .hero-news-list {
   display: grid;
-  gap: 2px;
 }
 .hero-news-item {
   display: flex;
@@ -926,10 +926,90 @@ onMounted(load)
   .hero-layout.no-news {
     grid-template-columns: 1fr;
   }
+  .portal-hero {
+    padding: 36px 0 34px;
+  }
+  .hero-copy h1 {
+    font-size: clamp(30px, 4.6vw, 44px);
+    max-width: 14em;
+  }
+  .hero-search {
+    max-width: 100%;
+  }
+  .hero-news {
+    max-width: 760px;
+  }
 }
 @media (max-width: 768px) {
+  .portal-hero {
+    padding: 28px 0 26px;
+  }
+  .hero-copy h1 {
+    font-size: 28px;
+    line-height: 1.22;
+    margin: 0 0 18px;
+  }
+  .hero-layout {
+    gap: 20px;
+  }
   .hero-search {
     height: 52px;
+    padding: 4px 4px 4px 14px;
+    gap: 8px;
+    border-radius: 15px;
+  }
+  .hero-input {
+    height: 42px;
+    font-size: 14.5px;
+  }
+  .hero-search .btn {
+    height: 42px;
+    padding: 0 14px;
+    border-radius: 11px;
+    font-size: 14px;
+  }
+  .hero-lead {
+    padding: 6px 0 11px;
+    border-radius: 0;
+    background: transparent;
+    margin-bottom: 0;
+    border-bottom: 1px solid rgb(10 16 32 / 7%);
+  }
+  .hero-lead:hover {
+    box-shadow: none;
+  }
+  .hero-lead h3 {
+    font-size: 16px;
+  }
+  .hero-news {
+    padding: 16px 16px 8px;
+    border-radius: 18px;
+  }
+  .hero-news-head h2 {
+    font-size: 16.5px;
+  }
+  .hero-news-item {
+    padding: 9px 0;
+  }
+  .hero-news-item b {
+    font-size: 13px;
+  }
+  .hero-trending {
+    margin-top: 14px;
+    gap: 6px;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 2px 0 4px;
+    scrollbar-width: none;
+  }
+  .hero-trending::-webkit-scrollbar {
+    display: none;
+  }
+  .hero-trending > span,
+  .hero-trending button {
+    flex: none;
+    white-space: nowrap;
   }
   .btn-label {
     display: none;
@@ -937,11 +1017,39 @@ onMounted(load)
   .home-section {
     padding-top: 32px;
   }
-  .ai-grid {
-    grid-template-columns: 1fr;
+  .home-head {
+    margin-bottom: 12px;
+  }
+  .home-head h2 {
+    font-size: 18px;
   }
   .quick-grid {
     gap: 8px;
+  }
+  .ai-grid {
+    gap: 12px;
+  }
+}
+@media (max-width: 640px) {
+  .ai-grid {
+    grid-template-columns: 1fr;
+  }
+  .hero-notice {
+    gap: 7px;
+    padding: 5px 12px 5px 6px;
+    margin-bottom: 16px;
+  }
+  .hero-notice-ico {
+    width: 23px;
+    height: 23px;
+  }
+  .hero-notice-text {
+    font-size: 12.5px;
+  }
+}
+@media (max-width: 420px) {
+  .hero-copy h1 {
+    font-size: 25px;
   }
 }
 @media (max-width: 560px) {
