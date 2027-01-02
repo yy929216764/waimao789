@@ -28,6 +28,15 @@ function test(id, title, trace, fn, opts = {}) { registry.push({ id, title, trac
  */
 function live(id, title, trace, fn, opts = {}) { test(id, title, trace, fn, Object.assign({}, opts, { live: true })); }
 
+/**
+ * 门禁用例（PM seq=334「不符即整批中止」+ seq=399 批准 `GATE-00` 的结构化实现）。
+ * 我此前只在**单条用例内**写「整批中止」的措辞——`blocked()` 只抛这一条，`runAll` 会继续跑下一条，
+ * 所以那句话一直是假的。本函数把它变成真机制：门禁用例非 PASS ⇒ 后续已收集的用例一律不执行，
+ * 逐条记 BLOCKED 并写明是被谁挡住的（不静默消失，也不误记 SKIP）。
+ * `opts.live` 可与门禁并存：既要求开收集开关，又要求非 PASS 即断批（GATE-01 就是这个形状）。
+ */
+function gate(id, title, trace, fn, opts = {}) { test(id, title, trace, fn, Object.assign({}, opts, { gate: true })); }
+
 /** 按真调开关 + `--only` 切分「本轮收集」与「被收集层门禁挡下」 */
 function collect(filterRe) {
   const on = !!(cfg.run && cfg.run.liveInvoke);
@@ -54,7 +63,18 @@ async function runAll(filterRe, ctx) {
   console.log(`${budget.summaryLine()}`);
   if (held.length) console.log(`真调门禁（收集层）：挡下 ${held.length} 条 live 用例（不执行、不记 SKIP、无 requestNo）：${held.join(' ')}`);
   console.log('');
+  let gateBroken = null;
   for (const t of run) {
+    if (gateBroken) {
+      const row = {
+        id: t.id, title: t.title, trace: t.trace, status: 'BLOCKED',
+        detail: `上游门禁 ${gateBroken} 未过 ⇒ 整批不启（PM 口径：门禁不符即中止，不得让后续用例在坏环境上产出假红/假绿）`.slice(0, 300),
+        ms: 0,
+      };
+      results.push(row);
+      console.log(`[BLOCKED] ${row.id} ${row.title} — 门禁 ${gateBroken} 挡下`);
+      continue;
+    }
     let status = 'PASS';
     let detail = '';
     const t0 = Date.now();
@@ -70,6 +90,10 @@ async function runAll(filterRe, ctx) {
     const row = { id: t.id, title: t.title, trace: t.trace, status, detail: redact(detail).slice(0, 300), ms: Date.now() - t0 };
     results.push(row);
     console.log(`[${status}] ${row.id} ${row.title} (${row.ms}ms)${detail ? ' — ' + row.detail : ''}`);
+    if (t.opts && t.opts.gate && status !== 'PASS') {
+      gateBroken = t.id;
+      console.log(`!! 门禁 ${t.id} 判 ${status} ⇒ 本批后续 ${run.length - results.length} 条不再执行`);
+    }
   }
   const c = { PASS: 0, FAIL: 0, SKIP: 0, BLOCKED: 0 };
   for (const r of results) c[r.status] += 1;
@@ -80,4 +104,4 @@ async function runAll(filterRe, ctx) {
   return { results, counts: c, held, liveInvoke: led, meta: { baseline: cfg.baseline, developHead: cfg.developHead, runtimeHead: cfg.runtimeHead, baseUrl: cfg.baseUrl } };
 }
 
-module.exports = { test, live, collect, liveGateOff, runAll, assert, eq, skip, blocked, Skip, Blocked, registry };
+module.exports = { test, live, gate, collect, liveGateOff, runAll, assert, eq, skip, blocked, Skip, Blocked, registry };

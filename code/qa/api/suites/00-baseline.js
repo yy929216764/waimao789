@@ -1,7 +1,29 @@
 // 套件 00：环境基线探测（派单口径：/auth/code 为验证码端点、无 /captchaImage、/actuator/health 不作健康检查）
 'use strict';
 const http = require('../lib/http');
-const { test, assert, blocked } = require('../lib/testkit');
+const { test, gate, assert, blocked } = require('../lib/testkit');
+
+/**
+ * GATE-00（PM seq=399 批准的整批第一条，零额度、纯只读）：
+ * 现网事故形态是「进程活着、鉴权链正常，但**凡触库的请求全 500**」（6039@8d9b7b9，赵飞燕 seq=395 五，
+ * readmark 2027-01-02T10:05:22Z–10:06:09Z 三次采样）。这种坏态下若照常开跑，81 例会在触库处成批
+ * 拿到 500 —— 既不是 PASS 也不是可归因的 FAIL，只会被读成产品回归（`DEF-RO-RESET-01` 正是同一族：
+ * 基线 `chat_model` 缺 `del_flag` 列而计数 SQL 带该谓词）。所以门禁必须排在**任何触库用例之前**，
+ * 且落在套件 00（`run.js` 按文件名序装载 ⇒ 本条是全批第一条被执行的登记用例）。
+ * 选靶：`GET /portal/public/agents` 是契约 §3.13 的公开只读列表，无鉴权、不落库写、不建号、不占额度，
+ * 且它必须读 `portal_agent*` ⇒ 一次请求同时验「HTTP 层活着」与「数据源+门户表可用」。
+ */
+gate('GATE-00', '环境冒烟（整批第一条，零额度）：公开只读列表必须 200+code=200，否则判触库通路不可用、整批不启', 'contracts/02 §3.13 · PM seq=399 批准 · 6039 触库全 500 事故 seq=395 五', async () => {
+  const r = await http.get('/portal/public/agents?pageSize=1');
+  if (!r.r) blocked(`门户公开列表非 JSON/不可达：HTTP ${r.http}（环境门禁，非产品缺陷）`);
+  if (r.r.code !== 200) {
+    blocked(`触库通路不可用：GET /portal/public/agents → HTTP ${r.http} code=${r.r.code} msg=${r.r.msg}`
+      + `｜**本条不判红**（按 PM 口径环境阻塞记 BLOCKED），但这枚 500 本身要报 PM 立案——`
+      + `鉴权链正常（无 token 应回 401）而公开读回 500 ⇒ 数据源/表结构问题，非用例问题`);
+  }
+  const rows = (r.r.rows || (r.r.data && r.r.data.rows) || []);
+  return `HTTP ${r.http} code=200 rows=${rows.length} total=${r.r.total != null ? r.r.total : '-'}`;
+});
 
 test('ENV-01', 'GET /auth/code 返回 captchaEnabled=false', '派单口径 · WP-00c 实测 · docs/09 §2', async () => {
   const r = await http.get('/auth/code');

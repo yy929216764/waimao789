@@ -4,9 +4,23 @@ const fs = require('fs');
 const path = require('path');
 const http = require('./http');
 const { cfg } = require('./config');
+const { Blocked } = require('./errors');
 
 // 夹具账号落位（仅本机，.gitignore:63 的 .local-creds/ 已忽略，绝不出现在仓库/群消息/文档 —— 红线 C6）
-const FIXTURE_FILE = path.join(__dirname, '..', '..', '..', '..', '.local-creds', 'portal-fixture.json');
+const FIXTURE_DIR = path.join(__dirname, '..', '..', '..', '..', '.local-creds');
+const FIXTURE_LEGACY = path.join(FIXTURE_DIR, 'portal-fixture.json');
+
+/**
+ * PM seq=399 批准的修法①：**夹具凭据按会话分文件**。
+ * 事故形态（赵飞燕 seq=395 六.2）：同机并行写者把 `portal-fixture.json` 覆盖成自己的账号，
+ * 于是本会话「复用夹具」复用到的是**别人的属主**；一旦登录失败又触发下面的静默新建，
+ * 上一批 invocation 的 §5.5 逐 id 侧证就永久不可回查（属主换了，行还在但读不到）。
+ * `QA1_SESSION_ID` 缺省落 `default`，读时兼容旧名（见 `fixtureRead`），写时只写自己这一份。
+ */
+function fixtureFile() {
+  const tag = String(process.env.QA1_SESSION_ID || 'default').replace(/[^A-Za-z0-9_.-]/g, '').slice(0, 40) || 'default';
+  return path.join(FIXTURE_DIR, `portal-fixture-${tag}.json`);
+}
 
 let seq = 0;
 let nonce = null;
@@ -56,6 +70,17 @@ async function portalFixture() {
       sharedAccount = { email: cached.email, password: cached.password, token: lg.r.data.access_token, reused: true };
       return sharedAccount;
     }
+    // PM seq=399 批准的修法②：**缓存夹具登录失败一律 BLOCKED，禁止静默新建**。
+    // 原逻辑「登录失败 → 换号重试 → 落盘覆盖」= 失败即自动改身份：账面看起来一切正常，
+    // 但属主已经换了，上一批 invocation / 额度行 / 积分流水在 QA 这一侧永久不可复核。
+    // 这与「不带 stubScenario 静默打真实网关」是同一味药，只是这里烧的是可追溯性而不是额度。
+    const why = lg && lg.r ? `code=${lg.r.code} msg=${String(lg.r.msg).slice(0, 60)}` : `HTTP ${lg && lg.http}`;
+    const envish = lg && lg.r && /系统异常|数据|连接|超时/.test(String(lg.r.msg || ''));
+    throw new Blocked(`缓存夹具登录失败（**已按纪律停止，未新建账号、未覆盖凭据文件**）：${why}`
+      + `｜email=${cached.email}｜file=${path.relative(path.join(__dirname, '..', '..', '..', '..'), fixtureFile())}`
+      + (envish
+        ? '｜msg 形如服务端通用异常 ⇒ 先跑 GATE-00 / 确认 6039 触库通路再判，不要动夹具'
+        : '｜若确属口令失效或账号已清理，请人工确认后删该缓存文件再重跑（换属主必须是显式动作，并报 WP-15 挂账）'));
   }
   // ② 新建：命中「该邮箱已注册」按跨进程撞号处理 → 换号重试；限流/其它原因不硬试，照旧抛 BLOCKED
   let msg = '';
@@ -71,27 +96,34 @@ async function portalFixture() {
     msg = r && r.r ? String(r.r.msg) : `HTTP ${r && r.http}`;
     if (!/该邮箱已注册/.test(msg)) break;
   }
-  const err = new Error(/操作过于频繁/.test(msg)
+  const err = new Blocked(/操作过于频繁/.test(msg)
     ? `命中 register IP 限流（10 次/分钟），共享夹具未建成——请等 60s 或与注册类用例错窗复跑`
     : `门户注册夹具不可用（非接口缺失，WP-04 已入库）：${msg}`);
   err.rateLimited = /操作过于频繁/.test(msg);
   throw err;
 }
 
-/** 夹具账号只落本机 .local-creds/（.gitignore:63 已忽略）；写失败不阻断测试，只丢跨进程可复核性 */
+/**
+ * 夹具账号只落本机 .local-creds/（.gitignore:63 已忽略）；写失败不阻断测试，只丢跨进程可复核性。
+ * 读序：本会话文件 → 旧共用文件（只读兼容，**不再回写旧名**，避免继续互相覆盖）。
+ */
 function fixtureRead() {
-  try {
-    const j = JSON.parse(fs.readFileSync(FIXTURE_FILE, 'utf8'));
-    return j && j.email && j.password ? j : null;
-  } catch (e) {
-    return null;
+  for (const f of [fixtureFile(), FIXTURE_LEGACY]) {
+    try {
+      const j = JSON.parse(fs.readFileSync(f, 'utf8'));
+      if (j && j.email && j.password) return j;
+    } catch (e) {
+      // 文件不存在/损坏：继续试下一个来源
+    }
   }
+  return null;
 }
 
 function fixtureWrite(v) {
   try {
-    fs.mkdirSync(path.dirname(FIXTURE_FILE), { recursive: true });
-    fs.writeFileSync(FIXTURE_FILE, JSON.stringify(v));
+    const file = fixtureFile();
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(v));
   } catch (e) {
     console.log(`  [夹具落盘失败，不阻断] ${e.message}`);
   }

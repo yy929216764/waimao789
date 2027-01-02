@@ -29,6 +29,12 @@ const cfg = {
   // `PortalStubChannel:56-59` 睡 `timeoutMs+500` 才回超时，所以「时长 < timeout − 5 s」即判桩未接管。
   // 后端把这个值做成配置（`PortalConstants.CFG_INVOKE_TIMEOUT`），故必须可注入、不得写死。
   invokeTimeoutSeconds: envInt('QA1_INVOKE_TIMEOUT_S', 120),
+  // 幂等重放靶（BE-2 seq=323 二 交付的库侧 `request_no`）：让 IDEM-01 能打在**真实成功样本**上，
+  // 而不是只能复用同进程 INV-01 的产物。UUID 不是凭据（PM 已确认可入报告），故允许注入。
+  replayInvocationId: process.env.QA1_REPLAY_INVOCATION_ID || '',
+  replayRequestNo: process.env.QA1_REPLAY_REQUEST_NO || '',
+  replayAgentId: process.env.QA1_REPLAY_AGENT_ID || '',
+
   liveInvokeBudget: envInt('QA1_LIVE_INVOKE_BUDGET', 100),
   liveStopAt: envInt('QA1_LIVE_STOP_AT', 90),
   liveInvokeUsedBase: envInt('QA1_INVOKE_USED_BASE', 10),
