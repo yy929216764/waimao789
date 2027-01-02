@@ -88,3 +88,11 @@
 - **追记后定版**：已消耗 **19 / 500**（17 历史 + 2 越界）；F14 唯一真调签发**未消耗**（qa1-f2 前缀 invocation=0，20010 未动配置）→ 账面占用 **20 / 500（余 480）**；F14 执行后将为 **21 / 500**。
 - **纪律裁定**：越界属操作失误非恶意，赵飞燕已自报并改纪律（一律 `--only=精确正则`＋按批独立 live 门）；PM 予以记录不另行追责，但**此后任何整轮/旧套件执行必须先经 PM 批准并核对 live 门**；`30-quote-invoke.js` 等旧形态未经 `budget.js reserve()` 不得再触发真调。
 - **环境阻断另记（非真调）**：ENV-RO-F2-01＝114 Redis 被以默认配置重启（protected-mode、无 bind/requirepass）致 6039 全端点 500；PM 已于 114 本机用原 `redis-waimao789.conf` 恢复（bind 0.0.0.0 + requirepass，PID 32228），114 回环与局域网 PING 均 PONG。Redis 内存态清空，QA admin token 需重登。
+
+## F-2 窗闭对账（PM 定版，2027-01-02 18:5x，`docs/07` V3.171）
+
+- **F14 唯一真调已消耗（赵飞燕，PR#69）**：`invocationId=1073`（2027-01-02 18:50:33，agent 20010，status=1 成功，dur=8611ms，request_no=`qa1-ro-baili…`，input_json={"prompt":"易运盈"}，session/message NULL、首 3 免零扣退、退款旗标 0、零密钥 CLEAN）→ **计 1 次**。F13 同 requestNo 重放回放 done 不新增不重扣（幂等成立，不计）。
+- **外部真人面超时追记（PM 核库归因）**：`invocationId=1072`（18:49:27，agent **20021**，status=3 超时，dur=120512ms，request_no=`ab174e18-e3c…` UUID，user≠QA 夹具）→ 真实网关派发至超时，按「status=3 一律计一次」口径**计 1 次**；归属＝**未归属/外部真人面操作**（非 QA 夹具、非本窗签发），登记备查。
+- **守卫前失败行不计**：`1068/1069/1070/1071`（agent 20010，status=2，dur 305/144/0/0ms，request_no=`qa1-f2-*`）为 F11/F18 守卫前失败、未派网关（fail+退回旗标）→ **不计**。
+- **追记后定版**：已消耗 **22 / 500（余 478）**＝17 历史 + 2 越界(1066/1067) + 1 F14(1073) + 1 外部超时(1072)。F14 签发已兑现，无未消耗签发余额。停线红线 ≥450 不变。
+- **缺陷状态（V3.171 派单）**：关闭 DEF-RO-RESET-01(P0)/DEF-RO-XSS-01(P1)/DEF-RO-EVICT-02(P1)/GAP-RO-CFG-EMPTY 保存层；仍开 **DEF-RO-EVICT-01(P1，证据升级：policy >350s 不收敛、sys_config @Cacheable 租户缓存副本未驱逐)**；新开 **DEF-RO-AGENTSAVE-FIELDSWIPE-01(P1，B 态 PUT 不含 fields 致 20010 字段全软删)**；DEF-INV-SSEACCEPT 在 8d9b7b9 表现正常（残留，乔峰核实是否 PR#68 附带修复并补回归）。三项派乔峰 fix2。
