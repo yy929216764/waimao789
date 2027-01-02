@@ -168,7 +168,7 @@ test('TC-B10 不存在资源 → 各页失败态（结构不变量硬断 ＋ 文
   }
 });
 
-test('TC-B11 草稿/下架智能体不可达（详情路由与列表都不出现） @P1 @privilege @blocked', async ({ page }) => {
+test('TC-B11 草稿/下架智能体不可达（详情落 601 失败态 ＋ 上架列表 0 枚） @P1 @privilege', async ({ page }) => {
   // 前置缺锚点就 BLOCKED，不打红也不假绿：`fixtures/seed.ts:9/:11` 的 draft/offline slug 至今是 `TODO-…` 占位。
   const draft = process.env.QA_SEED_AGENT_DRAFT_SLUG ?? SEED.agentDraftSlug;
   const offline = process.env.QA_SEED_AGENT_OFF_SLUG ?? SEED.agentOffSlug;
@@ -176,9 +176,46 @@ test('TC-B11 草稿/下架智能体不可达（详情路由与列表都不出现
 
   for (const slug of [draft, offline]) {
     await page.goto(`/#/item/${encodeURIComponent(slug)}`);
-    await expect(page.locator(SEL.failState).first(), `下架/草稿 agent ${slug} 不该可访问`).toBeVisible({ timeout: 20_000 });
+    const fail = page.locator(SEL.failState).first();
+    await expect(fail, `下架/草稿 agent ${slug} 不该可访问`).toBeVisible({ timeout: 20_000 });
+    // h2 硬断＝601 msg 直透（`PortalPublicServiceImpl:41 MSG_AGENT_GONE` ↔ 契约 `TXT.msgAgentGone`，
+    // 12:29 两枚 slug 一手同值）；**p 只 annotate 不硬断**——`ItemDetailView` 的 p 正挂在 UI-R1.3-08（P2，误导型文案）
+    // 待改清单里，叶问 `a46ee69` 已落 develop 但 5175 仍钉 `ddd9cff`，写死就是把「未部署」当成产品结论。
+    await expect(fail.locator('h2').first(), `${slug} 失败态 h2 非 601 契约串`).toContainText(TXT.msgAgentGone);
+    test.info().annotations.push({
+      type: `B11 详情侧 ${slug}`,
+      description: `h2=「${(await fail.locator('h2').first().innerText()).trim()}」 p=「${(await fail.locator('p').first().innerText().catch(() => '')).replace(/\s+/g, ' ').trim()}」（p 候 UI-R1.3-08）`,
+    });
   }
+  // ★ v4.6.8 改判点（这条是我窗内自抓的**假绿**，不是产品问题）：
+  //   上一版只等 `toolGrid` 可见就断「卡片 0 枚」——而 `div.tool-grid[role="list"]` **在骨架态就存在**，
+  //   12:28 我用独立探针读到的是 `cards=0 / aria-busy="true"`（加载中的 0＝必然 0，判点等于没设）。
+  //   正解＝items-view.spec.ts:73-75 那套 G5 收口：等 `aria-busy="false"` ＋ 已有真实内容行，才有资格断 0。
   await page.goto('/#/items');
-  await expect(page.locator(SEL.toolGrid).first()).toBeVisible({ timeout: 20_000 });
-  await expect(page.locator(`${SEL.toolCard}[href*="${draft}"]`)).toHaveCount(0);
+  const grid = page.locator(SEL.toolGrid).first();
+  await expect(grid, '列表栅格必须存在').toBeVisible({ timeout: 20_000 });
+  await expect(grid, 'B11 读数前 `aria-busy` 必须已落 false（骨架态的 0 枚不算证据）').toHaveAttribute('aria-busy', 'false', { timeout: 25_000 });
+  const cards = page.locator(`${SEL.toolGrid} ${SEL.gridItem} ${SEL.toolCard}`);
+  await expect(cards.first(), 'B11 读数前栅格必须已有真实内容行（否则「0 枚」是空集假绿）').toBeVisible({ timeout: 25_000 });
+  const cardCount = await cards.count();
+  for (const slug of [draft, offline]) {
+    const hits = await page.locator(`${SEL.toolCard}[href*="${slug}"]`).count();
+    test.info().annotations.push({ type: `B11 列表侧 ${slug}`, description: `已加载卡片=${cardCount} 枚（首页口径，pageSize=12／在线 24） 命中=${hits}` });
+    expect(hits, `草稿/下架 agent ${slug} 出现在上架列表里`).toBe(0);
+  }
+  const foot = (await page.locator(SEL.footCount).first().innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
+  test.info().annotations.push({ type: 'B11 底部计数自证', description: foot.slice(0, 80) || '（无 .foot-count）' });
+  // 首页只有 12 枚（底部自证「已加载 12 / 24」）⇒ 只断首页会把「首页没有」写成「列表没有」。
+  // 这里再点一次「加载更多」把全量拉齐，对两枚 slug 复判一遍，闭掉分页残余风险。
+  const more = page.getByRole('button', { name: TXT.btnLoadMore });
+  if ((await more.count()) > 0 && (await more.isEnabled())) {
+    await more.click();
+    await expect.poll(async () => await cards.count(), { timeout: 25_000 }).toBeGreaterThan(cardCount);
+  }
+  const fullCount = await cards.count();
+  for (const slug of [draft, offline]) {
+    const hitsFull = await page.locator(`${SEL.toolCard}[href*="${slug}"]`).count();
+    test.info().annotations.push({ type: `B11 列表侧(全量) ${slug}`, description: `已加载卡片=${fullCount} 枚 命中=${hitsFull}` });
+    expect(hitsFull, `草稿/下架 agent ${slug} 出现在上架列表全量里`).toBe(0);
+  }
 });
