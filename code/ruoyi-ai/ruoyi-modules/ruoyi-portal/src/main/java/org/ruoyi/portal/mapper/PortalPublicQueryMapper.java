@@ -113,6 +113,17 @@ public interface PortalPublicQueryMapper extends BaseMapper<PortalPublicVo.NavCa
         """)
     List<PortalPublicVo.OutlineRow> selectCourseOutlines();
 
+    /** 上架课程的课时（02 §9.2：仅有效课时，按 sort_order asc, id asc；服务层按课程分组） */
+    @Select("""
+        select l.id, l.course_id, l.lesson_title, l.content_type, l.content_md, l.video_url,
+               l.cover, l.duration_seconds, l.sort_order
+        from portal_course_lesson l
+        join portal_course c on c.id = l.course_id and c.status = '0' and c.del_flag = '0'
+        where l.del_flag = '0'
+        order by l.course_id asc, l.sort_order asc, l.id asc
+        """)
+    List<PortalPublicVo.LessonRow> selectCourseLessons();
+
     /** 上架工具箱项，默认 item_code asc */
     @Select("""
         select id, item_code, item_name, stage_code, form_code, priority, summary,

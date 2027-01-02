@@ -14,7 +14,7 @@ import java.util.List;
 public interface IPortalAgentAdminService {
 
     TableDataInfo<PortalAdminVo.AgentRow> list(String agentName, String categoryCode, String providerCode,
-                                              String publishStatus, PageQuery pageQuery);
+                                              String publishStatus, String accessMode, PageQuery pageQuery);
 
     PortalAdminVo.AgentDetail detail(Long id);
 

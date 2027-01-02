@@ -9,6 +9,7 @@ import org.ruoyi.chat.domain.Agent;
 import org.ruoyi.chat.mapper.AgentMapper;
 import org.ruoyi.common.core.exception.ServiceException;
 import org.ruoyi.common.core.utils.StringUtils;
+import org.ruoyi.portal.constant.PortalConstants;
 import org.ruoyi.portal.service.support.PortalJson;
 import org.ruoyi.common.mybatis.core.page.PageQuery;
 import org.ruoyi.common.mybatis.core.page.TableDataInfo;
@@ -48,6 +49,8 @@ public class PortalAgentAdminServiceImpl implements IPortalAgentAdminService {
 
     private static final Pattern SLUG_PATTERN = Pattern.compile("^[a-z0-9][a-z0-9-]{1,79}$");
     private static final Pattern FIELD_KEY_PATTERN = Pattern.compile("^[a-zA-Z][a-zA-Z0-9_]{0,39}$");
+    private static final Pattern PLATFORM_APP_CODE_PATTERN =
+        Pattern.compile(PortalConstants.PLATFORM_APP_CODE_PATTERN);
 
     private final AgentMapper agentMapper;
     private final PortalAgentExtMapper extMapper;
@@ -58,11 +61,12 @@ public class PortalAgentAdminServiceImpl implements IPortalAgentAdminService {
 
     @Override
     public TableDataInfo<PortalAdminVo.AgentRow> list(String agentName, String categoryCode, String providerCode,
-                                                     String publishStatus, PageQuery pageQuery) {
+                                                     String publishStatus, String accessMode, PageQuery pageQuery) {
         Page<PortalAdminVo.AgentRow> page = pageQuery.build();
         List<PortalAdminVo.AgentRow> rows = queryMapper.selectAgentList(page,
             StringUtils.trimToNull(agentName), StringUtils.trimToNull(categoryCode),
-            StringUtils.trimToNull(providerCode), StringUtils.trimToNull(publishStatus));
+            StringUtils.trimToNull(providerCode), StringUtils.trimToNull(publishStatus),
+            StringUtils.trimToNull(accessMode));
         Map<Long, Integer> invocations = PortalAdminSupport.countMap(queryMapper.selectInvocationCountByAgent());
         for (PortalAdminVo.AgentRow row : rows) {
             row.setMcpToolIds(readIdList(row.getMcpToolIdsRaw()));
@@ -91,6 +95,19 @@ public class PortalAgentAdminServiceImpl implements IPortalAgentAdminService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long save(PortalAdminBo.AgentSave bo) {
+        String accessMode = resolveAccessMode(bo.getAccessMode());
+        int timeoutSeconds = resolveTimeoutSeconds(bo.getTimeoutSeconds());
+        String platformAppCode = StringUtils.trimToNull(bo.getPlatformAppCode());
+        boolean modeB = PortalConstants.ACCESS_MODE_B.equals(accessMode);
+        if (modeB) {
+            if (platformAppCode == null) {
+                throw new ServiceException(PortalConstants.MSG_PLATFORM_APP_CODE_REQUIRED);
+            }
+            if (!PLATFORM_APP_CODE_PATTERN.matcher(platformAppCode).matches()) {
+                throw new ServiceException(PortalConstants.MSG_PLATFORM_APP_CODE_INVALID);
+            }
+            requireQianwenEnabled(bo.getProviderCode());
+        }
         String slug = StringUtils.trim(bo.getSlug());
         if (StringUtils.isBlank(slug) || !SLUG_PATTERN.matcher(slug).matches()) {
             throw new ServiceException("平台调用编码格式不正确");
@@ -99,42 +116,50 @@ public class PortalAgentAdminServiceImpl implements IPortalAgentAdminService {
         requireCategoryEnabled(bo.getCategoryCode());
         requireBilling(bo);
         requirePublishStatus(bo.getPublishStatus());
-        PortalAdminVo.ModelRef model = requireModel(bo.getModelId());
-        PortalAdminVo.ProviderRef provider = queryMapper.selectProviderRef(null, model.getProviderCode());
-        if (provider == null || !"0".equals(provider.getStatus())) {
-            throw new ServiceException("所选供应商已停用，无法绑定");
-        }
-        List<String> toolIds = normalizeToolIds(bo.getMcpToolIds());
-        requireToolsEnabled(toolIds);
 
         Agent agent;
-        if (bo.getId() == null) {
-            agent = new Agent();
-            agent.setStatus("0");
-            applyAgentColumns(agent, bo, toolIds, model);
-            agentMapper.insert(agent);
+        if (modeB) {
+            agent = saveModeBAgent(bo);
         } else {
-            agent = agentMapper.selectById(bo.getId());
-            if (agent == null) {
-                throw new ServiceException("智能体不存在或已删除");
+            PortalAdminVo.ModelRef model = requireModel(bo.getModelId());
+            String providerCode = StringUtils.trim(bo.getProviderCode());
+            if (StringUtils.isNotBlank(providerCode) && !providerCode.equals(model.getProviderCode())) {
+                throw new ServiceException("所选模型与供应商不匹配");
             }
-            if ("0".equals(StringUtils.trim(bo.getPublishStatus()))) {
-                requirePublishable(agent);
+            PortalAdminVo.ProviderRef provider = queryMapper.selectProviderRef(null, model.getProviderCode());
+            if (provider == null || !"0".equals(provider.getStatus())) {
+                throw new ServiceException("所选供应商已停用，无法绑定");
             }
-            UpdateWrapper<Agent> update = Wrappers.<Agent>update()
-                .eq("id", agent.getId())
-                .set("agent_name", StringUtils.trim(bo.getAgentName()))
-                .set("agent_describe", PortalAdminSupport.trimToNull(bo.getDescription()))
-                .set("agent_show", PortalAdminSupport.trimToNull(bo.getIcon()))
-                .set("model_id", bo.getModelId())
-                .set("enable_thinking", PortalAdminSupport.flagOf(bo.getEnableThinking()))
-                .set("system_prompt", PortalAdminSupport.trimToNull(bo.getSystemPrompt()))
-                .set("mcp_tool_ids", PortalJson.toJson(toLongList(toolIds)))
-                .set("remark", PortalAdminSupport.trimToNull(bo.getRemark()));
-            agentMapper.update(null, update);
+            List<String> toolIds = normalizeToolIds(bo.getMcpToolIds());
+            requireToolsEnabled(toolIds);
+            if (bo.getId() == null) {
+                agent = new Agent();
+                agent.setStatus("0");
+                applyAgentColumns(agent, bo, toolIds, model);
+                agentMapper.insert(agent);
+            } else {
+                agent = agentMapper.selectById(bo.getId());
+                if (agent == null) {
+                    throw new ServiceException("智能体不存在或已删除");
+                }
+                if ("0".equals(StringUtils.trim(bo.getPublishStatus()))) {
+                    requirePublishable(agent);
+                }
+                UpdateWrapper<Agent> update = Wrappers.<Agent>update()
+                    .eq("id", agent.getId())
+                    .set("agent_name", StringUtils.trim(bo.getAgentName()))
+                    .set("agent_describe", PortalAdminSupport.trimToNull(bo.getDescription()))
+                    .set("agent_show", PortalAdminSupport.trimToNull(bo.getIcon()))
+                    .set("model_id", bo.getModelId())
+                    .set("enable_thinking", PortalAdminSupport.flagOf(bo.getEnableThinking()))
+                    .set("system_prompt", PortalAdminSupport.trimToNull(bo.getSystemPrompt()))
+                    .set("mcp_tool_ids", PortalJson.toJson(toLongList(toolIds)))
+                    .set("remark", PortalAdminSupport.trimToNull(bo.getRemark()));
+                agentMapper.update(null, update);
+            }
         }
 
-        PortalAgentExt ext = upsertExt(agent.getId(), slug, bo);
+        PortalAgentExt ext = upsertExt(agent.getId(), slug, bo, accessMode, timeoutSeconds, platformAppCode);
         overwriteFields(agent.getId(), ext.getId(), bo.getFields());
         cacheEvictor.agent();
         return agent.getId();
@@ -209,6 +234,82 @@ public class PortalAgentAdminServiceImpl implements IPortalAgentAdminService {
         PortalAgentExt ext = requireExt(id);
         overwriteFields(id, ext.getId(), fields);
         cacheEvictor.agent();
+    }
+
+    // ------------------------------------------------------------ 接入模式（03 §13.6）
+
+    private String resolveAccessMode(String raw) {
+        if (StringUtils.isBlank(raw)) {
+            return PortalConstants.ACCESS_MODE_A;
+        }
+        String value = raw.trim();
+        if (!PortalConstants.ACCESS_MODE_A.equals(value) && !PortalConstants.ACCESS_MODE_B.equals(value)) {
+            throw new ServiceException(PortalConstants.MSG_ACCESS_MODE_INVALID);
+        }
+        return value;
+    }
+
+    private int resolveTimeoutSeconds(Integer value) {
+        if (value == null) {
+            return PortalConstants.AGENT_TIMEOUT_DEFAULT_SECONDS;
+        }
+        if (value < PortalConstants.AGENT_TIMEOUT_MIN_SECONDS || value > PortalConstants.AGENT_TIMEOUT_MAX_SECONDS) {
+            throw new ServiceException(PortalConstants.MSG_TIMEOUT_OUT_OF_RANGE);
+        }
+        return value;
+    }
+
+    /** B 模式供应商判定：providerCode 必须为 qianwen 且供应商启用 */
+    private void requireQianwenEnabled(String providerCode) {
+        if (!PortalConstants.PROVIDER_QIANWEN.equals(StringUtils.trim(providerCode))) {
+            throw new ServiceException(PortalConstants.MSG_B_MODE_PROVIDER_INVALID);
+        }
+        PortalAdminVo.ProviderRef provider = queryMapper.selectProviderRef(null, PortalConstants.PROVIDER_QIANWEN);
+        if (provider == null || !"0".equals(provider.getStatus())) {
+            throw new ServiceException(PortalConstants.MSG_B_MODE_PROVIDER_INVALID);
+        }
+    }
+
+    /**
+     * B 模式写入 agent_info：model_id / system_prompt / mcp_tool_ids / enable_thinking
+     * 忽略提交值、保留库中原值（新增行为列 NOT NULL 取提交模型或默认启用对话模型占位）。
+     */
+    private Agent saveModeBAgent(PortalAdminBo.AgentSave bo) {
+        if (bo.getId() == null) {
+            Long bindModelId = bo.getModelId() != null ? bo.getModelId() : queryMapper.selectBindableChatModelId();
+            if (bindModelId == null) {
+                throw new ServiceException("请选择对话模型");
+            }
+            Agent agent = new Agent();
+            agent.setAgentName(StringUtils.trim(bo.getAgentName()));
+            agent.setAgentDescribe(PortalAdminSupport.trimToNull(bo.getDescription()));
+            agent.setAgentShow(PortalAdminSupport.trimToNull(bo.getIcon()));
+            agent.setModelId(bindModelId);
+            agent.setEnableThinking("0");
+            agent.setSystemPrompt(null);
+            agent.setMcpToolIds("[]");
+            agent.setSkillNames("[]");
+            agent.setKnowledgeIds("[]");
+            agent.setStatus("0");
+            agent.setRemark(PortalAdminSupport.trimToNull(bo.getRemark()));
+            agentMapper.insert(agent);
+            return agent;
+        }
+        Agent agent = agentMapper.selectById(bo.getId());
+        if (agent == null) {
+            throw new ServiceException("智能体不存在或已删除");
+        }
+        if ("0".equals(StringUtils.trim(bo.getPublishStatus()))) {
+            requirePublishable(agent);
+        }
+        UpdateWrapper<Agent> update = Wrappers.<Agent>update()
+            .eq("id", agent.getId())
+            .set("agent_name", StringUtils.trim(bo.getAgentName()))
+            .set("agent_describe", PortalAdminSupport.trimToNull(bo.getDescription()))
+            .set("agent_show", PortalAdminSupport.trimToNull(bo.getIcon()))
+            .set("remark", PortalAdminSupport.trimToNull(bo.getRemark()));
+        agentMapper.update(null, update);
+        return agent;
     }
 
     // ------------------------------------------------------------ 校验
@@ -339,7 +440,8 @@ public class PortalAgentAdminServiceImpl implements IPortalAgentAdminService {
         agent.setRemark(PortalAdminSupport.trimToNull(bo.getRemark()));
     }
 
-    private PortalAgentExt upsertExt(Long agentId, String slug, PortalAdminBo.AgentSave bo) {
+    private PortalAgentExt upsertExt(Long agentId, String slug, PortalAdminBo.AgentSave bo,
+                                     String accessMode, int timeoutSeconds, String platformAppCode) {
         PortalAgentExt ext = extMapper.selectOne(Wrappers.<PortalAgentExt>lambdaQuery()
             .eq(PortalAgentExt::getAgentId, agentId)
             .last("limit 1"));
@@ -359,7 +461,9 @@ public class PortalAgentAdminServiceImpl implements IPortalAgentAdminService {
         ext.setPointsPerCall(PortalAdminSupport.defaultInt(bo.getPointsPerCall(), 0));
         ext.setQuotaType(PortalAdminSupport.optionalIn(bo.getQuotaType(), insert ? "0" : ext.getQuotaType(), "0", "1", "2"));
         ext.setQuotaCount(PortalAdminSupport.defaultInt(bo.getQuotaCount(), 0));
-        ext.setPlatformAppCode(PortalAdminSupport.trimToNull(bo.getPlatformAppCode()));
+        ext.setPlatformAppCode(platformAppCode);
+        ext.setAccessMode(accessMode);
+        ext.setTimeoutSeconds(timeoutSeconds);
         ext.setHomeFlag(PortalAdminSupport.flagOf(bo.getHomeFlag()));
         ext.setHomeSort(PortalAdminSupport.defaultInt(bo.getHomeSort(), 0));
         ext.setPublishStatus(StringUtils.isBlank(bo.getPublishStatus())
@@ -387,6 +491,8 @@ public class PortalAgentAdminServiceImpl implements IPortalAgentAdminService {
                 .set("quota_type", ext.getQuotaType())
                 .set("quota_count", ext.getQuotaCount())
                 .set("platform_app_code", ext.getPlatformAppCode())
+                .set("access_mode", ext.getAccessMode())
+                .set("timeout_seconds", ext.getTimeoutSeconds())
                 .set("home_flag", ext.getHomeFlag())
                 .set("home_sort", ext.getHomeSort())
                 .set("publish_status", ext.getPublishStatus())

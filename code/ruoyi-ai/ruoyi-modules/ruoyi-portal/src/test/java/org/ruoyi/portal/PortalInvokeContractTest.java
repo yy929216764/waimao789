@@ -326,6 +326,82 @@ class PortalInvokeContractTest {
         when(invokeTx.refundAndFail(any(), eq("2"), eq(PortalConstants.FAIL_REASON_COMPENSATED), anyInt(),
             eq(PortalConstants.MSG_MODEL_TIMEOUT))).thenReturn(true, false);
         assertEquals(1, service.compensateTimeouts());
+
+        // 有效超时按行在 SQL 内计算，应用侧截止时间传入当前时刻（而非 config 超时 + 60s 之前）
+        org.mockito.ArgumentCaptor<Date> deadlineCaptor = org.mockito.ArgumentCaptor.forClass(Date.class);
+        verify(invocationMapper).selectTimeoutCandidates(deadlineCaptor.capture());
+        long skewMs = Math.abs(System.currentTimeMillis() - deadlineCaptor.getValue().getTime());
+        assertTrue(skewMs < 5000L, "deadline should be around now, skew=" + skewMs);
+    }
+
+    // ---------------- R-01-03 RO-03：按智能体有效超时与模式 B 透传 ----------------
+
+    @Test
+    @DisplayName("超时：timeout_seconds=300 → 锁 TTL 300s、请求预算 300000ms，并透传 accessMode/platformAppCode")
+    void effectiveTimeoutAndModeBPassedToChannel() throws Exception {
+        PortalAgentContext ctx = agent(1L, "0", 5, 10);
+        ctx.setTimeoutSeconds(300);
+        ctx.setAccessMode("1");
+        ctx.setPlatformAppCode("app-12345678");
+        when(agentMapper.selectAgentContext(1L)).thenReturn(ctx);
+        when(creditService.getAccount(9L)).thenReturn(account(100));
+        when(freeQuotaMapper.selectByUserAgentPeriod(eq(9L), eq(1L), anyString())).thenReturn(quota(77L, 10, 0, 0));
+        PortalInvocation created = invocation(610L, "0", null);
+        created.setInputJson("{\"country\":\"KZ\"}");
+        when(invokeTx.createAndCharge(eq(9L), any(), any(), eq("req-300"), any(), any(), eq(0), eq(77L), eq(1)))
+            .thenReturn(created);
+        java.util.concurrent.CountDownLatch invoked = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.atomic.AtomicReference<IPortalInvokeChannel.Request> captured =
+            new java.util.concurrent.atomic.AtomicReference<>();
+        when(channel.invoke(any())).thenAnswer(answer -> {
+            captured.set(answer.getArgument(0, IPortalInvokeChannel.Request.class));
+            invoked.countDown();
+            return IPortalInvokeChannel.Outcome.ok("结果", 12, 40, "test-channel");
+        });
+
+        Object result = service.invoke(9L, invokeBody(1L, "req-300", Map.of("country", "KZ")));
+        assertInstanceOf(SseEmitter.class, result);
+        assertTrue(invoked.await(5, java.util.concurrent.TimeUnit.SECONDS), "channel should be invoked");
+        IPortalInvokeChannel.Request request = captured.get();
+        assertEquals(300_000, request.getTimeoutMs());
+        assertEquals("1", request.getAccessMode());
+        assertEquals("app-12345678", request.getPlatformAppCode());
+        assertEquals("KZ", request.getInputs().get("country"));
+        verify(idemGuard).mark(eq("req-300"), eq(610L), eq(300));
+        verify(invokeTx).createAndCharge(eq(9L), any(), any(), eq("req-300"), any(), any(), eq(0), eq(77L), eq(1));
+    }
+
+    @Test
+    @DisplayName("超时：timeout_seconds 脏值（5）→ 回退 portal.invoke.timeout 配置值")
+    void dirtyTimeoutSecondsFallsBackToConfig() {
+        when(configService.selectConfigByKey(PortalConstants.CFG_INVOKE_TIMEOUT)).thenReturn("45");
+        PortalAgentContext ctx = agent(1L, "0", 5, 10);
+        ctx.setTimeoutSeconds(5);
+        when(agentMapper.selectAgentContext(1L)).thenReturn(ctx);
+        when(creditService.getAccount(9L)).thenReturn(account(100));
+        when(freeQuotaMapper.selectByUserAgentPeriod(eq(9L), eq(1L), anyString())).thenReturn(quota(77L, 10, 0, 0));
+        when(invokeTx.createAndCharge(eq(9L), any(), any(), eq("req-dirty"), any(), any(), eq(0), eq(77L), eq(1)))
+            .thenReturn(invocation(611L, "0", null));
+
+        Object result = service.invoke(9L, invokeBody(1L, "req-dirty", Map.of()));
+        assertInstanceOf(SseEmitter.class, result);
+        verify(idemGuard).mark(eq("req-dirty"), eq(611L), eq(45));
+    }
+
+    @Test
+    @DisplayName("超时：timeout_seconds 越界（601）→ 回退默认 120")
+    void outOfRangeTimeoutSecondsFallsBackToDefault() {
+        PortalAgentContext ctx = agent(1L, "0", 5, 10);
+        ctx.setTimeoutSeconds(601);
+        when(agentMapper.selectAgentContext(1L)).thenReturn(ctx);
+        when(creditService.getAccount(9L)).thenReturn(account(100));
+        when(freeQuotaMapper.selectByUserAgentPeriod(eq(9L), eq(1L), anyString())).thenReturn(quota(77L, 10, 0, 0));
+        when(invokeTx.createAndCharge(eq(9L), any(), any(), eq("req-601"), any(), any(), eq(0), eq(77L), eq(1)))
+            .thenReturn(invocation(612L, "0", null));
+
+        Object result = service.invoke(9L, invokeBody(1L, "req-601", Map.of()));
+        assertInstanceOf(SseEmitter.class, result);
+        verify(idemGuard).mark(eq("req-601"), eq(612L), eq(120));
     }
 
     // ---------------- helpers ----------------

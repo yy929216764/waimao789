@@ -26,6 +26,7 @@ import org.ruoyi.system.domain.vo.SysConfigVo;
 import org.ruoyi.system.mapper.ChatConfigMapper;
 import org.ruoyi.system.mapper.SysConfigMapper;
 import org.ruoyi.system.service.ISysConfigService;
+import org.ruoyi.system.service.support.MediaPolicyCacheEvictor;
 import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
@@ -46,6 +47,8 @@ public class SysConfigServiceImpl implements ISysConfigService, ConfigService {
 
 
     private final ChatConfigMapper configMapper;
+
+    private final MediaPolicyCacheEvictor mediaPolicyEvictor;
 
     /**
      * 分页查询参数配置列表
@@ -132,9 +135,10 @@ public class SysConfigServiceImpl implements ISysConfigService, ConfigService {
     @CachePut(cacheNames = CacheNames.SYS_CONFIG, key = "#bo.configKey")
     @Override
     public String insertConfig(SysConfigBo bo) {
-        SysConfig config = MapstructUtils.convert(bo, SysConfig.class);
+        SysConfig config = convertBo(bo);
         int row = baseMapper.insert(config);
         if (row > 0) {
+            mediaPolicyEvictor.evictOnConfigChange(config.getConfigKey());
             return config.getConfigValue();
         }
         throw new ServiceException("操作失败");
@@ -150,11 +154,13 @@ public class SysConfigServiceImpl implements ISysConfigService, ConfigService {
     @Override
     public String updateConfig(SysConfigBo bo) {
         int row = 0;
-        SysConfig config = MapstructUtils.convert(bo, SysConfig.class);
+        SysConfig config = convertBo(bo);
+        String previousKey = null;
         if (config.getConfigId() != null) {
             SysConfig temp = baseMapper.selectById(config.getConfigId());
-            if (!StringUtils.equals(temp.getConfigKey(), config.getConfigKey())) {
+            if (temp != null && !StringUtils.equals(temp.getConfigKey(), config.getConfigKey())) {
                 CacheUtils.evict(CacheNames.SYS_CONFIG, temp.getConfigKey());
+                previousKey = temp.getConfigKey();
             }
             row = baseMapper.updateById(config);
         } else {
@@ -163,9 +169,17 @@ public class SysConfigServiceImpl implements ISysConfigService, ConfigService {
                 .eq(SysConfig::getConfigKey, config.getConfigKey()));
         }
         if (row > 0) {
+            // portal.media.* 变更后失效媒体策略缓存（01-db-schema §11.6）
+            mediaPolicyEvictor.evictOnConfigChange(config.getConfigKey());
+            mediaPolicyEvictor.evictOnConfigChange(previousKey);
             return config.getConfigValue();
         }
         throw new ServiceException("操作失败");
+    }
+
+    /** MapStruct BO→实体转换（单测可覆写，避免依赖 Spring 容器） */
+    protected SysConfig convertBo(SysConfigBo bo) {
+        return MapstructUtils.convert(bo, SysConfig.class);
     }
 
     /**
@@ -181,6 +195,7 @@ public class SysConfigServiceImpl implements ISysConfigService, ConfigService {
                 throw new ServiceException("内置参数【{}】不能删除", config.getConfigKey());
             }
             CacheUtils.evict(CacheNames.SYS_CONFIG, config.getConfigKey());
+            mediaPolicyEvictor.evictOnConfigChange(config.getConfigKey());
         });
         baseMapper.deleteByIds(configIds);
     }
@@ -239,6 +254,7 @@ public class SysConfigServiceImpl implements ISysConfigService, ConfigService {
         if (rows == 0) {
             throw new ServiceException("参数保存失败，请重试");
         }
+        mediaPolicyEvictor.evictOnConfigChange(configKey);
         return configValue;
     }
 

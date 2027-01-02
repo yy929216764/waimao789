@@ -263,6 +263,37 @@ public final class PortalPublicVo {
         private String name;
     }
 
+    /** §9.2 课程课时（公开出参；id 字符串输出，按 content_type 仅回显对应内容字段） */
+    @Data
+    public static class LessonVo implements Serializable {
+        @Serial
+        private static final long serialVersionUID = 1L;
+        private String id;
+        private String lessonTitle;
+        private String contentType;
+        private String contentMd;
+        private String videoUrl;
+        private String cover;
+        private Integer durationSeconds;
+        private Integer sortOrder;
+    }
+
+    /** portal_course_lesson 原始行（服务层按课程分组并装配 LessonVo） */
+    @Data
+    public static class LessonRow implements Serializable {
+        @Serial
+        private static final long serialVersionUID = 1L;
+        private Long id;
+        private Long courseId;
+        private String lessonTitle;
+        private String contentType;
+        private String contentMd;
+        private String videoUrl;
+        private String cover;
+        private Integer durationSeconds;
+        private Integer sortOrder;
+    }
+
     /** §3.9 课程详情 */
     @Data
     @EqualsAndHashCode(callSuper = true)
@@ -271,6 +302,7 @@ public final class PortalPublicVo {
         private static final long serialVersionUID = 1L;
         private String intro;
         private List<Outline> outline;
+        private List<LessonVo> lessons;
         private List<CourseCard> related;
     }
 

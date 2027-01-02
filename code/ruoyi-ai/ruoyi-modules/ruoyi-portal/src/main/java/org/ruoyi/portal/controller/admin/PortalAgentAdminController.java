@@ -44,8 +44,9 @@ public class PortalAgentAdminController extends BaseController {
                                                      @RequestParam(required = false) String categoryCode,
                                                      @RequestParam(required = false) String providerCode,
                                                      @RequestParam(required = false) String publishStatus,
+                                                     @RequestParam(required = false) String accessMode,
                                                      PageQuery pageQuery) {
-        return agentService.list(agentName, categoryCode, providerCode, publishStatus, pageQuery);
+        return agentService.list(agentName, categoryCode, providerCode, publishStatus, accessMode, pageQuery);
     }
 
     @SaCheckPermission("portal:agent:query")

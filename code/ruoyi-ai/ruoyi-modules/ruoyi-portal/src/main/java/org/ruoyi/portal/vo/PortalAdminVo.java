@@ -174,6 +174,25 @@ public final class PortalAdminVo {
         private String content;
     }
 
+    /** §13.4 课时后台行（列表/详情出参） */
+    @Data
+    public static class LessonAdminRow implements Serializable {
+        @Serial
+        private static final long serialVersionUID = 1L;
+        private String id;
+        private String courseId;
+        private String lessonTitle;
+        private String contentType;
+        private String contentMd;
+        private String videoUrl;
+        private String videoOssId;
+        private String cover;
+        private Integer durationSeconds;
+        private Integer sortOrder;
+        private String createTime;
+        private String updateTime;
+    }
+
     // ---------------------------------------------------------------- §5 AI 工具管理
 
     /** 智能体列表行 */
@@ -196,6 +215,8 @@ public final class PortalAdminVo {
         private Boolean homeFlag;
         private Integer homeSort;
         private String publishStatus;
+        private String accessMode;
+        private Integer timeoutSeconds;
         private String modelId;
         private String modelName;
         private String providerCode;

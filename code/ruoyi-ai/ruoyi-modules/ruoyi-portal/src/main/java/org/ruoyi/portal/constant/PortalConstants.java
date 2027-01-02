@@ -151,6 +151,56 @@ public final class PortalConstants {
     /** quota_type=2（不限）时 remaining 返回 -1 */
     public static final int QUOTA_REMAINING_UNLIMITED = -1;
 
+    // ---------------- v1.1 增量：课时 / 媒体 / 模式 B（01 §11、03 §13） ----------------
+
+    /** 单智能体超时秒数契约常量（03 §13.9，不入 sys_config） */
+    public static final int AGENT_TIMEOUT_MIN_SECONDS = 30;
+    public static final int AGENT_TIMEOUT_MAX_SECONDS = 600;
+    public static final int AGENT_TIMEOUT_DEFAULT_SECONDS = 120;
+    /** 补偿扫描阈值 = 有效超时 + 60s（02 §9.5） */
+    public static final int AGENT_TIMEOUT_COMPENSATE_EXTRA_SECONDS = 60;
+    /** 幂等锁 TTL = 有效超时 + 30s（02 §9.5） */
+    public static final int AGENT_TIMEOUT_LOCK_EXTRA_SECONDS = 30;
+
+    /** 接入模式（字典 portal_agent_access_mode） */
+    public static final String ACCESS_MODE_A = "0";
+    public static final String ACCESS_MODE_B = "1";
+    /** 课时内容形态（字典 portal_lesson_type） */
+    public static final String LESSON_TYPE_DOC = "0";
+    public static final String LESSON_TYPE_VIDEO = "1";
+    /** B 模式唯一允许的供应商编码（chat_provider.provider_code，内置 id=14） */
+    public static final String PROVIDER_QIANWEN = "qianwen";
+    /** 平台应用编码（B 模式 = 百炼应用 App ID）格式（03 §13.6） */
+    public static final String PLATFORM_APP_CODE_PATTERN = "^[a-zA-Z0-9][a-zA-Z0-9_-]{7,99}$";
+    /** B 模式调用 Key 兜底环境变量（只经环境注入，不入库/不入仓库/不进日志） */
+    public static final String ENV_BAILIAN_API_KEY = "PORTAL_BAILIAN_API_KEY";
+
+    /** 03 §13.3 新增参数键 + 默认值（参数缺失时兜底） */
+    public static final String CFG_BAILIAN_APP_ENDPOINT = "portal.bailian.app.endpoint";
+    public static final String BAILIAN_APP_ENDPOINT_DEFAULT =
+        "https://ws-uiqa7zud4r55hpnq.cn-beijing.maas.aliyuncs.com/api/v1/apps";
+
+    // 课时 / 课程封面校验文案（03 §13.4；正文媒体文案由 PortalMediaContentGuard 抛出）
+    public static final String MSG_COURSE_NOT_FOUND = "课程不存在或已删除";
+    public static final String MSG_LESSON_NOT_FOUND = "课时不存在或已删除";
+    public static final String MSG_LESSON_TITLE_REQUIRED = "课时标题不能为空";
+    public static final String MSG_LESSON_TITLE_TOO_LONG = "课时标题超出长度上限 200";
+    public static final String MSG_LESSON_CONTENT_TYPE_INVALID = "内容形态不合法";
+    public static final String MSG_LESSON_DOC_CONTENT_REQUIRED = "文档正文不能为空";
+    public static final String MSG_LESSON_VIDEO_URL_REQUIRED = "视频地址不能为空";
+    public static final String MSG_LESSON_VIDEO_URL_INVALID = "视频地址须为 OSS 上传的 mp4/webm 地址";
+    public static final String MSG_LESSON_DURATION_INVALID = "视频时长不合法";
+    public static final String MSG_VIDEO_OSS_NOT_FOUND = "视频文件不存在";
+    public static final String MSG_LESSON_SORT_INVALID = "课时排序数据不合法";
+    public static final String MSG_COVER_INVALID = "封面须为 OSS 上传的图片地址";
+
+    // 智能体接入模式保存校验文案（03 §13.6）
+    public static final String MSG_ACCESS_MODE_INVALID = "接入模式不合法";
+    public static final String MSG_PLATFORM_APP_CODE_REQUIRED = "平台应用编码不能为空";
+    public static final String MSG_PLATFORM_APP_CODE_INVALID = "平台应用编码格式不正确";
+    public static final String MSG_B_MODE_PROVIDER_INVALID = "百炼应用模式仅支持阿里云百炼供应商";
+    public static final String MSG_TIMEOUT_OUT_OF_RANGE = "超时秒数超出范围（30-600）";
+
     private PortalConstants() {
     }
 }

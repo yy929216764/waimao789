@@ -24,6 +24,8 @@ import org.ruoyi.system.domain.bo.SysOssConfigBo;
 import org.ruoyi.system.domain.vo.SysOssConfigVo;
 import org.ruoyi.system.mapper.SysOssConfigMapper;
 import org.ruoyi.system.service.ISysOssConfigService;
+import org.ruoyi.system.service.support.OssConfigCredentialMasker;
+import org.ruoyi.system.service.support.MediaPolicyCacheEvictor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,6 +45,7 @@ import java.util.List;
 public class SysOssConfigServiceImpl implements ISysOssConfigService {
 
     private final SysOssConfigMapper baseMapper;
+    private final MediaPolicyCacheEvictor mediaPolicyEvictor;
 
     /**
      * 项目启动时，初始化参数到缓存，加载配置类
@@ -62,13 +65,18 @@ public class SysOssConfigServiceImpl implements ISysOssConfigService {
 
     @Override
     public SysOssConfigVo queryById(Long ossConfigId) {
-        return baseMapper.selectVoById(ossConfigId);
+        SysOssConfigVo vo = baseMapper.selectVoById(ossConfigId);
+        OssConfigCredentialMasker.mask(vo);
+        return vo;
     }
 
     @Override
     public TableDataInfo<SysOssConfigVo> queryPageList(SysOssConfigBo bo, PageQuery pageQuery) {
         LambdaQueryWrapper<SysOssConfig> lqw = buildQueryWrapper(bo);
         Page<SysOssConfigVo> result = baseMapper.selectVoPage(pageQuery.build(), lqw);
+        if (result != null && result.getRecords() != null) {
+            result.getRecords().forEach(OssConfigCredentialMasker::mask);
+        }
         return TableDataInfo.build(result);
     }
 
@@ -84,20 +92,24 @@ public class SysOssConfigServiceImpl implements ISysOssConfigService {
 
     @Override
     public Boolean insertByBo(SysOssConfigBo bo) {
-        SysOssConfig config = MapstructUtils.convert(bo, SysOssConfig.class);
+        SysOssConfig config = convertBo(bo);
         validEntityBeforeSave(config);
         boolean flag = baseMapper.insert(config) > 0;
         if (flag) {
             // 从数据库查询完整的数据做缓存
             config = baseMapper.selectById(config.getOssConfigId());
             CacheUtils.put(CacheNames.SYS_OSS_CONFIG, config.getConfigKey(), JsonUtils.toJsonString(config));
+            mediaPolicyEvictor.evict();
         }
         return flag;
     }
 
     @Override
     public Boolean updateByBo(SysOssConfigBo bo) {
-        SysOssConfig config = MapstructUtils.convert(bo, SysOssConfig.class);
+        SysOssConfig config = convertBo(bo);
+        // 前端回传脱敏/空凭据时保留库中原值（03-api-admin §13.8）
+        SysOssConfig existing = ObjectUtil.isNull(config.getOssConfigId()) ? null : baseMapper.selectById(config.getOssConfigId());
+        OssConfigCredentialMasker.preserveMasked(config, existing);
         validEntityBeforeSave(config);
         LambdaUpdateWrapper<SysOssConfig> luw = new LambdaUpdateWrapper<>();
         luw.set(ObjectUtil.isNull(config.getPrefix()), SysOssConfig::getPrefix, "");
@@ -110,8 +122,14 @@ public class SysOssConfigServiceImpl implements ISysOssConfigService {
             // 从数据库查询完整的数据做缓存
             config = baseMapper.selectById(config.getOssConfigId());
             CacheUtils.put(CacheNames.SYS_OSS_CONFIG, config.getConfigKey(), JsonUtils.toJsonString(config));
+            mediaPolicyEvictor.evict();
         }
         return flag;
+    }
+
+    /** MapStruct BO→实体转换（单测可覆写，避免依赖 Spring 容器） */
+    protected SysOssConfig convertBo(SysOssConfigBo bo) {
+        return MapstructUtils.convert(bo, SysOssConfig.class);
     }
 
     /**
@@ -140,6 +158,7 @@ public class SysOssConfigServiceImpl implements ISysOssConfigService {
         if (flag) {
             list.forEach(sysOssConfig ->
                 CacheUtils.evict(CacheNames.SYS_OSS_CONFIG, sysOssConfig.getConfigKey()));
+            mediaPolicyEvictor.evict();
         }
         return flag;
     }
@@ -164,12 +183,23 @@ public class SysOssConfigServiceImpl implements ISysOssConfigService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int updateOssConfigStatus(SysOssConfigBo bo) {
-        SysOssConfig sysOssConfig = MapstructUtils.convert(bo, SysOssConfig.class);
+        SysOssConfig sysOssConfig = convertBo(bo);
+        SysOssConfig existing = ObjectUtil.isNull(sysOssConfig.getOssConfigId()) ? null : baseMapper.selectById(sysOssConfig.getOssConfigId());
+        if (existing != null) {
+            // 状态切换不覆盖凭据：脱敏/空值置 null 由 updateById 跳过
+            if (OssConfigCredentialMasker.isUnchangedAccessKey(sysOssConfig.getAccessKey(), existing.getAccessKey())) {
+                sysOssConfig.setAccessKey(null);
+            }
+            if (OssConfigCredentialMasker.isUnchangedSecretKey(sysOssConfig.getSecretKey())) {
+                sysOssConfig.setSecretKey(null);
+            }
+        }
         int row = baseMapper.update(null, new LambdaUpdateWrapper<SysOssConfig>()
             .set(SysOssConfig::getStatus, "1"));
         row += baseMapper.updateById(sysOssConfig);
         if (row > 0) {
             RedisUtils.setCacheObject(OssConstant.DEFAULT_CONFIG_KEY, sysOssConfig.getConfigKey());
+            mediaPolicyEvictor.evict();
         }
         return row;
     }

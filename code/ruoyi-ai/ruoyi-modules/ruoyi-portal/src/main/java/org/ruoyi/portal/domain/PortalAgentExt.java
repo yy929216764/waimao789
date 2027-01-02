@@ -52,6 +52,12 @@ public class PortalAgentExt extends TenantEntity {
 
     private String platformAppCode;
 
+    /** 接入模式：0 基线编排（A，默认） 1 百炼应用（B） */
+    private String accessMode;
+
+    /** 单智能体超时秒数（30–600，默认 120） */
+    private Integer timeoutSeconds;
+
     /** 首页精选固定位：0 否 1 是 */
     private String homeFlag;
 

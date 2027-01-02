@@ -53,7 +53,8 @@ class PortalDemoAdminServiceImplTest {
     @Test
     void seedScriptsArePackagedOnClasspath() throws Exception {
         for (String script : List.of("V1.0.2__portal_dict_config.sql", "V1.0.3__portal_seed_content.sql",
-            "V1.0.4__portal_menu_perm.sql", "V1.0.5__portal_seed_demo.sql")) {
+            "V1.0.4__portal_menu_perm.sql", "V1.0.5__portal_seed_demo.sql",
+            "V1.0.10__portal_media_dict_config.sql", "V1.0.11__portal_seed_media.sql")) {
             ClassPathResource resource = new ClassPathResource("sql/portal/" + script);
             assertTrue(resource.exists(), script + " 未随 ruoyi-portal 打包");
             try (InputStream in = resource.getInputStream()) {
@@ -61,6 +62,118 @@ class PortalDemoAdminServiceImplTest {
                 assertTrue(statements.size() > 1, script + " 切分结果异常");
                 assertTrue(statements.stream().noneMatch(item -> item.trim().isEmpty()));
             }
+        }
+    }
+
+    @Test
+    void resetReplaysMediaSeedsAfterBaseSeeds() {
+        List<String> scripts = Arrays.asList(PortalDemoAdminServiceImpl.SCRIPTS);
+        int base = scripts.indexOf("sql/portal/V1.0.5__portal_seed_demo.sql");
+        int mediaDict = scripts.indexOf("sql/portal/V1.0.10__portal_media_dict_config.sql");
+        int mediaSeed = scripts.indexOf("sql/portal/V1.0.11__portal_seed_media.sql");
+        assertTrue(base >= 0 && mediaDict > base && mediaSeed > mediaDict,
+            "重置必须按 V1.0.2–V1.0.5 → V1.0.10 → V1.0.11 顺序重放（03 §13.7）：" + scripts);
+        assertEquals(scripts.size() - 1, mediaSeed, "V1.0.11 必须是最后重放的脚本");
+    }
+
+    @Test
+    void lessonTableIsClearedBeforeCourseTables() {
+        List<String> deletes = Arrays.asList(PortalDemoAdminServiceImpl.DELETES);
+        int lessons = deletes.indexOf("delete from portal_course_lesson");
+        int outline = deletes.indexOf("delete from portal_course_outline");
+        int course = deletes.indexOf("delete from portal_course");
+        assertTrue(lessons >= 0, "portal_course_lesson 必须并入 DELETES 清表列表（PM seq=106）");
+        assertTrue(lessons < outline && lessons < course,
+            "课时表必须在课程与大纲之前清空，否则重置后残留运行期课时：" + deletes);
+    }
+
+    @Test
+    void mediaDictConfigAddsTwoDictTypesAndSixParams() throws Exception {
+        String script = read("sql/portal/V1.0.10__portal_media_dict_config.sql");
+        assertEquals(2, occurrences(script, "INSERT INTO sys_dict_type"));
+        assertEquals(4, occurrences(script, "INSERT INTO sys_dict_data"));
+        assertEquals(6, occurrences(script, "INSERT INTO sys_config "));
+        assertTrue(script.contains("'portal_lesson_type'") && script.contains("'portal_agent_access_mode'"));
+        for (String key : List.of("portal.media.image.maxSizeMb", "portal.media.video.maxSizeMb",
+            "portal.media.image.extensions", "portal.media.video.extensions",
+            "portal.media.allowedDomains", "portal.bailian.app.endpoint")) {
+            assertTrue(script.contains("'" + key + "'"), "缺少参数：" + key);
+        }
+        List<String> upserts = PortalSqlScriptSplitter.split(script);
+        assertEquals(12, upserts.size(), "2 字典类型 + 4 字典数据 + 6 参数 = 12 条");
+        assertTrue(upserts.stream().allMatch(sql -> sql.contains("ON DUPLICATE KEY UPDATE")),
+            "2 字典类型 + 4 字典数据 + 6 参数均须幂等 upsert");
+        assertTrue(script.contains("config_value") && !script.contains("config_value = VALUES(config_value)"),
+            "sys_config.config_value 不参与 UPDATE，保留运行时调整值");
+        assertFalse(script.contains("PREPARE stmt"), "V1.0.10 被演示重置重放，只能是普通语句");
+    }
+
+    @Test
+    void mediaSeedCoversLessonsAndNewsWithoutAgentsOrCredentials() throws Exception {
+        String script = read("sql/portal/V1.0.11__portal_seed_media.sql");
+        assertEquals(5, occurrences(script, "INSERT INTO portal_course_lesson"));
+        java.util.regex.Matcher lesson = java.util.regex.Pattern
+            .compile("SELECT (\\d+), (\\d+), '([^']+)', '([01])'").matcher(script);
+        Set<String> docCourses = new java.util.HashSet<>();
+        Set<String> videoCourses = new java.util.HashSet<>();
+        int lessonCount = 0;
+        while (lesson.find()) {
+            lessonCount++;
+            String courseId = lesson.group(2);
+            String contentType = lesson.group(4);
+            if ("0".equals(contentType)) {
+                docCourses.add(courseId);
+            } else {
+                videoCourses.add(courseId);
+            }
+            assertTrue(lesson.group(3).length() <= 200, "课时标题超过 200 字：" + lesson.group(3));
+        }
+        assertEquals(5, lessonCount, "课时种子应解析出 5 条（2 门课程）");
+        assertFalse(docCourses.isEmpty(), "至少 1 门文档课时课程（content_type='0'）");
+        assertFalse(videoCourses.isEmpty(), "至少 1 门视频课时课程（content_type='1'）");
+        assertEquals(1, occurrences(script, "'1', NULL, 'https://<oss-host>/portal/seed/2027/01/02/quote-followup.mp4'"),
+            "视频课时种子应含 1 条带视频 URL 与真实时长");
+        assertTrue(script.contains("https://<oss-host>/portal/seed/2027/01/02/quote-followup.mp4"), "视频课时 URL 占位缺失");
+        assertTrue(script.contains(", 482, 2, '000000'"), "视频课时时长与排序占位缺失");
+        assertTrue(script.contains("UPDATE portal_course c") && script.contains("c.lesson_count ="),
+            "有课时的课程必须回写 lesson_count = 有效课时数");
+
+        assertEquals(2, occurrences(script, "UPDATE portal_news_article"));
+        assertTrue(script.contains("![年末店铺结算核对示意](https://<oss-host>/"), "图文资讯正文缺 Markdown 图片引用");
+        assertTrue(script.contains("<video controls playsinline preload=\"metadata\" src=\"https://<oss-host>/"),
+            "视频资讯正文缺 video 标签（controls/playsinline/preload）");
+        assertFalse(java.util.regex.Pattern.compile("(?i)<video[^>]*\\bautoplay\\b").matcher(script).find(),
+            "视频资讯不得含 autoplay 属性");
+
+        assertFalse(script.toUpperCase().contains("INSERT INTO AGENT_INFO"), "不得新增智能体种子行（agents=26 计数不变）");
+        assertFalse(script.contains("INSERT INTO portal_agent_ext"), "不得重插 portal_agent_ext 种子行");
+        List<String> statements = PortalSqlScriptSplitter.split(script);
+        assertEquals(8, statements.size(), "V1.0.11 语句数应为 5 课时 + 1 回写 + 2 资讯");
+        assertTrue(statements.stream().noneMatch(sql -> sql.toLowerCase().contains("sys_oss")),
+            "种子脚本语句不写 sys_oss（OSS 行与对象随环境预置并保留）");
+    }
+
+    @Test
+    void mediaScriptsNeverCarryCredentials() throws Exception {
+        for (String name : List.of("V1.0.7__portal_oss_config.sql", "V1.0.10__portal_media_dict_config.sql",
+            "V1.0.11__portal_seed_media.sql")) {
+            String script = read("sql/portal/" + name);
+            java.util.regex.Matcher assignment = java.util.regex.Pattern
+                .compile("(?i)\\b(access_key|secret_key|api_key|apikey)\\s*=\\s*'[^']+'")
+                .matcher(script);
+            assertFalse(assignment.find(), name + " 不得写入凭据赋值：" + (assignment.groupCount() > 0 ? name : ""));
+        }
+        String oss = read("sql/portal/V1.0.7__portal_oss_config.sql");
+        assertTrue(oss.contains("'aliyun', '', ''"), "V1.0.7 补齐 aliyun 行时凭据必须为空占位");
+        assertTrue(oss.contains("access_policy = '1'") && oss.contains("is_https = 'Y'") && oss.contains("prefix = 'portal'"),
+            "V1.0.7 必须设公开读 + https + prefix=portal");
+    }
+
+    private String read(String resource) throws Exception {
+        ClassPathResource item = new ClassPathResource(resource);
+        assertTrue(item.exists(), resource + " 未随 ruoyi-portal 打包");
+        try (InputStream in = item.getInputStream()) {
+            return StreamUtils.copyToString(in, StandardCharsets.UTF_8);
         }
     }
 

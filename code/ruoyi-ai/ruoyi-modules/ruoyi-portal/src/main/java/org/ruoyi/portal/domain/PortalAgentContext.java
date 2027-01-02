@@ -43,4 +43,13 @@ public class PortalAgentContext implements Serializable {
     private String quotaType;
 
     private Integer quotaCount;
+
+    /** 接入模式：0 基线编排（A） 1 百炼应用（B） */
+    private String accessMode;
+
+    /** B 模式调用依据：百炼应用 App ID */
+    private String platformAppCode;
+
+    /** 单智能体超时秒数（30–600；NULL/越界回退 portal.invoke.timeout） */
+    private Integer timeoutSeconds;
 }

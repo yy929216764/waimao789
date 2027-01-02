@@ -17,6 +17,7 @@ public interface PortalAgentMapper {
         select a.id as agent_id, a.agent_name, a.status as agent_status,
                e.slug, e.category_code, e.publish_status, e.del_flag as ext_del_flag,
                e.output_format, e.points_per_call, e.quota_type, e.quota_count,
+               e.access_mode, e.timeout_seconds, e.platform_app_code,
                case when e.category_code is null or e.category_code = '' then '0'
                     else ifnull((select c.status from portal_nav_category c
                                  where c.category_code = e.category_code and c.del_flag = '0' limit 1), '1')
@@ -41,11 +42,25 @@ public interface PortalAgentMapper {
      * api_key 只在服务层与请求头内使用，禁止进入日志与响应。
      */
     @Select("""
-        select m.api_host, m.api_key, m.model_name, m.max_output, a.enable_thinking
+        select m.api_host, m.api_key, m.provider_code, m.model_name, m.max_output, a.enable_thinking
         from agent_info a
         join chat_model m on m.id = a.model_id and m.status = '0'
         where a.id = #{agentId}
         limit 1
         """)
     PortalModelRoute selectModelRoute(@Param("agentId") Long agentId);
+
+    /** 供应商是否存在且启用（B 模式保存/调用校验；chat_provider.status='0' 为启用） */
+    @Select("select count(1) from chat_provider where provider_code = #{providerCode} and status = '0'")
+    long countEnabledProvider(@Param("providerCode") String providerCode);
+
+    /** B 模式 Key 回退：同供应商（qianwen）任一启用对话模型的 api_key（02 §9.5） */
+    @Select("""
+        select m.api_key from chat_model m
+        where m.provider_code = 'qianwen' and m.status = '0' and m.category = 'chat'
+          and m.api_key is not null and m.api_key <> ''
+        order by m.id asc
+        limit 1
+        """)
+    String selectQianwenApiKey();
 }

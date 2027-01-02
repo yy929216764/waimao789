@@ -13,8 +13,15 @@
 | 5 | `V1.0.4__portal_menu_perm.sql` | 后台菜单 5 目录 + 20 页面 + 91 按钮 = 116 行；角色 6 个（`super_admin` / `ops_admin` / `content_editor` / `service_agent` / `auditor` / `portal_user`）；`sys_role_menu` 授权 | `sys_menu` / `sys_role` 主键 `ON DUPLICATE KEY UPDATE`；`sys_role_menu` / `sys_user_role` `INSERT IGNORE` |
 | 6 | `V1.0.5__portal_seed_demo.sql` | 演示账号 5（`sys_user` + `sys_user_role`）；积分账户 1 + 积分流水 6；调用记录 4；免费额度 1；登录日志 7；审计日志 5 | 主键 `ON DUPLICATE KEY UPDATE`（`sys_user` 更新不覆盖 `password`） |
 | 7 | `V1.0.6__sys_config_key_unique.sql` | 基线 `sys_config` 加唯一键 `uk_config_key_tenant(config_key, tenant_id)`；执行前整行备份多余行到 `sys_config_dupbak_v106`，再按「同 `(config_key, tenant_id)` 保留最小 `config_id`」去重（群主 2027-01-02 批准方案 B） | 先查 `information_schema` 再 `PREPARE/EXECUTE` 动态 DDL；残余重复（空 `config_key`）时**不建索引并打印告警**，不静默放过 |
+| 8 | `V1.0.7__portal_oss_config.sql` | 基线 `sys_oss_config` 默认行：`config_key='aliyun'`（内置 id=3）设默认 `status='0'`（其余行 `status='1'`）、`access_policy='1'`（公开读）、`is_https='Y'`、`prefix='portal'`（v1.1，`01` §11.7） | `INSERT ... WHERE NOT EXISTS` + 条件 `UPDATE`（值已一致时 0 行受影响）；**不写任何凭据**，`access_key`/`secret_key` 保持占位或空 |
+| 9 | `V1.0.8__portal_media_schema.sql` | 第 14 张 `portal_*` 表 `portal_course_lesson`；`portal_course.cover`、`portal_news_article.cover` 扩宽为 `varchar(500)` 并更新注释（v1.1，`01` §11.2） | `CREATE TABLE IF NOT EXISTS`；扩宽列先查 `information_schema.COLUMNS`（列宽/注释）再 `PREPARE/EXECUTE`，已达标则跳过 |
+| 10 | `V1.0.9__portal_agent_mode_b.sql` | `portal_agent_ext` 加 `access_mode`（默认 `'0'`）与 `timeout_seconds`（默认 120）；`platform_app_code` 注释更新为 B 模式调用依据（v1.1，`01` §11.3） | 逐列查 `information_schema.COLUMNS` 再 `PREPARE/EXECUTE`；`MODIFY` 注释仅在注释不一致时执行 |
+| 11 | `V1.0.10__portal_media_dict_config.sql` | 2 个新字典类型（`portal_lesson_type`、`portal_agent_access_mode`）+ 4 条字典数据；6 个新参数（`portal.media.*` 5 个 + `portal.bailian.app.endpoint`）（v1.1，`01` §11.4） | 主键/唯一键 `ON DUPLICATE KEY UPDATE`（`sys_config.config_value` 不参与更新）；同时被「重置演示数据」重放，只含普通语句 |
+| 12 | `V1.0.11__portal_seed_media.sql` | 课程课时种子（课程 2：文档课时 + 视频课时；课程 1：3 条文档课时）+ `lesson_count` 回写；资讯 1 图文、资讯 2 含 `<video>`（无 `autoplay`）；**不新增智能体种子行**（v1.1，`01` §11.5） | 课时按 `(course_id, lesson_title, del_flag='0')` `WHERE NOT EXISTS` 跳过；回写与资讯更新仅在值不同时执行；含 `https://<oss-host>/...` 联调回写占位（零凭据），同时被「重置演示数据」重放 |
 | 回滚 | `R1.0.0__rollback.sql` | 仅用于 V1.0.0 首次执行失败时 DROP 13 张新建表；**基线扩展列保留，不 DROP** | 见下方「回滚」 |
 | 回滚 | `R1.0.6__sys_config_key_unique_rollback.sql` | 撤销 V1.0.6：先 DROP 唯一索引 → `INSERT IGNORE` 从备份表恢复被去重行 → DROP 备份表（顺序不可颠倒） | 索引存在才删；恢复幂等 |
+| 回滚 | `R1.0.8__portal_media_schema_rollback.sql` | 撤销 V1.0.8：封面列恢复 `varchar(255)` + 原注释（存在超过 255 字符的数据时跳过并告警，不截断）→ `DROP TABLE IF EXISTS portal_course_lesson` | 列宽/注释已回退则跳过；`DROP TABLE IF EXISTS` |
+| 回滚 | `R1.0.9__portal_agent_mode_b_rollback.sql` | 撤销 V1.0.9：删除 `timeout_seconds`、`access_mode`（列存在才删），恢复 `platform_app_code` 原注释 | 列存在才 `DROP COLUMN`；注释已回退则跳过 |
 
 ## 执行方式
 
@@ -27,12 +34,18 @@ mysql -h <host> -P <port> -u <user> -p waimao789 < V1.0.3__portal_seed_content.s
 mysql -h <host> -P <port> -u <user> -p waimao789 < V1.0.4__portal_menu_perm.sql
 mysql -h <host> -P <port> -u <user> -p waimao789 < V1.0.5__portal_seed_demo.sql
 mysql -h <host> -P <port> -u <user> -p waimao789 < V1.0.6__sys_config_key_unique.sql
+mysql -h <host> -P <port> -u <user> -p waimao789 < V1.0.7__portal_oss_config.sql
+mysql -h <host> -P <port> -u <user> -p waimao789 < V1.0.8__portal_media_schema.sql
+mysql -h <host> -P <port> -u <user> -p waimao789 < V1.0.9__portal_agent_mode_b.sql
+mysql -h <host> -P <port> -u <user> -p waimao789 < V1.0.10__portal_media_dict_config.sql
+mysql -h <host> -P <port> -u <user> -p waimao789 < V1.0.11__portal_seed_media.sql
 ```
 
 约定：
 - 脚本内字符串单引号统一用反斜杠转义（`\'`），不使用 `''` 双写，便于按 `;` 切分的执行器直接逐句执行。
 - **例外（PR #34 起，见 `docs/07` V3.35）**：`V1.0.6` / `R1.0.6` **不使用**反斜杠转义，一律顶层单引号字面量。原因：BE-2 在 `mysql` CLI `source` 实测 `\'` 触发 `Unknown command '\'`；这两个脚本没有嵌套字符串字面量，因此无需转义即可同时兼容 CLI 与按分号切分的执行器。历史脚本（如 `V1.0.1` 的动态 DDL 内含嵌套 `COMMENT \'…\'`）保持原约定不变。
-- 7 个脚本均可在已执行过的库上重复执行（幂等），复跑不报错、种子行数不增长。
+- 全部脚本均可在已执行过的库上重复执行（幂等），复跑不报错、种子行数不增长。
+- **v1.1（V1.0.7–V1.0.11）约定**：`V1.0.7`（DML 条件更新）、`V1.0.10`/`V1.0.11`（普通 INSERT/UPDATE，同时被「重置演示数据」按分号切分重放）**不使用**嵌套 `'` 转义；`V1.0.8`/`V1.0.9` 及 `R1.0.8`/`R1.0.9` 为安装期动态 DDL（`PREPARE/EXECUTE`），沿用 `V1.0.1` 的 `\'` 约定。`V1.0.11` 内全部 `https://<oss-host>/portal/seed/...` 为联调回写占位（3 个素材常量，零凭据），联调期替换为测试桶可访问 URL。
 - 凭据（数据库口令、模型 Key）不进本目录任何文件；`chat_model.api_key` 仅为空串占位，由运维在库内直写。
 - **V1.0.6 执行留档要求**：脚本第 0 步（执行前重复键清单）、第 3 步（残余重复）、第 5 步（`residual_dup_groups` 与索引列清单）三条输出必须原样贴进回报并按 `docs/09` §6 / WP-14 登记；`sys_config_dupbak_v106` 在验收通过前不删。
 
@@ -50,7 +63,8 @@ mysql -h <host> -P <port> -u <user> -p waimao789 < V1.0.6__sys_config_key_unique
 | `chat_provider` 种子 | `2100000000000000001`–`0003`（`custom_api` 走基线既有行 UPDATE，不新插） |
 | `chat_model` 种子 | `2100000000000000101`–`0108`（原型 8 条）+ `2100000000000000110`（`qwen3.8-flash`） |
 | `mcp_tool_info` 种子 | `2100000000000001101`–`1104` |
-| `sys_dict_type` / `sys_dict_data` / `sys_config` | `2200000000000001001`–`1013` / `2200000000000002001` 起 70 条 / `2200000000000003001`–`3011` |
+| `sys_dict_type` / `sys_dict_data` / `sys_config` | `2200000000000001001`–`1013` / `2200000000000002001` 起 70 条 / `2200000000000003001`–`3011`；v1.1 增量：`1014`–`1015` / `2071`–`2074` / `3012`–`3017` |
+| `portal_course_lesson` 种子 | `41001`–`41005`（课程 2：`41001` 文档、`41002` 视频；课程 1：`41003`–`41005` 文档） |
 | `sys_menu` | 目录 `2300000000000000001`–`0005`；页面 `2300000000000000101`–`0120`；按钮 `2300000000000002001` 起 91 条 |
 | `sys_role` | `2300000000000001001`–`1006` |
 
@@ -74,6 +88,9 @@ mysql -h <host> -P <port> -u <user> -p waimao789 < V1.0.6__sys_config_key_unique
 ## 回滚
 
 - **V1.0.6 回滚**：执行 `R1.0.6__sys_config_key_unique_rollback.sql`（先删唯一索引 → 从 `sys_config_dupbak_v106` 恢复被去重行 → 删备份表）。若业务运行期已按「唯一」语义改过参数值，恢复只作留档、不覆盖现值（`INSERT IGNORE` 遇同主键跳过）。
+- **V1.0.8 回滚**：执行 `R1.0.8__portal_media_schema_rollback.sql`（封面列恢复 `varchar(255)`，存在超过 255 字符的数据时跳过缩列并告警 → `DROP TABLE IF EXISTS portal_course_lesson`）。
+- **V1.0.9 回滚**：执行 `R1.0.9__portal_agent_mode_b_rollback.sql`（删除 `timeout_seconds`、`access_mode`，恢复 `platform_app_code` 原注释；回滚会丢失已配置的接入模式与单智能体超时，先备份）。
+- **V1.0.7 / V1.0.10 / V1.0.11**：无独立回滚脚本（默认 OSS 配置、字典参数与种子增量可重复执行；如需撤销按新增主键段/键名清理即可）。
 - **V1.0.0 首次失败**：执行 `R1.0.0__rollback.sql`（仅 DROP 13 张 `portal_*` 表；E1/E2 列与 E3 行保留）。
 - **V1.0.2–V1.0.5 清理**（如需重来）：按主键段删除种子行即可，不删基线行：
   - `DELETE FROM sys_menu WHERE menu_id BETWEEN 2300000000000000001 AND 2300000000000009999;`（连带 `sys_role_menu`）

@@ -19,6 +19,9 @@ public class PortalModelRoute implements Serializable {
 
     private String apiKey;
 
+    /** 供应商编码（chat_model.provider_code；B 模式 Key 优先取绑定模型） */
+    private String providerCode;
+
     private String modelName;
 
     private Integer maxOutput;
