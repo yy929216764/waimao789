@@ -61,3 +61,6 @@ aliyun-百炼密钥/
 
 # 本机联调凭据目录（仓库内路径便于成员直接读到，但严禁入库；由项目负责人写入，PM/QA/BE 只读使用）
 .local-creds/
+
+# 阿里云 OSS 配置目录（群主 2027-01-02 私密注入，含 AccessKey/Secret，严禁入库）
+aliyun-oss配置/
