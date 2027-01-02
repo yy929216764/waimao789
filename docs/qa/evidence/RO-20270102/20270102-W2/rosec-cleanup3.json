@@ -1,0 +1,33 @@
+{
+ "log": [
+  {
+   "article": "51",
+   "del": 200
+  },
+  {
+   "article": "50",
+   "del": 200
+  },
+  {
+   "article": "49",
+   "del": 200
+  },
+  {
+   "article": "48",
+   "del": 200
+  },
+  {
+   "lesson": "41056",
+   "del": 200
+  },
+  {
+   "lesson": "41057",
+   "del": 200
+  }
+ ],
+ "residual_articles": [],
+ "residual_lessons": [],
+ "article_total": 13,
+ "lesson_rows": 3,
+ "ts": "2027-01-02T14:46:07.670Z"
+}

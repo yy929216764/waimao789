@@ -1,0 +1,72 @@
+[
+ {
+  "caseId": "TC-ROSEC-11-STORE2",
+  "status": "PASS",
+  "detail": "{\"admin_keys\":[\"admin-web.token\",\"admin-web.clientid\"],\"admin_hits\":{\"admin-web.clientid\":{\"LTAI\":0,\"sk\":0,\"bearer\":0,\"hex32\":1,\"len\":32}},\"portal_keys\":[\"portal_token\",\"portal_clientid\",\"portal_user\"],\"portal_hits\":{},\"non_session_hit_keys\":{\"admin\":[],\"portal\":[]},\"note\":\"会话令牌键（admin-web.token / portal_token / portal_user）为本站登录态，属预期存储；只报键名与命中数，不贴值\",\"readmark\":\"2027-01-02T14:44:55.094Z\"}",
+  "evidence": [],
+  "ts": "2027-01-02T14:44:55.095Z"
+ },
+ {
+  "caseId": "TC-ROSEC-07R2",
+  "status": "PASS",
+  "detail": "{\"save\":{\"article\":{\"code\":200,\"msg\":\"操作成功\",\"id\":\"48\"},\"lesson\":{\"code\":200,\"msg\":\"操作成功\",\"id\":\"41056\"}},\"article_jsUrls\":[],\"article_iframes\":[],\"article_anchors\":[{\"href\":\"#/\",\"target\":null,\"rel\":null},{\"href\":\"#/contents\",\"target\":null,\"rel\":null},{\"href\":\"#/contents?ch=news\",\"target\":null,\"rel\":null},{\"href\":\"#/contents?ch=news\",\"target\":null,\"rel\":null},{\"href\":\"#/contents\",\"target\":null,\"rel\":null},{\"href\":\"#/content/17\",\"target\":null,\"rel\":null},{\"href\":\"#/content/1\",\"target\":null,\"rel\":null},{\"href\":\"#/content/3\",\"target\":null,\"rel\":null}],\"lesson_jsUrls\":[],\"click_probe\":{\"before\":\"{}\",\"clicked\":\"NO_JS_ANCHOR\",\"after\":\"{\\\"hash\\\":\\\"#/content/48\\\"}\"},\"net\":{\"article\":{\"hosts\":[\"192.168.31.114:5185\"],\"third_party_reqs\":0,\"total\":47},\"lesson\":{\"hosts\":[\"192.168.31.114:5185\",\"super-trade-fat.oss-cn-beijing.aliyuncs.com\"],\"third_party_reqs\":0,\"total\":51}},\"console\":[]}",
+  "evidence": [
+   "shots/rosec-07r2-article.png",
+   "shots/rosec-07r2-lesson.png"
+  ],
+  "ts": "2027-01-02T14:45:14.470Z"
+ },
+ {
+  "caseId": "TC-ROSEC-09",
+  "status": "PASS",
+  "detail": "{\"save\":{\"article\":{\"code\":200,\"id\":\"49\"},\"lesson\":{\"code\":200,\"id\":\"41057\"}},\"article_clean\":true,\"lesson_clean\":true,\"article_evt\":[],\"article_style\":[],\"lesson_evt\":[],\"lesson_style\":[],\"article_imgs\":[{\"alt\":\"xss图\",\"src\":\"https://super-trade-fat.oss-cn-beijing.a\",\"cls\":\"img-failed\",\"nw\":0}],\"net\":{\"article\":{\"hosts\":[\"192.168.31.114:5185\",\"super-trade-fat.oss-cn-beijing.aliyuncs.com\"],\"third_party_reqs\":0,\"total\":48},\"lesson\":{\"hosts\":[\"192.168.31.114:5185\",\"super-trade-fat.oss-cn-beijing.aliyuncs.com\"],\"third_party_reqs\":0,\"total\":52}}}",
+  "evidence": [
+   "shots/rosec-07r2-article.png",
+   "shots/rosec-07r2-lesson.png",
+   "shots/rosec-09-article.png",
+   "shots/rosec-09-lesson.png"
+  ],
+  "ts": "2027-01-02T14:45:32.569Z"
+ },
+ {
+  "caseId": "TC-ROSEC-10",
+  "status": "PASS",
+  "detail": "{\"save\":{\"code\":200,\"id\":\"50\"},\"db_echo\":{\"autoplay_in_db\":false,\"video_tag\":\"<video loop controls muted src=\\\"https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/2027-01-02/f9ed22f350314f08a5d1e4f5977285ae.mp4\\\">\"},\"render_videos\":[{\"src\":\"https://super-trade-fat.oss-cn-beijing.aliyunc\",\"autoplay\":false,\"loop\":false,\"controls\":true,\"paused\":true,\"ct\":0}],\"three_sec_later\":{\"autoplay\":false,\"paused\":true,\"ct\":0,\"loop\":false,\"muted\":false},\"OBS\":\"loop 是否保留契约未禁止，仅记录\"}",
+  "evidence": [
+   "shots/rosec-07r2-article.png",
+   "shots/rosec-07r2-lesson.png",
+   "shots/rosec-09-article.png",
+   "shots/rosec-09-lesson.png",
+   "shots/rosec-10-autoplay.png"
+  ],
+  "ts": "2027-01-02T14:45:43.811Z"
+ },
+ {
+  "caseId": "TC-ROSEC-12",
+  "status": "FAIL",
+  "detail": "{\"save\":{\"code\":200,\"id\":\"51\"},\"anchors\":[{\"href\":\"#/\",\"target\":null,\"rel\":null},{\"href\":\"#/contents\",\"target\":null,\"rel\":null},{\"href\":\"#/contents?ch=news\",\"target\":null,\"rel\":null},{\"href\":\"#/contents?ch=news\",\"target\":null,\"rel\":null},{\"href\":\"#/contents\",\"target\":null,\"rel\":null},{\"href\":\"#/content/50\",\"target\":null,\"rel\":null},{\"href\":\"#/content/49\",\"target\":null,\"rel\":null},{\"href\":\"#/content/48\",\"target\":null,\"rel\":null}],\"external\":[],\"rel_hardened\":false,\"third_party_reqs\":0,\"note\":\"协议相对外链是否渲染/拦截见 anchors\"}",
+  "evidence": [
+   "shots/rosec-07r2-article.png",
+   "shots/rosec-07r2-lesson.png",
+   "shots/rosec-09-article.png",
+   "shots/rosec-09-lesson.png",
+   "shots/rosec-10-autoplay.png",
+   "shots/rosec-12-links.png"
+  ],
+  "ts": "2027-01-02T14:45:52.221Z"
+ },
+ {
+  "caseId": "ROSEC-CLEANUP3",
+  "status": "PASS",
+  "detail": "{\"attempted\":6,\"residual_articles\":[],\"residual_lessons\":[],\"article_total_after\":13,\"course12_lesson_rows\":3}",
+  "evidence": [
+   "shots/rosec-07r2-article.png",
+   "shots/rosec-07r2-lesson.png",
+   "shots/rosec-09-article.png",
+   "shots/rosec-09-lesson.png",
+   "shots/rosec-10-autoplay.png",
+   "shots/rosec-12-links.png"
+  ],
+  "ts": "2027-01-02T14:46:07.671Z"
+ }
+]

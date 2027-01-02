@@ -1,0 +1,38 @@
+[
+ {
+  "caseId": "TC-RO2-06",
+  "status": "FAIL",
+  "detail": "{\"save\":{\"code\":500,\"id\":null},\"anchor_truth\":\"契约 02 §9.3：img 失败标 .img-failed；有 alt 呈现 alt 占位，无 alt 补「图片加载失败」；video 失败隐藏播放器并原位 .media-fallback[role=note]「视频暂不可用」\",\"read\":null,\"requests_to_bad_host\":null,\"readmark\":\"2027-01-02T14:48:22.770Z\"}",
+  "evidence": [],
+  "ts": "2027-01-02T14:48:22.774Z"
+ },
+ {
+  "caseId": "TC-ROSEC-12",
+  "status": "PASS",
+  "detail": "{\"save\":{\"code\":200,\"id\":\"52\"},\"db_content_head\":\"QA2HEAD [站内哈希](#/courses) [外链 https](https://example.com/page) [新窗口外链](https://www.wikipedia.org) [协议相对](//evil.example/x) QA2TAIL\",\"anchors\":[{\"href\":\"https://example.com/page\",\"target\":\"_blank\",\"rel\":\"noopener noreferrer nofollow\"},{\"href\":\"https://www.wikipedia.org\",\"target\":\"_blank\",\"rel\":\"noopener noreferrer nofollow\"}],\"hash_link_clickable\":false,\"protocol_relative_rendered\":false,\"evil_requests\":\"0\",\"judgement_note\":\"FE safeLinkUrl 仅放行 ^https?:// ⇒ 站内 hash 链接降级为纯文本（不可点）；是否属契约要求「站内链接可点」需 PM 裁定（契约缺口上报，不改契约）\"}",
+  "evidence": [
+   "shots/rosec-12-mdlinks.png"
+  ],
+  "ts": "2027-01-02T14:48:32.411Z"
+ },
+ {
+  "caseId": "TC-RO2-04b",
+  "status": "OBS",
+  "detail": "{\"save\":{\"code\":200,\"id\":\"53\"},\"db_content\":\"QA2HEAD <video controls preload=\\\"metadata\\\"><source src=\\\"https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/2027-01-02/f9ed22f350314f08a5d1e4f5977285ae.mp4\\\" type=\\\"video/mp4\\\"\",\"render\":{\"src\":\"https://super-trade-fat.oss-cn-beijing.aliyuncs.com/po\",\"sourceChildren\":0,\"dur\":0,\"ready\":0,\"controls\":true},\"note\":\"source 子节点被扁平化为 video[src] 仍可播放，属实现等价降级，记 OBS\"}",
+  "evidence": [
+   "shots/rosec-12-mdlinks.png",
+   "shots/ro2-04b-source.png"
+  ],
+  "ts": "2027-01-02T14:48:42.087Z"
+ },
+ {
+  "caseId": "RECHECK-CLEANUP",
+  "status": "PASS",
+  "detail": "{\"article_total\":13,\"residual\":[]}",
+  "evidence": [
+   "shots/rosec-12-mdlinks.png",
+   "shots/ro2-04b-source.png"
+  ],
+  "ts": "2027-01-02T14:48:47.392Z"
+ }
+]

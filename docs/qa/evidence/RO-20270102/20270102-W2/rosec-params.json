@@ -1,0 +1,11 @@
+{
+ "cfgs": {
+  "imageMax": "5",
+  "videoMax": "200",
+  "imgExts": "jpg,jpeg,png,webp,gif",
+  "videoExts": "mp4,webm",
+  "allowed": ""
+ },
+ "MSG_EXT": "不支持的文件类型，仅支持图片 jpg,jpeg,png,webp,gif 或视频 mp4,webm",
+ "readmark": "2027-01-02T14:30:49.885Z"
+}

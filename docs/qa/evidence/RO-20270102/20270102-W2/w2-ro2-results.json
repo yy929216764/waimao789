@@ -1,0 +1,99 @@
+[
+ {
+  "caseId": "TC-RO2-01",
+  "status": "FAIL",
+  "detail": "{\"flow\":{\"open\":\"OK\",\"dialog_title\":\"新增文章\",\"title_fill\":\"OK:INPUT\",\"channel\":\"OPENED / OK:资讯（news）\",\"date\":\"OK:2027-01-02\",\"cover_input\":\"OK\",\"body_fill\":\"OK:TEXTAREA\"},\"ui_post\":{\"url\":\"/api/portal/admin/news\",\"method\":\"POST\",\"http\":200,\"payload\":\"{\\\"channelId\\\":\\\"1\\\",\\\"title\\\":\\\"qa2-E2E图文资讯-01\\\",\\\"cover\\\":\\\"https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/2027/01/02/cb96ac40698c4e34a9ea04cd38ccc5f6.png\\\",\\\"summary\\\":\\\"qa2 摘要：封面与正文图片\\\",\\\"content\\\":\\\"第一段：qa2 E2E 正文。\\\\n\\\\n![E2E正文配图](https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/2027/01/02/b5d39d819a5a4f8593faa7d8ab1df0d8.png)\\\",\\\"sourceName\\\":\\\"QA-2 测试来源\\\",\\\"sourceUrl\\\":\\\"\\\",\\\"publishDate\\\":\\\"2027-01-0\"},\"ui_resp\":\"{\\\"code\\\":400,\\\"msg\\\":\\\"请求参数格式错误\\\"}\",\"ADM01_path_check\":{\"url_is_root_path\":true,\"no_405\":true},\"api_fallback_create\":{\"code\":200,\"msg\":\"操作成功\"},\"created_id\":\"31\",\"edit_open\":\"NO_ROW:24\",\"edit_dialog_cover\":[\"https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/2027/01/02/cb96ac40698c4e34a9ea04cd38ccc5f6.png\"],\"updated_summary\":false,\"cover_url\":\"https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/2027/01/02/cb96ac40698c4e34a9ea04cd38ccc5f6.png\",\"portal_detail_img\":{\"src\":\"https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/2027/01/02/cb96ac40698c4e34a9ea04cd38ccc5f6.png\",\"nw\":640},\"portal_card_img\":\"https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/2027/01/02/cb96ac40698c4e34a9ea04cd38ccc5f6.png\",\"api_detail_cover\":\"https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/2027/01/02/cb96ac40698c4e34a9ea04cd38ccc5f6.png\",\"three_place_same\":true}",
+  "evidence": [
+   "shots/ro2-01-article-detail.png"
+  ],
+  "ts": "2027-01-02T14:21:21.685Z"
+ },
+ {
+  "caseId": "TC-RO2-02",
+  "status": "FAIL",
+  "detail": "{\"created\":false,\"legacy_seed\":{\"id\":\"9\",\"cover\":\"globe\"},\"cards_390\":[{\"title\":\"置顶 哈萨克斯坦市场资料更新：进\",\"img\":null,\"placeholder\":\"article-cover ch-global\",\"h\":64,\"w\":64},{\"title\":\"置顶 欧盟包装与环保合规资料核对\",\"img\":null,\"placeholder\":\"article-cover ch-policy\",\"h\":64,\"w\":64},{\"title\":\"置顶 岁末店铺结算与退货高峰核对\",\"img\":null,\"placeholder\":\"article-cover ch-news\",\"h\":64,\"w\":64}],\"overflow_390\":0}",
+  "evidence": [
+   "shots/ro2-01-article-detail.png",
+   "shots/ro2-02-no-cover-390.png"
+  ],
+  "ts": "2027-01-02T14:21:37.462Z"
+ },
+ {
+  "caseId": "TC-RO2-03",
+  "status": "PASS",
+  "detail": "{\"save\":200,\"article\":\"32\",\"imgs\":[{\"alt\":\"md写法\",\"src\":\"4f8593faa7d8ab1df0d8.png\",\"style\":null,\"onclick\":null,\"w\":640,\"nw\":640},{\"alt\":\"html写法\",\"src\":\"4f8593faa7d8ab1df0d8.png\",\"style\":null,\"onclick\":null,\"w\":640,\"nw\":640}],\"overflow\":0,\"pwned_probe\":\"undefined\"}",
+  "evidence": [
+   "shots/ro2-01-article-detail.png",
+   "shots/ro2-02-no-cover-390.png",
+   "shots/ro2-03-two-syntaxes.png"
+  ],
+  "ts": "2027-01-02T14:21:41.452Z"
+ },
+ {
+  "caseId": "TC-RO2-04",
+  "status": "PASS",
+  "detail": "{\"save\":200,\"id\":\"33\",\"videos\":[{\"src\":\"https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/2027/01/02/f9ed22f350314f08a5d1e4f5977285ae.mp4\",\"source_child\":0,\"controls\":true,\"pi\":true,\"preload\":\"metadata\",\"autoplay\":false,\"dur\":222.533333,\"rs\":4},{\"src\":\"https://super-trade-fat.oss-cn-beijing.aliyuncs.com/portal/2027/01/02/f9ed22f350314f08a5d1e4f5977285ae.mp4\",\"source_child\":0,\"controls\":true,\"pi\":true,\"preload\":\"metadata\",\"autoplay\":false,\"dur\":222.533333,\"rs\":4}],\"clicked\":\"CLICKED@945,904\",\"after\":[{\"paused\":false,\"ct\":2.14},{\"paused\":true,\"ct\":0}],\"playsinline_attr\":[true,true]}",
+  "evidence": [
+   "shots/ro2-01-article-detail.png",
+   "shots/ro2-02-no-cover-390.png",
+   "shots/ro2-03-two-syntaxes.png",
+   "shots/ro2-04-article-video.png"
+  ],
+  "ts": "2027-01-02T14:21:48.367Z"
+ },
+ {
+  "caseId": "TC-RO2-07",
+  "status": "PASS",
+  "detail": "{\"draft_save\":200,\"draft_isDraft\":\"1\",\"publish\":200,\"api_when_published\":200,\"offline\":200,\"api_after_offline\":{\"code\":601,\"msg\":\"该资讯已下架或不存在\"},\"page\":{\"fail_dom\":3,\"imgs\":0,\"text\":[\"资讯\",\"资讯\",\"未找到\",\"资讯\",\"资讯\",\"资讯\"]}}",
+  "evidence": [
+   "shots/ro2-01-article-detail.png",
+   "shots/ro2-02-no-cover-390.png",
+   "shots/ro2-03-two-syntaxes.png",
+   "shots/ro2-04-article-video.png",
+   "shots/ro2-07-unpublished-601.png"
+  ],
+  "ts": "2027-01-02T14:21:56.104Z"
+ },
+ {
+  "caseId": "TC-RO2-05",
+  "status": "PASS",
+  "detail": "{\"G2_before\":\"[]\",\"reject\":{\"code\":500,\"msg\":\"正文图片地址不在允许范围\"},\"cfg\":200,\"policy_after_change\":[\"cdn.example.com\"],\"accepted_code\":200,\"G2_after_rollback\":\"[]\",\"rollback_code\":200,\"cleanup_deleted\":[\"35\",\"25\"]}",
+  "evidence": [
+   "shots/ro2-01-article-detail.png",
+   "shots/ro2-02-no-cover-390.png",
+   "shots/ro2-03-two-syntaxes.png",
+   "shots/ro2-04-article-video.png",
+   "shots/ro2-07-unpublished-601.png"
+  ],
+  "ts": "2027-01-02T14:22:00.579Z"
+ },
+ {
+  "caseId": "TC-RO2-06",
+  "status": "FAIL",
+  "detail": "{\"save\":200,\"imgs\":[{\"cls\":\"img-failed\",\"alt\":\"有 alt 的失败图\",\"fw\":null,\"nw\":0,\"complete\":true},{\"cls\":\"img-failed\",\"alt\":\"无 alt 失败图\",\"fw\":null,\"nw\":0,\"complete\":true}],\"failed_placeholder_count\":0,\"tail_rendered\":true,\"video_rendered\":true,\"overflow\":0,\"console_errors\":0}",
+  "evidence": [
+   "shots/ro2-01-article-detail.png",
+   "shots/ro2-02-no-cover-390.png",
+   "shots/ro2-03-two-syntaxes.png",
+   "shots/ro2-04-article-video.png",
+   "shots/ro2-07-unpublished-601.png",
+   "shots/ro2-06-img-failed.png"
+  ],
+  "ts": "2027-01-02T14:22:06.065Z"
+ },
+ {
+  "caseId": "TC-RO2-08",
+  "status": "OBS",
+  "detail": "{\"seed_articles_total\":21,\"articles_with_media_ref\":10,\"media_detail\":[{\"id\":\"36\",\"title\":\"qa2-E2E图片失败兜底\",\"cover\":\"\",\"md_img\":2,\"html_media\":1,\"hosts\":[\"super-trade-fat.oss-cn-beiji\"]},{\"id\":\"35\",\"title\":\"qa2-E2E外链白名单\",\"cover\":\"\",\"md_img\":1,\"html_media\":0,\"hosts\":[\"cdn.example.com\"]},{\"id\":\"33\",\"title\":\"qa2-E2E正文视频\",\"cover\":\"\",\"md_img\":0,\"html_media\":2,\"hosts\":[\"super-trade-fat.oss-cn-beiji\"]},{\"id\":\"32\",\"title\":\"qa2-E2E两种写法\",\"cover\":\"\",\"md_img\":1,\"html_media\":1,\"hosts\":[\"super-trade-fat.oss-cn-beiji\"]},{\"id\":\"31\",\"title\":\"qa2-E2E图文资讯-01\",\"cover\":\"https://super-trade-fat.oss-cn-bei\",\"md_img\":1,\"html_media\":0,\"hosts\":[\"super-trade-fat.oss-cn-beiji\"]},{\"id\":\"25\",\"title\":\"qa2-E2E外链白名单\",\"cover\":\"\",\"md_img\":1,\"html_media\":0,\"hosts\":[\"cdn.example.com\"]},{\"id\":\"23\",\"title\":\"qa2-E2E正文视频\",\"cover\":\"\",\"md_img\":0,\"html_media\":2,\"hosts\":[\"super-trade-fat.oss-cn-beiji\"]},{\"id\":\"22\",\"title\":\"qa2-E2E两种写法\",\"cover\":\"\",\"md_img\":1,\"html_media\":1,\"hosts\":[\"super-trade-fat.oss-cn-beiji\"]},{\"id\":\"17\",\"title\":\"qa2-资讯图文与视频验证\",\"cover\":\"https://super-trade-fat.oss-cn-bei\",\"md_img\":1,\"html_media\":1,\"hosts\":[\"super-trade-fat.oss-cn-beiji\"]},{\"id\":\"9\",\"title\":\"哈萨克斯坦市场资料更新：进口结构\",\"cover\":\"globe\",\"md_img\":0,\"html_media\":0,\"hosts\":[]},{\"id\":\"5\",\"title\":\"欧盟包装与环保合规资料核对提示\",\"cover\":\"shieldCheck\",\"md_img\":0,\"html_media\":0,\"hosts\":[]},{\"id\":\"1\",\"title\":\"岁末店铺结算与退货高峰核对清单\",\"cover\":\"https://<oss-host>/portal/seed/202\",\"md_img\":1,\"html_media\":0,\"hosts\":[\"<oss-host>\"]},{\"id\":\"10\",\"title\":\"沙特阿拉伯市场观察：家居收纳品类\",\"cover\":\"store\",\"md_img\":0,\"html_media\":0,\"hosts\":[]},{\"id\":\"6\",\"title\":\"出口退税申报资料归档要点梳理\",\"cover\":\"receipt\",\"md_img\":0,\"html_media\":0,\"hosts\":[]}],\"list_rendered_imgs\":[{\"alt\":\"\",\"src\":\"https://super-trade-fat.oss-cn-beijing.aliyunc\",\"nw\":640,\"cls\":\"cover-img\"},{\"alt\":\"\",\"src\":\"https://super-trade-fat.oss-cn-beijing.aliyunc\",\"nw\":640,\"cls\":\"cover-img\"}],\"OBS\":\"种子正文媒体 URL 仍为占位 <oss-host>，被白名单降级属预期（PM seq=263 口径 8 / plan §8.4）；真实回写排本窗后\",\"readmark\":\"2027-01-02T14:22:10.488Z\"}",
+  "evidence": [
+   "shots/ro2-01-article-detail.png",
+   "shots/ro2-02-no-cover-390.png",
+   "shots/ro2-03-two-syntaxes.png",
+   "shots/ro2-04-article-video.png",
+   "shots/ro2-07-unpublished-601.png",
+   "shots/ro2-06-img-failed.png",
+   "shots/ro2-08-seed-cards.png"
+  ],
+  "ts": "2027-01-02T14:22:10.488Z"
+ }
+]

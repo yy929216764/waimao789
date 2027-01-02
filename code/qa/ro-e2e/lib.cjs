@@ -44,6 +44,13 @@ async function adminLogin(user, pass) {
   const r = await api('POST', '/auth/login', { body: { tenantId: '000000', username: user, password: pass, clientId: CLIENT_ID, grantType: 'password' } });
   return { token: r.data && r.data.access_token ? r.data.access_token : null, code: r.code, msg: r.msg };
 }
+/* 每个执行段开头重新签发后台令牌：同账号并发登录会顶掉旧 token（Sa-Token 单会话），旧 token 表现为 401 请先登录 */
+async function refreshAdminToken() {
+  const lg = await adminLogin(process.env.QA2_U, process.env.QA2_P);
+  if (!lg.token) throw new Error('admin re-login failed code=' + lg.code + ' msg=' + lg.msg);
+  secret('admin_token', lg.token);
+  return lg.token;
+}
 /* multipart upload via global FormData (Node 22) */
 function fileForm(p, bizType, extraName) {
   const fd = new FormData();
@@ -114,7 +121,8 @@ class Browser {
     const udd = path.join(require('os').tmpdir(), 'qa2-chrome-' + Date.now());
     fs.mkdirSync(udd, { recursive: true });
     this.proc = cp.spawn(CHROME, ['--headless=new', `--remote-debugging-port=${CDP_PORT}`, `--user-data-dir=${udd}`,
-      '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--window-size=1920,1080', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
+      '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--window-size=1920,1080', '--mute-audio',
+      '--autoplay-policy=no-user-gesture-required', '--allow-file-access-from-files', 'about:blank'], { stdio: 'ignore' });
     let list = null;
     for (let i = 0; i < 60; i++) {
       await new Promise(r => setTimeout(r, 250));
@@ -206,10 +214,10 @@ class Page {
       const lbl=${JSON.stringify(label || '')};
       if(lbl){
         const labs=[...document.querySelectorAll('label')];
-        const L=labs.find(e=>e.textContent.trim().includes(lbl));
+        const L=labs.filter(e=>e.textContent.trim().includes(lbl)).pop();
         el=L? (L.parentElement.querySelector('input,textarea') || document.getElementById(L.getAttribute('for')||'')) : null;
       }
-      if(!el) el=document.querySelector(${JSON.stringify(sel || '')});
+      if(!el) el=${JSON.stringify(sel || '')}?document.querySelector(${JSON.stringify(sel)}):null;
       if(!el) return 'NOT_FOUND';
       const proto=el.tagName==='TEXTAREA'?window.HTMLTextAreaElement:window.HTMLInputElement;
       const d=Object.getOwnPropertyDescriptor(proto.prototype,'value'); d.set.call(el, ${JSON.stringify(String(value))});
@@ -232,7 +240,27 @@ class Page {
     await this.b.cmd('DOM.setFileInputFiles', { nodeId, files: [filePath] }, this.s);
     return 'OK';
   }
+  async clickAt(sel) {
+    const box = await this.eval(`const e=document.querySelector(${JSON.stringify(sel)});if(!e)return null;const r=e.getBoundingClientRect();if(!r.width||!r.height)return 'ZERO_SIZE';return JSON.stringify({x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)})`);
+    if (!box || box === 'ZERO_SIZE') return box || 'NOT_FOUND';
+    const { x, y } = JSON.parse(box);
+    for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) {
+      await this.b.cmd('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1, buttons: type === 'mouseReleased' ? 0 : 1 }, this.s);
+    }
+    return 'CLICKED@' + x + ',' + y;
+  }
   async text(sel) { return this.eval(`const e=document.querySelector(${JSON.stringify(sel)});return e?e.innerText.slice(0,800):null`); }
+  async bodyFor(pattern) {
+    const r = [...this.reqs].reverse().find(x => x.url.includes(pattern) && x.requestId);
+    if (!r) return null;
+    try {
+      const b = await this.b.cmd('Network.getResponseBody', { requestId: r.requestId }, this.s);
+      return { url: r.url.replace(/https?:\/\/[^/]+/, ''), status: r.status, body: (b.base64Encoded ? '<binary>' : b.body).slice(0, 1200) };
+    } catch (e) { return { url: r.url, status: r.status, body: 'BODY_UNAVAILABLE:' + String(e).slice(0, 60) }; }
+  }
+  async toastText() {
+    return this.eval('const n=[...document.querySelectorAll(".app-toast,[class*=toast],[role=status],[role=alert]")].map(e=>e.innerText.trim()).filter(Boolean);return n.length?n.join(" | "):null');
+  }
   async count(sel) { return this.eval(`return document.querySelectorAll(${JSON.stringify(sel)}).length`); }
   overflow() { return this.eval('return document.documentElement.scrollWidth - document.documentElement.clientWidth'); }
   hosts() { return [...new Set(this.reqs.map(r => { try { return new URL(r.url).hostname; } catch (e) { return ''; } }).filter(Boolean))]; }
@@ -262,4 +290,4 @@ function secret(name, obj) {
   fs.writeFileSync(p, typeof obj === 'string' ? obj : JSON.stringify(obj, null, 1));
   return p;
 }
-module.exports = { api, adminLogin, fileForm, portalLogin, portalRegister, makeFixtures, Browser, Page, R, save, results, OUT, SEC, PORTAL, ADMIN, API, PREFIX, CLIENT_ID, BEISHA, secret };
+module.exports = { api, adminLogin, refreshAdminToken, fileForm, portalLogin, portalRegister, makeFixtures, Browser, Page, R, save, results, OUT, SEC, PORTAL, ADMIN, API, PREFIX, CLIENT_ID, BEISHA, secret };

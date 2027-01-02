@@ -1,0 +1,108 @@
+[
+ {
+  "caseId": "ROSEC-SESSION",
+  "status": "INFO",
+  "detail": "{\"admin_ui_login\":{\"hash\":\"#/dashboard\",\"title\":\"运营概览\"},\"hash_now\":\"#/dashboard\",\"token_len\":401,\"clientid_from_storage\":\"e5cd7e..\"}",
+  "evidence": [],
+  "ts": "2027-01-02T14:37:09.672Z"
+ },
+ {
+  "caseId": "TC-ROSEC-01-UI",
+  "status": "PASS",
+  "detail": "{\"dialog\":{\"ok\":true,\"dialogTitle\":\"新增文章\"},\"fill_title\":\"OK:INPUT\",\"set_file\":\"OK\",\"muf_error_text\":\"不支持的文件类型，仅支持图片 jpg,jpeg,png,webp,gif 或视频 mp4,webm\",\"cover_input_value\":\"\",\"dialog_state_after_reject\":\"OPEN\",\"readmark\":\"2027-01-02T14:37:21.286Z\"}",
+  "evidence": [
+   "shots/rosec-01-ui-upload-error.png"
+  ],
+  "ts": "2027-01-02T14:37:21.286Z"
+ },
+ {
+  "caseId": "TC-ROSEC-05-UI",
+  "status": "OBS",
+  "detail": "{\"account\":\"qa2-lowpriv\",\"roleKey\":\"auditor\",\"login\":{\"hash\":\"#/invocations\",\"title\":\"调用记录\"},\"after_login\":{\"hash\":\"#/invocations\",\"h1\":\"调用记录\",\"menu\":[]},\"courses_page_buttons\":[\"用户与计费\",\"系统管理\"],\"course_rows\":{\"rows\":0,\"hasCourseBtn\":false},\"note\":\"低权限账号可见性属体验面（后端已 403 拦截），按用例预期记 P2 观察项，不判红\"}",
+  "evidence": [
+   "shots/rosec-01-ui-upload-error.png",
+   "shots/rosec-05-lowpriv-courses.png"
+  ],
+  "ts": "2027-01-02T14:37:36.335Z"
+ },
+ {
+  "caseId": "TC-ROSEC-07",
+  "status": "FAIL",
+  "detail": "{\"article_side\":[{\"kind\":\"img_javascript\",\"code\":500,\"msg\":\"正文包含不允许的链接协议\",\"created\":null},{\"kind\":\"a_javascript\",\"code\":200,\"msg\":\"操作成功\",\"created\":\"37\"},{\"kind\":\"img_data\",\"code\":500,\"msg\":\"正文包含不允许的链接协议\",\"created\":null},{\"kind\":\"iframe_javascript\",\"code\":200,\"msg\":\"操作成功\",\"created\":\"38\"},{\"kind\":\"video_vbscript\",\"code\":500,\"msg\":\"正文包含不允许的链接协议\",\"created\":null},{\"kind\":\"a_file\",\"code\":200,\"msg\":\"操作成功\",\"created\":\"39\"}],\"lesson_side\":[{\"kind\":\"img_javascript\",\"code\":500,\"msg\":\"正文包含不允许的链接协议\",\"created\":null},{\"kind\":\"a_javascript\",\"code\":200,\"msg\":\"操作成功\",\"created\":\"41051\"},{\"kind\":\"img_data\",\"code\":500,\"msg\":\"正文包含不允许的链接协议\",\"created\":null},{\"kind\":\"iframe_javascript\",\"code\":200,\"msg\":\"操作成功\",\"created\":\"41052\"},{\"kind\":\"video_vbscript\",\"code\":500,\"msg\":\"正文包含不允许的链接协议\",\"created\":null},{\"kind\":\"a_file\",\"code\":200,\"msg\":\"操作成功\",\"created\":\"41053\"}],\"article_rejected_all\":false,\"lesson_rejected_all\":false,\"dirty_lesson_kept_for_render\":\"41051\",\"defect_candidate\":\"课时正文未按契约 03 §13.4「图片引用按 §13.5 正文白名单校验」做保存侧校验（同一内容资讯面拒绝、课时面接受）\"}",
+  "evidence": [
+   "shots/rosec-01-ui-upload-error.png",
+   "shots/rosec-05-lowpriv-courses.png"
+  ],
+  "ts": "2027-01-02T14:38:08.874Z"
+ },
+ {
+  "caseId": "TC-ROSEC-08",
+  "status": "FAIL",
+  "detail": "{\"article_side\":[{\"kind\":\"plain_http_oss\",\"code\":500,\"msg\":\"正文图片地址不在允许范围\"},{\"kind\":\"protocol_relative_evil\",\"code\":500,\"msg\":\"正文图片地址不在允许范围\"},{\"kind\":\"https_evil\",\"code\":500,\"msg\":\"正文图片地址不在允许范围\"},{\"kind\":\"video_evil\",\"code\":500,\"msg\":\"正文视频地址须为 OSS 上传的 mp4/webm 地址\"},{\"kind\":\"oss_wrong_ext\",\"code\":200,\"msg\":\"操作成功\"}],\"positive_control_oss_https\":{\"code\":200,\"id\":\"41\"},\"lesson_side_external_img\":{\"code\":500,\"msg\":\"正文图片地址不在允许范围\",\"accepted\":false},\"render\":null,\"portal_requests_to_evil\":\"NO_DIRTY\",\"portal_resource_hosts\":null}",
+  "evidence": [
+   "shots/rosec-01-ui-upload-error.png",
+   "shots/rosec-05-lowpriv-courses.png"
+  ],
+  "ts": "2027-01-02T14:38:25.653Z"
+ },
+ {
+  "caseId": "TC-ROSEC-09",
+  "status": "ERROR",
+  "detail": "SyntaxError: \"undefined\" is not valid JSON",
+  "evidence": [
+   "shots/rosec-01-ui-upload-error.png",
+   "shots/rosec-05-lowpriv-courses.png"
+  ],
+  "ts": "2027-01-02T14:38:35.323Z"
+ },
+ {
+  "caseId": "TC-ROSEC-10",
+  "status": "ERROR",
+  "detail": "SyntaxError: \"undefined\" is not valid JSON",
+  "evidence": [
+   "shots/rosec-01-ui-upload-error.png",
+   "shots/rosec-05-lowpriv-courses.png"
+  ],
+  "ts": "2027-01-02T14:38:43.420Z"
+ },
+ {
+  "caseId": "TC-ROSEC-12",
+  "status": "ERROR",
+  "detail": "SyntaxError: \"undefined\" is not valid JSON",
+  "evidence": [
+   "shots/rosec-01-ui-upload-error.png",
+   "shots/rosec-05-lowpriv-courses.png"
+  ],
+  "ts": "2027-01-02T14:38:51.313Z"
+ },
+ {
+  "caseId": "TC-ROSEC-11-STORE",
+  "status": "PASS",
+  "detail": "{\"admin_storage_keys\":[],\"admin_hits\":{},\"portal_storage_keys\":[],\"portal_hits\":{},\"note\":\"命中键 admin-web.token / 门户令牌为本站会话令牌（Base64url 形态可命中 Bearer/HEX32 筛查），非第三方凭据；只报键名与命中数，未贴值\"}",
+  "evidence": [
+   "shots/rosec-01-ui-upload-error.png",
+   "shots/rosec-05-lowpriv-courses.png"
+  ],
+  "ts": "2027-01-02T14:38:54.362Z"
+ },
+ {
+  "caseId": "TC-ROSEC-07-RENDER",
+  "status": "ERROR",
+  "detail": "SyntaxError: \"undefined\" is not valid JSON",
+  "evidence": [
+   "shots/rosec-01-ui-upload-error.png",
+   "shots/rosec-05-lowpriv-courses.png"
+  ],
+  "ts": "2027-01-02T14:39:01.929Z"
+ },
+ {
+  "caseId": "ROSEC-CLEANUP",
+  "status": "FAIL",
+  "detail": "{\"deleted\":9,\"residual_articles\":[\"40\",\"36\",\"35\",\"34\",\"33\",\"32\",\"31\",\"26\",\"25\",\"24\",\"23\",\"22\"],\"residual_lessons\":[\"41047\",\"41046\",\"41049\",\"41050\"]}",
+  "evidence": [
+   "shots/rosec-01-ui-upload-error.png",
+   "shots/rosec-05-lowpriv-courses.png"
+  ],
+  "ts": "2027-01-02T14:39:24.557Z"
+ }
+]
