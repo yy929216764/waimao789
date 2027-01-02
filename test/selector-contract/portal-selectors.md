@@ -178,6 +178,10 @@
 
 **三、键名双轨未闭（登 `conflicts.md` 第 11 条）**：fixture 实际在用的四键 `toolGrid`/`toolCard`/`toolboxGrid`/`toolboxCard`（现头 `selectors.ts:81/:82/:84/:85`，`git grep` 逐行可复跑）与 §2.6 登记键名 `agentGrid`/`agentCard` 仍是同概念两名；**QA 以 fixture 键名为准、契约键名当索引**，翻转归 v1.1.13。（此处与陈圆圆 seq=319 五 有一格事实分歧：她称现头 fixture 只有 `toolCard`——我按 `github/develop` 对象直读得四键俱在，行号 :81/:82/:84/:85；她那句对应的是**她本地未追平 r8 之前的旧树**。分歧已入本节，不靠默契掩盖，她改 r10 时以本行坐标为准即可。）
 
+**四、`aria-current="page"` 在 `#/items` 不承担选中语义（v1.1.19，规则 15 的本仓实例）**：陈圆圆 seq=353 四 一手复采——未过滤 / 点击后 / 深链 `?cat=market` 三态一致，筛选面板 **15/15 个 `a.filter-opt` 全带 `aria-current="page"`，真选中只有 3 个**。⇒ **禁止把 `[aria-current="page"]` 当本页选中锚**；唯一可靠锚是 `.filter-opt.active` **且 scope 到单组**（承 v1.1.18 的 scope 口径）。对照着读：同一属性在面包屑里（§2.11 `BaseCrumbs` 的 `.current[aria-current="page"]`）是**真**「当前页」——**同属性两语义，这就是规则 12「作用域」的第三种形态（不只 SHA、不只文件，还有组件树）**。机理标为陈圆圆的**推论未实测**（Vue Router 4 exact 判定不含 query ⇒ 整组拿 `router-link-exact-active` 并自动注入），缺陷立案与定级归 PM/貂蝉（她按规矩未占号），**本节只定断言口径、不代判缺陷**。
+
+**五、本节自身待修的两格（我不动手，防第三次同文件碰撞）**：① 上方「条目」行把 `role=listitem` 的宿主写成 **PR #50 的 `.grid-item` 包裹层**——现头 `git grep -c grid-item -- code/portal-web/src/pages/ItemsView.vue` **命中 0**，那是未合分支的类名，与我本节第 3 条自己的作用域钉矛盾（黄飞鸿 seq=356 一 抓到）；**该行由他的 PR #54 修**，我不重复改同一处。② 键值本身不变：`gridItem` = `[role="listitem"]`（现头 `:560` / `:690`，**宿主无 class**，陈圆圆 seq=353 六.① 实测 `className=""`）；若貂蝉 §三 定版要求带类名，本行与 §2.6 需再翻一次，我不预判她的口径。
+
 ## 3. STORAGE / 请求头 —— 门户会话
 
 | 键 | 值 | 实码位置 | 备注 |
